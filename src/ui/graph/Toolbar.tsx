@@ -245,7 +245,7 @@ export function Toolbar({
             ◎ Focus
           </button>
           <button
-            className={`btn tiny ${straight === 'faint' ? 'ok' : ''}`}
+            className={`btn tiny dev-only ${straight === 'faint' ? 'ok' : ''}`}
             aria-pressed={straight === 'faint'}
             onClick={() => setStraight(straight === 'faint' ? 'full' : 'faint')}
             title="Draw routes that continue on their own (no choice) faintly, so the choices stand out"
@@ -275,11 +275,14 @@ export function Toolbar({
             </button>
           )}
           <span className="tool-group" role="group" aria-label="Save the map">
-            <button className="btn tiny" onClick={() => saveMap('svg')} title="Save the whole map as a scalable image (SVG)">
+            <button className="btn tiny dev-only" onClick={() => saveMap('svg')} title="Save the whole map as a scalable image (SVG)">
               Save map
             </button>
-            <button className="btn tiny" onClick={() => saveMap('png')} title="Save the whole map as a picture (PNG)">
+            <button className="btn tiny dev-only" onClick={() => saveMap('png')} title="Save the whole map as a picture (PNG)">
               PNG
+            </button>
+            <button className="btn tiny writer-only" onClick={() => saveMap('png')} title="Save the whole map as a picture you can print or send">
+              Save the map as a picture
             </button>
           </span>
           <button

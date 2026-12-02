@@ -18,6 +18,7 @@ import { conversationMap, conversationOf, conversationsOf, passagesByConversatio
 import { conditionInWords, describeNeed } from '../core/gating';
 import { actOf, passagesByAct, startActAt } from '../core/acts';
 import { useFolded } from './useFolded';
+import { useDevTools } from './devTools';
 
 /** Whether Passage settings is unfolded: remembered from passage to passage while the app is open. */
 let passageSettingsOpen = false;
@@ -457,6 +458,7 @@ function PassageEditor({
     (d) => d.entityId === pid || d.details?.passageId === pid || passage.choices.some((c) => c.id === d.entityId),
   );
   const isStart = project.project.startPassage === pid;
+  const dev = useDevTools();
   const activeChoices = passage.choices.filter((c) => c.review === 'approved');
 
   return (
@@ -467,8 +469,13 @@ function PassageEditor({
           <ProvenanceBadge origin={passage.origin} />
           {passage.sceneHeading && <span className="mono muted small">{passage.sceneHeading}</span>}
           <span className="spacer" />
-          <button className={`btn tiny ${dialogueOnly ? 'ok' : ''}`} aria-pressed={dialogueOnly} title="Show only dialogue (D)" onClick={() => onDialogueOnly(!dialogueOnly)}>
-            {dialogueOnly ? 'dialogue only' : 'all content'}
+          <button
+            className={`btn tiny ${dialogueOnly ? 'ok' : ''}`}
+            aria-pressed={dialogueOnly}
+            title={dialogueOnly ? 'Showing only what characters say. Click to show everything (D)' : 'Show only what characters say (D)'}
+            onClick={() => onDialogueOnly(!dialogueOnly)}
+          >
+            {dialogueOnly ? '✓ ' : ''}Dialogue only
           </button>
           {passage.source && (
             <button className="btn tiny source-toggle" onClick={toggleSource}>
@@ -512,7 +519,7 @@ function PassageEditor({
         <summary>
           <span className="passage-settings-title">Scene settings</span>
           <span className="muted small">
-            {[passage.image ? '🖼 has a picture' : 'picture', actOf(project, passage) ? `🎭 ${actOf(project, passage)!.title}` : 'act', conversationOf(project, passage) ? `💬 ${conversationOf(project, passage)!.title}` : 'conversation', passage.cutscene ? '🎬 plays as a cutscene' : 'cutscene', isStart ? 'the story starts here' : 'start', 'order', 'id', 'delete'].join(' · ')}
+            {[passage.image ? '🖼 has a picture' : 'picture', actOf(project, passage) ? `🎭 ${actOf(project, passage)!.title}` : 'act', conversationOf(project, passage) ? `💬 ${conversationOf(project, passage)!.title}` : 'conversation', passage.cutscene ? '🎬 plays as a cutscene' : 'cutscene', isStart ? 'the story starts here' : 'start', 'order', ...(dev ? ['id'] : []), 'delete'].join(' · ')}
           </span>
         </summary>
         <div className="row wrap passage-settings-row">

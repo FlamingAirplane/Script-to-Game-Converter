@@ -675,3 +675,7 @@ html:not(.writer) .writer-only { display: none !important; }
 .writer .block-gutter { justify-content: flex-start; }
 .handoff { margin-top: 18px; }
 .handoff p { margin: 6px 0 0; }
+
+/* Playtest in the writer's view: a story with no items, stats or clues has nothing for the side panel to show. */
+.writer .inspector.writer-empty { display: none; }
+.writer .playtest-view:has(.inspector.writer-empty) { grid-template-columns: minmax(0, 1fr); }

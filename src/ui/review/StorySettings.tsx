@@ -58,7 +58,7 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
       <table className="table">
         <thead>
           <tr>
-            <th>id</th>
+            <th className="dev-only">id</th>
             <th>Display name</th>
             <th>Aliases seen in source</th>
             <th>Same person as…</th>
@@ -69,7 +69,7 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
         <tbody>
           {project.characters.map((c, i) => (
             <tr key={c.id}>
-              <td className="mono small">{c.id}</td>
+              <td className="mono small dev-only">{c.id}</td>
               <td>
                 <input className="input small" value={c.displayName} onChange={(e) => update((d) => (d.characters[i].displayName = e.target.value), `settings:characters.displayName:${i}`)} />
               </td>
@@ -122,13 +122,17 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
 
       <h3>Items and clues</h3>
       <p className="muted small">
-        Each item becomes an Ink Boolean <code>has_&lt;id&gt;</code>. In a real game the host inventory should stay authoritative. A <em>clue</em> is something
-        the player finds out (<code>@learn</code>): it's kept in the Journal, not the inventory, and its name is what they learned.
+        Things the player can carry, like a key. A <em>clue</em> is something they find out instead: it’s kept in their Journal, and its name is what
+        they learned.
+        <span className="dev-only">
+          {' '}Each item is an Ink Boolean <code>has_&lt;id&gt;</code>; in a real game the host inventory should stay authoritative. Clues come from{' '}
+          <code>@learn</code>.
+        </span>
       </p>
       <table className="table">
         <thead>
           <tr>
-            <th>id</th>
+            <th className="dev-only">id</th>
             <th>Display name</th>
             <th>Consumable</th>
             <th>Clue</th>
@@ -139,7 +143,7 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
         <tbody>
           {project.items.map((it, i) => (
             <tr key={it.id}>
-              <td className="mono small">{it.id}</td>
+              <td className="mono small dev-only">{it.id}</td>
               <td>
                 <input className="input small" value={it.displayName} onChange={(e) => update((d) => (d.items[i].displayName = e.target.value), `settings:items.displayName:${i}`)} />
               </td>
@@ -185,7 +189,7 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
       <table className="table">
         <thead>
           <tr>
-            <th>id</th>
+            <th className="dev-only">id</th>
             <th>Type</th>
             <th>Initial</th>
             <th>Stat label</th>
@@ -195,7 +199,7 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
         <tbody>
           {project.variables.map((v, i) => (
             <tr key={v.id}>
-              <td className="mono small">{v.id}</td>
+              <td className="mono small dev-only">{v.id}</td>
               <td className="small">{v.type}</td>
               <td>
                 {v.type === 'bool' ? (

@@ -31,7 +31,10 @@ export function Inspector({
   onLoad: () => void;
 }) {
   return (
-    <aside className="inspector">
+    // A writer sees only what the reader has; with nothing of the kind in the story, the panel steps aside.
+    <aside
+      className={`inspector ${processed.project.items.length || processed.generated.info.stats.length || processed.generated.info.journal.length ? '' : 'writer-empty'}`}
+    >
       <section className="writer-only">
         <h3>What the reader has</h3>
         {(() => {

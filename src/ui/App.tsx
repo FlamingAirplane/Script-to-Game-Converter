@@ -620,6 +620,10 @@ export function App() {
                 setShowDiag(true);
                 setDiagOverlay(narrow());
               }}
+              onPlay={() => {
+                setJustImported(false);
+                setTab('play');
+              }}
               onClose={() => setJustImported(false)}
             />
           )}
@@ -696,6 +700,7 @@ function ImportSummary(props: {
   noSuggestions?: boolean;
   counts: { error: number; warning: number; review: number };
   onDiagnostics: () => void;
+  onPlay: () => void;
   onClose: () => void;
 }) {
   const n = (k: number, one: string, many = one + 's') => `${k} ${k === 1 ? one : many}`;
@@ -709,17 +714,21 @@ function ImportSummary(props: {
       </p>
       <p className="small">
         {issues === 0
-          ? '✓ Nothing to check: it built cleanly. Try it on the Play tab.'
-          : `${[error && n(error, 'error'), warning && n(warning, 'warning'), review && n(review, 'thing', 'things') + ' to review'].filter(Boolean).join(', ')}. ` +
-            'Errors stop the export; warnings and reviews are worth a look but don’t.'}
+          ? '✓ Ready to play: nothing needs fixing.'
+          : `${[error && n(error, 'thing', 'things') + ' to fix', warning && n(warning, 'thing', 'things') + ' worth a look', review && n(review, 'suggestion', 'suggestions') + ' waiting for your OK']
+              .filter(Boolean)
+              .join(', ')}. ` + (error ? 'Anything to fix has to be fixed before you can share the story; the rest can wait.' : 'You can play and share it as it is.')}
       </p>
       {props.noSuggestions && (
         <p className="small import-no-suggestions">
-          No choices were suggested. Interactive adaptation suggests one when someone in the action picks up, takes, finds or pockets a thing (“Mira pockets the brass key.”), and locks a later scene that uses it
-          (“She unlocks the door with the key.”) until the reader has it. You can add choices yourself in Review, or write them into the script as <code>+ [Choice text] -&gt; passage</code> lines.
+          No choices were suggested. <em>Suggest choices for me</em> suggests one when someone in the action picks up, takes, finds or pockets a thing (“Mira pockets the brass key.”), and locks a later scene that uses it
+          (“She unlocks the door with the key.”) until the reader has it. You can add choices yourself in Review, or write them into the script as <code>+ [Choice text] -&gt; scene_name</code> lines.
         </p>
       )}
       <div className="row">
+        <button className="btn small primary" onClick={props.onPlay}>
+          ▶ Play it now
+        </button>
         {issues > 0 && (
           <button className="btn small" onClick={props.onDiagnostics}>
             Show what to check
