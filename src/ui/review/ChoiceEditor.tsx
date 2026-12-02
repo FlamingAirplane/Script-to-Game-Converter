@@ -3,6 +3,7 @@ import { ArrowUpRight, Trash2 } from 'lucide-react';
 import { type Choice, type CompareOp, type Condition, type Effect, type StoryProject } from '../../core/isr';
 import { Badge, ProvenanceBadge } from '../common';
 import { conditionInWords, describeCondition, effectInWords } from '../../core/gating';
+import { AutoText } from './ContentBlocks';
 
 export function ChoiceEditor({
   choice,
@@ -22,12 +23,23 @@ export function ChoiceEditor({
   /** Opens the New scene form for a scene this choice leads to. */
   onNewTarget: () => void;
 }) {
+  const showForced = !!choice.forced || choice.conditions.length > 0;
   return (
     <div className={`choice choice-${choice.review}`}>
-      <div className="row">
-        <span className="bullet mono" aria-hidden title={choice.once ? 'Once only' : 'Can be picked every time'}>{choice.once ? '*' : '+'}</span>
-        <input className="input choice-text" value={choice.text} onChange={(e) => onChange((c) => (c.text = e.target.value))} aria-label="Choice text" />
-        <span className="muted">→</span>
+      <div className="choice-main">
+        <button
+          className={`choice-bullet ${choice.once ? 'once' : ''}`}
+          aria-pressed={choice.once}
+          aria-label={choice.once ? 'Once only (click: can be picked every time)' : 'Can be picked every time (click: once only)'}
+          title={choice.once ? 'Once only: it disappears after it has been picked. Click to let it be picked every time.' : 'Can be picked every time. Click to make it once only.'}
+          onClick={() => onChange((c) => (c.once = !c.once))}
+        >
+          {choice.once ? '*' : '+'}
+        </button>
+        <AutoText className="input choice-text" singleLine value={choice.text} onChange={(v) => onChange((c) => (c.text = v))} label="Choice text" />
+        <span className="choice-arrow" aria-hidden>
+          →
+        </span>
         <select className="input small target" aria-label="Where this choice leads" value={choice.target} onChange={(e) => (e.target.value === '__new' ? onNewTarget() : onChange((c) => (c.target = e.target.value)))}>
           {!project.passages.some((p) => p.id === choice.target) && choice.target !== 'END' && choice.target !== 'LEAVE' && <option value={choice.target}>⚠ {choice.target || '(none)'}</option>}
           {project.passages.map((p) => (
@@ -42,9 +54,12 @@ export function ChoiceEditor({
         <button className="icon" title="Open the scene this leads to" aria-label="Open the scene this leads to" disabled={choice.target === 'END' || choice.target === 'LEAVE'} onClick={onGo}>
           <ArrowUpRight size={15} aria-hidden />
         </button>
+        <button className="icon icon-danger" title="Delete this choice" aria-label="Delete this choice" onClick={onDelete}>
+          <Trash2 size={15} aria-hidden />
+        </button>
       </div>
-      <div className="row wrap choice-logic">
-        <ProvenanceBadge origin={choice.origin} />
+      <div className="choice-logic">
+        {choice.origin !== 'source' && <ProvenanceBadge origin={choice.origin} />}
         {choice.review !== 'approved' && (
           <Badge
             tone={choice.review === 'pending' ? 'review' : 'muted'}
@@ -69,48 +84,53 @@ export function ChoiceEditor({
             </button>
           </span>
         ))}
-        <AddCondition project={project} onAdd={(cond) => onChange((c) => c.conditions.push(cond))} />
-        <AddEffect project={project} onAdd={(e) => onChange((c) => c.effects.push(e))} />
-        <label className="check small">
-          <input type="checkbox" checked={choice.once} onChange={(e) => onChange((c) => (c.once = e.target.checked))} />{' '}
-          <span title="Once only: after the player picks this choice, it disappears if they come back here">once only</span>
-        </label>
-        <label className="check small">
-          <input type="checkbox" checked={!!choice.forced} onChange={(e) => onChange((c) => (e.target.checked ? (c.forced = true) : delete c.forced))} />{' '}
-          <span title="Forced: once its condition is true, this is the only choice here, so the player has to take it">forced</span>
-        </label>
-        {choice.forced && (
-          <p className={`small choice-forced-note ${choice.conditions.length ? 'muted' : 'sev-warning'}`}>
-            {choice.conditions.length
-              ? `While this is true (${choice.conditions.map((x) => describeCondition(x, project)).join(' and ')}), it’s the only choice here.`
-              : 'Add a condition (+ condition) for this to do anything: the player is forced to take it once the condition is true.'}
-          </p>
+        <AddCondition project={project} placeholder="+ if…" onAdd={(cond) => onChange((c) => c.conditions.push(cond))} />
+        <AddEffect project={project} placeholder="+ then…" onAdd={(e) => onChange((c) => c.effects.push(e))} />
+        {showForced && (
+          <label className="check small choice-forced">
+            <input type="checkbox" checked={!!choice.forced} onChange={(e) => onChange((c) => (e.target.checked ? (c.forced = true) : delete c.forced))} />{' '}
+            <span title="Forced: once its condition is true, this is the only choice here, so the player has to take it">forced</span>
+          </label>
         )}
-        <span className="spacer" />
+        {choice.once && <span className="muted small choice-once">once only</span>}
         {choice.review === 'pending' && (
-          <>
+          <span className="choice-review">
             <button className="btn tiny ok" onClick={() => onReview('approved')}>
               Approve
             </button>
             <button className="btn tiny" onClick={() => onReview('rejected')}>
               Reject
             </button>
-          </>
+          </span>
         )}
         {choice.review === 'rejected' && (
           <button className="btn tiny" onClick={() => onReview('pending')}>
             Restore
           </button>
         )}
-        <button className="icon icon-danger" title="Delete this choice" aria-label="Delete this choice" onClick={onDelete}>
-          <Trash2 size={15} aria-hidden />
-        </button>
       </div>
+      {choice.forced && (
+        <p className={`small choice-forced-note ${choice.conditions.length ? 'muted' : 'sev-warning'}`}>
+          {choice.conditions.length
+            ? `While this is true (${choice.conditions.map((x) => describeCondition(x, project)).join(' and ')}), it’s the only choice here.`
+            : 'Add a condition (+ if…) for this to do anything: the player is forced to take it once the condition is true.'}
+        </p>
+      )}
     </div>
   );
 }
 
-export function AddCondition({ project, onAdd, label = 'Add a condition: show this choice only when…' }: { project: StoryProject; onAdd: (c: Condition) => void; label?: string }) {
+export function AddCondition({
+  project,
+  onAdd,
+  label = 'Add a condition: show this choice only when…',
+  placeholder = '+ condition',
+}: {
+  project: StoryProject;
+  onAdd: (c: Condition) => void;
+  label?: string;
+  placeholder?: string;
+}) {
   const options = [
     ...project.items.flatMap((i) => [
       { label: i.clue ? `the player knows “${i.displayName}”` : `the player has ${i.displayName}`, cond: { type: 'has_item', itemId: i.id } as Condition },
@@ -124,7 +144,7 @@ export function AddCondition({ project, onAdd, label = 'Add a condition: show th
   if (!options.length) return null;
   return (
     <select className="input tiny-select" aria-label={label} value="" onChange={(e) => e.target.value && onAdd(options[+e.target.value].cond)}>
-      <option value="">+ condition</option>
+      <option value="">{placeholder}</option>
       {options.map((o, i) => (
         <option key={i} value={i}>
           {o.label}
@@ -134,7 +154,7 @@ export function AddCondition({ project, onAdd, label = 'Add a condition: show th
   );
 }
 
-function AddEffect({ project, onAdd }: { project: StoryProject; onAdd: (e: Effect) => void }) {
+function AddEffect({ project, onAdd, placeholder = '+ effect' }: { project: StoryProject; onAdd: (e: Effect) => void; placeholder?: string }) {
   const options: { label: string; e: Effect }[] = [
     ...project.items.flatMap((i) => [
       { label: i.clue ? `the player learns “${i.displayName}”` : `the player gets ${i.displayName}`, e: { type: 'give_item', itemId: i.id } as Effect },
@@ -147,7 +167,7 @@ function AddEffect({ project, onAdd }: { project: StoryProject; onAdd: (e: Effec
   if (!options.length) return null;
   return (
     <select className="input tiny-select" aria-label="Add an effect: what happens when picked" value="" onChange={(e) => e.target.value && onAdd(options[+e.target.value].e)}>
-      <option value="">+ effect</option>
+      <option value="">{placeholder}</option>
       {options.map((o, i) => (
         <option key={i} value={i}>
           {o.label}
