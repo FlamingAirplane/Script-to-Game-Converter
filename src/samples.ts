@@ -222,7 +222,7 @@ export const SAMPLES: Sample[] = [
     name: 'The Lighthouse Keeper',
     fileName: 'lighthouse.fountain',
     mode: 'adaptation',
-    blurb: 'A screenplay that runs in a straight line: Pen to Ink suggests a key to pick up and a door it unlocks.',
+    blurb: 'A screenplay that runs in a straight line: Pen to Ink suggests a key to pick up and a door that needs it.',
     text: LIGHTHOUSE,
   },
   {
