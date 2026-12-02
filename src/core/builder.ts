@@ -531,10 +531,19 @@ function assemble(
   passages.forEach((p, i) => {
     if (p.choices.length || p.divert || p.isEnding) return;
     const next = explicitFlow ? undefined : passages[i + 1];
-    if (next && (next.conversation ?? '') === (p.conversation ?? '')) p.divert = next.id;
-    else if (!explicitFlow && (p.conversation || next?.conversation)) p.divert = LEAVE;
-    else if (next) p.divert = next.id;
-    else p.isEnding = true;
+    if (next && (next.conversation ?? '') === (p.conversation ?? '')) {
+      p.divert = next.id;
+      p.flowDefault = 'next_passage';
+    } else if (!explicitFlow && (p.conversation || next?.conversation)) {
+      p.divert = LEAVE;
+      p.flowDefault = 'conversation_ends';
+    } else if (next) {
+      p.divert = next.id;
+      p.flowDefault = 'next_passage';
+    } else {
+      p.isEnding = true;
+      p.flowDefault = explicitFlow ? 'source_ends' : 'last_passage';
+    }
   });
   // A script's own "THE END" is the ending, which every reader already marks: kept as a note, not shown twice.
   for (const p of passages) {
