@@ -113,8 +113,8 @@ export function ChoiceEditor({
 export function AddCondition({ project, onAdd, label = 'Add a condition: show this choice only when…' }: { project: StoryProject; onAdd: (c: Condition) => void; label?: string }) {
   const options = [
     ...project.items.flatMap((i) => [
-      { label: `the player has ${i.displayName}`, cond: { type: 'has_item', itemId: i.id } as Condition },
-      { label: `the player doesn’t have ${i.displayName}`, cond: { type: 'not', condition: { type: 'has_item', itemId: i.id } } as Condition },
+      { label: i.clue ? `the player knows “${i.displayName}”` : `the player has ${i.displayName}`, cond: { type: 'has_item', itemId: i.id } as Condition },
+      { label: i.clue ? `the player doesn’t know “${i.displayName}”` : `the player doesn’t have ${i.displayName}`, cond: { type: 'not', condition: { type: 'has_item', itemId: i.id } } as Condition },
     ]),
     ...project.variables.map((v) => ({
       label: v.type === 'int' ? `${v.id} is at least 1` : v.type === 'bool' ? `${v.id} is yes` : `${v.id} is set`,
@@ -137,8 +137,8 @@ export function AddCondition({ project, onAdd, label = 'Add a condition: show th
 function AddEffect({ project, onAdd }: { project: StoryProject; onAdd: (e: Effect) => void }) {
   const options: { label: string; e: Effect }[] = [
     ...project.items.flatMap((i) => [
-      { label: `the player gets ${i.displayName}`, e: { type: 'give_item', itemId: i.id } as Effect },
-      { label: `the player loses ${i.displayName}`, e: { type: 'take_item', itemId: i.id } as Effect },
+      { label: i.clue ? `the player learns “${i.displayName}”` : `the player gets ${i.displayName}`, e: { type: 'give_item', itemId: i.id } as Effect },
+      { label: i.clue ? `the player forgets “${i.displayName}”` : `the player loses ${i.displayName}`, e: { type: 'take_item', itemId: i.id } as Effect },
     ]),
     ...project.variables.map((v) =>
       v.type === 'int' ? { label: `${v.id} goes up by 1`, e: { type: 'add_var', variableId: v.id, amount: 1 } as Effect } : { label: v.type === 'bool' ? `${v.id} becomes yes` : `set ${v.id}`, e: { type: 'set_var', variableId: v.id, value: v.type === 'bool' ? true : '' } as Effect },

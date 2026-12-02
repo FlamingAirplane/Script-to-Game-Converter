@@ -175,3 +175,63 @@ describe('conversations', () => {
     expect(rpy).toContain('label p_world:');
   });
 });
+
+describe('what the player learns', () => {
+  const SCRIPT = `@conversation bartender The Bartender
+BARTENDER
+Members only.
+
+@learn back_room "The back room runs a card game, members only."
++ [Ask who to see] -> LEAVE @learn vinnie_name
++ [Leave] -> LEAVE
+
+@conversation vinnie Vinnie
+@opens {knows back_room}
+VINNIE
+Who told you?
+
++ {knows vinnie_name} [Use his name] -> END
++ [Leave] -> LEAVE
+`;
+
+  it('declares clues with @learn, gives them there, and tests them with knows', async () => {
+    const { project, diagnostics } = await build(SCRIPT);
+    expect(project.items.map((i) => [i.id, i.displayName, i.clue])).toEqual([
+      ['back_room', 'The back room runs a card game, members only.', true],
+      ['vinnie_name', 'Vinnie Name', true],
+    ]);
+    expect(project.passages[0].content.at(-1)).toMatchObject({ type: 'effect', effect: { type: 'give_item', itemId: 'back_room' } });
+    expect(project.passages[0].choices[0].effects).toEqual([{ type: 'give_item', itemId: 'vinnie_name' }]);
+    expect(project.conversations![1].opens).toEqual([{ type: 'has_item', itemId: 'back_room' }]);
+    expect(diagnostics.map((d) => d.code)).toContain('ITEM_AUTO_DECLARED'); // vinnie_name, learned only by a choice
+  });
+
+  it('writes clues to the Ink and the Journal, in words, and reads them back', async () => {
+    const { project } = await build(SCRIPT);
+    const { ink, info } = generateInk(project);
+    expect(ink).toContain('VAR has_back_room = false // The back room runs a card game, members only. (clue)');
+    expect(info.journal).toEqual([
+      { variable: 'has_back_room', text: 'The back room runs a card game, members only.' },
+      { variable: 'has_vinnie_name', text: 'Vinnie Name' },
+    ]);
+    expect(info.world!.conversations[1].opens).toEqual(['knowing “The back room runs a card game, members only.”']);
+    expect(info.gated.find((g) => g.text === 'Use his name')!.requirements[0].words).toBe('knowing “Vinnie Name”');
+    const again = (await build(ink, 'x.ink')).project;
+    expect(again.items.map((i) => [i.id, i.displayName, i.clue])).toEqual(project.items.map((i) => [i.id, i.displayName, i.clue]));
+  });
+
+  it('plays: what the bartender lets slip opens Vinnie', async () => {
+    const { project } = await build(SCRIPT);
+    const r = processProject(project, [], { smokeRuns: 30 });
+    expect(r.compile.ok).toBe(true);
+    const { chose } = play(r.compile.json!, ['Use his name', 'Vinnie', 'Ask who to see', 'The Bartender']);
+    expect(chose).toEqual(['The Bartender', 'Ask who to see', 'Vinnie', 'Use his name']);
+  });
+
+  it('says when nothing ever tells the player what a conversation needs', async () => {
+    const { project } = await build('@item secret "The code is 42" \n@conversation a A\nHi.\n-> LEAVE\n@conversation b B\n@opens {has secret}\nYo.\n@end\n');
+    project.items[0].clue = true;
+    const d = analyze(project).diagnostics.find((x) => x.code === 'ITEM_NEVER_ACQUIRED')!;
+    expect(d.message).toContain('Nothing ever tells the player “The code is 42”');
+  });
+});

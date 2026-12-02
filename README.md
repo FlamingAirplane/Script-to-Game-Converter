@@ -199,6 +199,7 @@ Cheat sheet (each marker on its own line):
 @conversation bartender The Bartender        a conversation the player picks from the world (a bare one ends it)
 @opens {has card}                            the conversation is open only while this holds
 -> LEAVE                                     the conversation ends: back to the world
+@learn back_room "The back room has a game"  the player learns something (Journal); test it with {knows back_room}
 @exit wolf_fight The player fights wolves    exit to the game: the dialogue stops while the game plays
 @cue music calm                              a cue for the game (Ink tag #music:calm)
 ## Heading {#custom_id}                      Markdown heading as a passage
@@ -228,7 +229,7 @@ ships in the web app only once it beats the heuristics there.
 
 ## Ink conventions
 
-- Items are Booleans: `VAR has_<item> = false`. Conditions compile from an expression tree (never raw strings).
+- Items are Booleans: `VAR has_<item> = false`. A clue (`@learn`) is an item whose comment ends `(clue)`; its name is what the player learned, listed in `ReaderInfo.journal`. Conditions compile from an expression tree (never raw strings).
 - Dialogue: `NAME: text #speaker:<id>`; a voice-over or off-screen line shows it after the name and adds a tag, `NAME (V.O.): text #speaker:<id> #ext:V.O.` (also `O.S.` and `O.C.`); parentheticals add `#paren:…`; recorded lines add `#audio:<file>`; the first line of a scene carries `#scene:<heading>` and, if the passage has a picture, `#image:<file>` (PNG or JPEG); transitions carry `#transition`. Every line carries a stable `#id:l_…` and every choice one inside its brackets (`[Go on #id:hall_go]`): the id stays through edits, so a reworded choice keeps its translation, its "chosen before" mark and a saved game's place. Readers match by id and fall back to the words for older stories.
 - Every dialogue line is a labelled gather, `- (line_<speaker>_<first words>) NAME: text …`, and gets an entry knot at the
   end of the file, `=== passage__line_… ===` / `-> passage.line_…`, so a game can start the story at that line:

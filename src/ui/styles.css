@@ -559,6 +559,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--ink); }
 .inspector h4 { font-style: italic; font-weight: 500; margin: 10px 0 4px; }
 .vars { list-style: none; padding: 0; margin: 0; }
 .vars li { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; border-bottom: 1px dotted var(--rule-2); }
+.journal { margin: 4px 0 0; padding-left: 18px; }
+.journal li { padding: 2px 0; }
 .endings { list-style: none; padding: 0; margin: 0; }
 .endings li { display: grid; grid-template-columns: 1fr 70px 30px; gap: 8px; align-items: center; padding: 2px 0; }
 .endings .bar { height: 5px; border-radius: 1px; background: var(--ok); opacity: 0.75; }

@@ -120,14 +120,18 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
 
       <StoryFiles project={project} />
 
-      <h3>Items</h3>
-      <p className="muted small">Each item becomes an Ink Boolean <code>has_&lt;id&gt;</code>. In a real game the host inventory should stay authoritative.</p>
+      <h3>Items and clues</h3>
+      <p className="muted small">
+        Each item becomes an Ink Boolean <code>has_&lt;id&gt;</code>. In a real game the host inventory should stay authoritative. A <em>clue</em> is something
+        the player finds out (<code>@learn</code>): it's kept in the Journal, not the inventory, and its name is what they learned.
+      </p>
       <table className="table">
         <thead>
           <tr>
             <th>id</th>
             <th>Display name</th>
             <th>Consumable</th>
+            <th>Clue</th>
             <th>Origin</th>
             <th />
           </tr>
@@ -141,6 +145,14 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
               </td>
               <td>
                 <input type="checkbox" checked={it.consumable} onChange={(e) => update((d) => (d.items[i].consumable = e.target.checked))} />
+              </td>
+              <td>
+                <input
+                  type="checkbox"
+                  aria-label={`${it.displayName} is a clue (kept in the Journal)`}
+                  checked={!!it.clue}
+                  onChange={(e) => update((d) => (e.target.checked ? (d.items[i].clue = true) : delete d.items[i].clue))}
+                />
               </td>
               <td>
                 <ProvenanceBadge origin={it.origin} />

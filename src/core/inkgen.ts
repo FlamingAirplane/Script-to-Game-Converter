@@ -75,6 +75,8 @@ export interface ReaderInfo {
   lines: { path: string; display: string }[];
   /** The Ink variables that mirror inventory items (has_<item>): exactly the ones the Ink declares. */
   itemVariables: string[];
+  /** The clues among them (@learn): the Journal shows each one's words while its variable is true. */
+  journal: { variable: string; text: string }[];
   /** The story's own variables, as the Ink declares them. */
   variables: string[];
   /** The exits to the game, by name. */
@@ -182,7 +184,7 @@ export function generateInk(story: StoryProject): GeneratedInk {
   const items = project.items.filter((i) => i.origin !== 'generated' || referencedItems.has(i.id));
   if (items.length) emit('// Inventory: one Boolean per item (the host game may mirror these; see NarrativeController).');
   const itemVariables = items.map((i) => itemVar(i.id));
-  for (const i of items) emit(`VAR ${itemVar(i.id)} = false // ${i.displayName.replace(/\n/g, ' ')}${i.consumable ? ' (consumable)' : ''}`);
+  for (const i of items) emit(`VAR ${itemVar(i.id)} = false // ${i.displayName.replace(/\n/g, ' ')}${i.clue ? ' (clue)' : i.consumable ? ' (consumable)' : ''}`);
   for (const v of project.variables) emit(`VAR ${v.id} = ${literal(v.initial)}`);
   if (items.length || project.variables.length) emit('');
 
@@ -287,6 +289,7 @@ export function generateInk(story: StoryProject): GeneratedInk {
     ...(hub ? { world: worldInfo(project, hub.id) } : {}),
     lines: entries.map((l) => ({ path: l.path, display: l.display })),
     itemVariables,
+    journal: items.filter((i) => i.clue).map((i) => ({ variable: itemVar(i.id), text: i.displayName })),
     variables: project.variables.map((v) => v.id),
     exits: [...exits],
     cues: [...cues],
@@ -365,6 +368,7 @@ function passthrough(project: StoryProject): GeneratedInk {
     acts: actsOf(project).map((a) => ({ id: a.id, title: actTitleLine(a.title) })),
     lines: [], // no entry knots were added to the writer's Ink, so a game cannot start at a line
     itemVariables: project.items.map((i) => itemVar(i.id)).filter((v) => ink.includes(`VAR ${v} `)),
+    journal: project.items.filter((i) => i.clue && ink.includes(`VAR ${itemVar(i.id)} `)).map((i) => ({ variable: itemVar(i.id), text: i.displayName })),
     variables: project.variables.map((v) => v.id),
     exits: [...new Set(blocks.flatMap((b) => (b.type === 'exit' ? [exitName(b.name)] : [])))],
     cues: [...new Set(cueBlocks.map((b) => cueName(b.name)))],

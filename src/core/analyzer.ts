@@ -269,6 +269,8 @@ export function analyze(input: StoryProject): Analysis {
       const giver = pendingGivers.get(id);
       if (giver)
         ds.push(diag('ITEM_GIVEN_ONLY_BY_SUGGESTION', 'review', STAGE, `Only ${giver.label} gives "${id}", and it's still waiting for approval. Until you approve it, the choice that needs "${id}" can't be taken.`, { entityId: giver.entityId, details: { passageId: giver.passageId, itemId: id }, remediation: 'Approve it in the Review tab.', exportBlocked: false }));
+      else if (items.get(id)?.clue)
+        ds.push(diag('ITEM_NEVER_ACQUIRED', 'warning', STAGE, `Nothing ever tells the player “${items.get(id)!.displayName}” (${id}), so what needs it can never happen.`, { entityId: id, remediation: `Let the player learn it somewhere reachable: write "@learn ${id}" in the script (or use "+ Effect" in Review).`, exportBlocked: false }));
       else
         ds.push(diag('ITEM_NEVER_ACQUIRED', 'warning', STAGE, `Item "${id}" gates a choice but nothing ever gives it — that choice can never be taken.`, { entityId: id, remediation: `Give the player "${id}" somewhere reachable: use "+ Effect" in Review to give it (or write "@give ${id}" in the script).`, exportBlocked: false }));
     }

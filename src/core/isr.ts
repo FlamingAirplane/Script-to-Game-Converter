@@ -78,6 +78,11 @@ export interface Item {
   id: string;
   displayName: string;
   consumable: boolean;
+  /**
+   * Something the player found out rather than picked up (@learn): kept in the Journal, not the inventory. It works
+   * like any item (has_<id> in Ink, `knows id` or `has id` in conditions); its displayName is what they learned.
+   */
+  clue?: true;
   origin: Provenance;
 }
 

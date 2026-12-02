@@ -22,10 +22,12 @@ export type Marker =
   | { type: 'cue'; name: string; value?: string }
   /** The passage's scene heading (Ink #scene tags, Twine scene lines). */
   | { type: 'heading'; text: string }
-  | { type: 'item'; id: string; displayName?: string; consumable: boolean }
+  | { type: 'item'; id: string; displayName?: string; consumable: boolean; clue?: true }
+  /** The player learns something: a clue (an item kept in the Journal), given at this point. */
+  | { type: 'learn'; id: string; text?: string }
   | { type: 'var'; id: string; value: boolean | number | string }
   | { type: 'effect'; effect: Effect }
-  | { type: 'choice'; text: string; target: string; conditions: Condition[]; effects: Effect[]; once: boolean; forced?: boolean; id?: string };
+  | { type: 'choice'; text: string; target: string; conditions: Condition[]; effects: Effect[]; once: boolean; forced?: boolean; id?: string; /** Items its effects give that are clues (@learn). */ learns?: string[] };
 
 export type ParsedBlock = { line: number; endLine?: number; ambiguity?: string; transformed?: boolean } & (
   | { kind: 'title'; key: string; value: string }
