@@ -1,4 +1,5 @@
 import { withWorld } from './conversations';
+import { withSeen } from './seen';
 import type { ContentBlock, Passage, StoryProject } from './isr';
 
 // The story as players get it, in every reader (Playtest, the playable page, Twine, Unity, Unreal):
@@ -46,7 +47,7 @@ function onlyDialogue(p: Passage): Passage {
  * unless players see only the dialogue, or it has cutscenes.
  */
 export function forPlayers(story: StoryProject): StoryProject {
-  const project = withWorld(story);
+  const project = withSeen(withWorld(story));
   const all = dialogueOnly(project);
   if (!all && !project.passages.some((p) => p.cutscene)) return project;
   return { ...project, passages: project.passages.map((p) => (all || p.cutscene ? onlyDialogue(p) : p)) };

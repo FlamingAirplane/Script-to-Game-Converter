@@ -127,6 +127,7 @@ bool FNarrativeStoryInfo::Parse(const FString& Text, FNarrativeStoryInfo& Out, F
             Out.Conversations.Add({ Str(O, TEXT("id")), Str(O, TEXT("title")), FString::Join(Strings(O, TEXT("opens")), TEXT(", ")) });
     }
     for (const TSharedPtr<FJsonObject>& O : Objects(Root, TEXT("journal"))) Out.Journal.Add({ Str(O, TEXT("variable")), Str(O, TEXT("text")) });
+    for (const TSharedPtr<FJsonObject>& O : Objects(Root, TEXT("stats"))) Out.Stats.Add({ Str(O, TEXT("variable")), Str(O, TEXT("label")) });
     for (const TSharedPtr<FJsonObject>& O : Objects(Root, TEXT("gatedChoices")))
     {
         FNarrativeStoryGatedChoice G;

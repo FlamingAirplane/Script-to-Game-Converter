@@ -387,6 +387,18 @@ bool UNarrativeBridgeComponent::StartConversation(const FString& Conversation)
     return true;
 }
 
+TMap<FString, int32> UNarrativeBridgeComponent::GetStats() const
+{
+    TMap<FString, int32> Out;
+    for (const FNarrativeStoryStat& Stat : StoryInfo().Stats)
+    {
+        bool bFound = false;
+        const FNarrativeValue Value = GetStoryValue(Stat.Variable, bFound);
+        Out.Add(UNarrativeLocalization::Translate(Stat.Label), bFound && Value.Type == ENarrativeValueType::Int ? Value.IntValue : 0);
+    }
+    return Out;
+}
+
 TArray<FString> UNarrativeBridgeComponent::GetKnownClues() const
 {
     TArray<FString> Known;

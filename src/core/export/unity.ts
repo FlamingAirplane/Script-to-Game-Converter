@@ -298,6 +298,8 @@ export function conditionCs(c: Condition): string {
   switch (c.type) {
     case 'has_item':
       return `GatedChoice.Has(r(${csString(itemVar(c.itemId))}))`;
+    case 'seen':
+      return `GatedChoice.Has(r(${csString(`seen_${c.passageId}`)}))`; // exports get it as a variable already (seen.ts)
     case 'not':
       return `!(${conditionCs(c.condition)})`;
     case 'and':
@@ -323,6 +325,7 @@ function storyInfoCs(story: ProcessedStory, id: UnityPackageId, addressables = f
   const world = story.generated.info.world;
   const conversations = world?.conversations ?? [];
   const journal = story.generated.info.journal;
+  const stats = story.generated.info.stats;
   const knots = new Set(passages);
   const gatedInfo = story.generated.info.gated.filter((g) => knots.has(g.passage));
   const gated = gatedInfo.map((g) => `new GatedChoice(${csString(g.passage)}, ${csString(g.text)}, ${g.requirements.map((r) => `new GatedChoice.Requirement(${csString(r.words)}, r => ${conditionCs(r.condition)})`).join(', ')})`);
@@ -407,6 +410,9 @@ namespace ${id.namespace}
         /// <summary>The clues (@learn): their Ink variables, and in the same order what the player learned (for a Journal).</summary>
         public static readonly string[] JournalVariables = { ${journal.map((j) => csString(j.variable)).join(', ')} };
         public static readonly string[] JournalTexts = { ${journal.map((j) => csString(j.text)).join(', ')} };
+        /// <summary>The stats (@stat), numbers the player sees: their Ink variables (NarrativeController.GetVariable), and in the same order their labels.</summary>
+        public static readonly string[] StatVariables = { ${stats.map((x) => csString(x.variable)).join(', ')} };
+        public static readonly string[] StatLabels = { ${stats.map((x) => csString(x.label)).join(', ')} };
         /// <summary>
         /// Every line of dialogue the story can start at, as "passage.line_…": StartAt(name) or ResumeAt(name) picks a
         /// conversation up there instead of at the top of its passage (StoryTrigger's Line does it without code).

@@ -50,6 +50,11 @@
         }
       }
     },
+    "stats": {
+      "type": "array",
+      "description": "The stats (@stat), numbers the player sees: each one's Ink variable and label. Older exports leave it out.",
+      "items": { "type": "object", "required": ["variable", "label"], "properties": { "variable": { "type": "string" }, "label": { "type": "string" } } }
+    },
     "journal": {
       "type": "array",
       "description": "The clues (@learn): each one's Ink variable and what the player learned. Older exports leave it out.",

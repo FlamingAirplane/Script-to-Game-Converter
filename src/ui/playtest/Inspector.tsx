@@ -69,6 +69,20 @@ export function Inspector({
         </ul>
         {notice && <p className="muted small">{notice}</p>}
       </section>
+      {processed.generated.info.stats.length > 0 && (
+        <section>
+          <h3>Stats</h3>
+          <p className="muted small">What the player sees (@stat). Change one above to try a check.</p>
+          <ul className="vars">
+            {processed.generated.info.stats.map((st) => (
+              <li key={st.variable}>
+                <span className="small">{st.label}</span>
+                <strong className="mono small">{String(vars[st.variable] ?? '')}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {processed.generated.info.journal.length > 0 && (
         <section>
           <h3>Journal</h3>

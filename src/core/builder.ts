@@ -250,11 +250,21 @@ function assemble(
   // Clues (@learn): the ones whose words were given, and the ones a choice teaches.
   const learnedText = new Set<string>();
   const learnedByChoice = new Set<string>();
+  // @if … @else … @endif: the conditions of each open block (else: the block's opposite), innermost last.
+  let ifs: { conditions: Condition[]; otherwise: boolean; line: number }[] = [];
+  const when = (): Condition[] =>
+    ifs.flatMap((f) => (!f.otherwise ? f.conditions : [{ type: 'not', condition: f.conditions.length === 1 ? f.conditions[0] : { type: 'and', conditions: f.conditions } } as Condition]));
+  const closeIfs = (doc: SourceDocument, p: Passage | null) => {
+    for (const f of ifs)
+      diagnostics.push(diag('IF_NOT_CLOSED', 'warning', 'parsing', `An "@if"${p ? ` in "${p.title}"` : ''} has no "@endif": it ends with its passage.`, { entityId: p?.id, source: { documentId: doc.id, line: f.line }, remediation: 'Add "@endif" after the lines it shows.', exportBlocked: false }));
+    ifs = [];
+  };
 
   const origin = (b: ParsedBlock): Provenance => (b.transformed ? 'transformed' : 'source');
   const src = (doc: SourceDocument, b: ParsedBlock) => ({ documentId: doc.id, line: b.line, endLine: b.endLine });
 
   const newPassage = (id: string, ptitle: string, doc: SourceDocument, b: ParsedBlock, extra: Partial<Passage> = {}) => {
+    if (ifs.length) closeIfs(doc, current);
     const p: Passage = {
       id,
       title: ptitle,
@@ -356,8 +366,14 @@ function assemble(
     }
     const p = ensureCurrent(doc, b);
     const block = toContent(doc, b, p);
-    if (block) p.content.push(block);
+    if (block) {
+      // Inside @if … @endif: shown only while its conditions hold.
+      const w = when();
+      if (w.length && (block.type === 'dialogue' || block.type === 'action' || block.type === 'transition' || block.type === 'effect')) block.when = w;
+      p.content.push(block);
+    }
   }
+  if (ifs.length && parsed.length) closeIfs(parsed[parsed.length - 1].doc, current);
 
   function toContent(doc: SourceDocument, b: ParsedBlock, p: Passage): ContentBlock | null {
     const s = src(doc, b);
@@ -429,7 +445,7 @@ function assemble(
             return { type: 'effect', effect: { type: 'give_item', itemId: m.id }, origin: 'source', review: 'approved', source: s };
           }
           case 'var':
-            variables.set(m.id, { id: m.id, type: typeof m.value === 'boolean' ? 'bool' : typeof m.value === 'number' ? 'int' : 'string', initial: m.value, origin: 'source' });
+            variables.set(m.id, { id: m.id, type: typeof m.value === 'boolean' ? 'bool' : typeof m.value === 'number' ? 'int' : 'string', initial: m.value, ...(m.stat ? { stat: m.stat } : {}), origin: 'source' });
             return null;
           case 'effect':
             return { type: 'effect', effect: m.effect, origin: 'source', review: 'approved', source: s };
@@ -452,6 +468,18 @@ function assemble(
             m.learns?.forEach((id) => learnedByChoice.add(id));
             return null;
           }
+          case 'if':
+            ifs.push({ conditions: m.conditions, otherwise: false, line: b.line });
+            return null;
+          case 'else': {
+            const top = ifs[ifs.length - 1];
+            if (top && !top.otherwise) top.otherwise = true;
+            else diagnostics.push(diag('ELSE_WITHOUT_IF', 'warning', 'parsing', `An "@else" in "${p.title}" has no "@if" before it, so it does nothing.`, { entityId: p.id, source: s, exportBlocked: false }));
+            return null;
+          }
+          case 'endif':
+            if (!ifs.pop()) diagnostics.push(diag('ENDIF_WITHOUT_IF', 'warning', 'parsing', `An "@endif" in "${p.title}" has no "@if" before it, so it does nothing.`, { entityId: p.id, source: s, exportBlocked: false }));
+            return null;
           case 'opens': {
             const named = m.conversation ?? p.conversation;
             const c = named ? conversations.get(named) : undefined;
@@ -582,6 +610,7 @@ function assemble(
   };
   for (const p of passages) for (const ch of p.choices) ch.conditions = ch.conditions.map(resolveCond);
   for (const c of conversations.values()) c.opens = c.opens.map(resolveCond);
+  for (const p of passages) for (const b of p.content) if ('when' in b && b.when) b.when = b.when.map(resolveCond);
 
   const firstDoc = parsed[0]?.doc;
   if (!title) title = firstDoc ? titleCase(firstDoc.fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')) : 'Untitled Story';

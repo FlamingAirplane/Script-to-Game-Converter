@@ -142,15 +142,21 @@ She pulls out onto the highway.
 const LAST_CALL = `Title: Last Call
 
 @item card "Member's Card"
-@var charm = 10
+@stat charm "Charm" = 10
+@stat money "Money" = 20
 
 @conversation bartender The Bartender
 
+@if {charm >= 30}
+BARTENDER
+Well, look at you. The usual?
+@else
 BARTENDER
 New face. Looking for work, or just a drink?
+@endif
 
 * [Ask about the back room] -> rumor
-+ [Buy a drink] -> drink
++ [Buy a drink] -> drink @cost money 5
 + [Leave] -> LEAVE
 
 @passage rumor

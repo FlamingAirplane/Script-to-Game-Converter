@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Stats, costs, lines under a condition, and `seen`.** `@stat charm "Charm" = 10` is a number the player sees: the
+  playable page shows the stats under its running head and notes each change (*+10 Charm*), Playtest lists them, and
+  Unity and Unreal get them. `@cost money 5` on a choice needs the money and takes it. `@if {…}` … `@else` … `@endif`
+  shows lines only while a condition holds, and `seen bartender` is true once the player has been through that passage,
+  so someone can greet them differently the second time. All of it comes back from Pen to Ink's own Ink and Twine. In
+  Fountain, a marker line right after dialogue (`@else`, `@endif`, `@end`) is now read as a marker, not as part of the
+  speech. Twine exports of stories that start in the world no longer get NaN positions.
 - **Conversations in Unity and Unreal.** *Game Is The World* on the story hands back to the game whenever a conversation
   ends (`WorldReached`), and the panel steps aside; `StartConversation(id)` starts one when it's open, and
   `OpenConversations`, `ConversationNeeds` and `KnownClues` tell the game who has something to say and what the player
