@@ -166,3 +166,160 @@ export function targetTitle(project: Pick<StoryProject, 'passages'>, target: str
   if (target === 'END') return 'the end';
   return project.passages.find((p) => p.id === target)?.title ?? target;
 }
+
+// The conversation map: what connects the conversations, and which ones can ever open.
+//
+// Each conversation gives things (items, clues, values its passages set) and its `opens` needs things. Starting from
+// what the story starts with plus what the passages outside conversations give (an opening, say), the conversations
+// that are open are worked out round by round: every round, what the open ones give can open more. The check is
+// generous on purpose (anything a conversation can give counts as given, whichever choice gives it), so what it says
+// can never open truly can't, in any order of play.
+
+/** One thing that links conversations: an item (or clue), or a variable. */
+export interface Link {
+  kind: 'item' | 'variable';
+  id: string;
+}
+
+export interface ConversationNode {
+  id: string;
+  title: string;
+  /** The round it first opens in (0: open from the start), or null when it never can. */
+  round: number | null;
+  /** What its passages give or set. */
+  gives: Link[];
+  /** What its `opens` reads. */
+  needs: Link[];
+  /** Whether a passage in it ends the story. */
+  ends: boolean;
+  /** For one that never opens: the conditions of its `opens` that can never hold. */
+  blockedBy: Condition[];
+}
+
+export interface ConversationEdge {
+  /** A conversation id, or '' for the passages outside conversations (the opening). */
+  from: string;
+  to: string;
+  link: Link;
+}
+
+export interface ConversationMap {
+  nodes: ConversationNode[];
+  edges: ConversationEdge[];
+  /** What the passages outside conversations give, for the opening's node (empty: no such node). */
+  opening: Link[];
+}
+
+const key = (l: Link) => `${l.kind}:${l.id}`;
+
+function conditionLinks(c: Condition, out: Link[] = []): Link[] {
+  if (c.type === 'has_item') out.push({ kind: 'item', id: c.itemId });
+  else if (c.type === 'compare') out.push({ kind: 'variable', id: c.variableId });
+  else if (c.type === 'not') conditionLinks(c.condition, out);
+  else c.conditions.forEach((x) => conditionLinks(x, out));
+  return out;
+}
+
+function unique(links: Link[]): Link[] {
+  const seen = new Set<string>();
+  return links.filter((l) => !seen.has(key(l)) && seen.add(key(l)));
+}
+
+/** The approved effects of some passages: their content and their choices. */
+function effectsOf(passages: Passage[]): import('./isr').Effect[] {
+  return passages.flatMap((p) => [
+    ...p.content.flatMap((b) => (b.type === 'effect' && (b.review ?? 'approved') === 'approved' ? [b.effect] : [])),
+    ...p.choices.filter((c) => c.review === 'approved').flatMap((c) => c.effects),
+  ]);
+}
+
+/** What a set of effects can make true: the items they give, and every value each variable can take. */
+interface Possible {
+  items: Set<string>;
+  values: Map<string, Set<boolean | number | string>>;
+  /** Variables something adds to: any number is possible. */
+  open: Set<string>;
+}
+
+function addEffects(into: Possible, effects: import('./isr').Effect[]) {
+  for (const e of effects) {
+    if (e.type === 'give_item') into.items.add(e.itemId);
+    else if (e.type === 'set_var') (into.values.get(e.variableId) ?? into.values.set(e.variableId, new Set()).get(e.variableId)!).add(e.value);
+    else if (e.type === 'add_var') into.open.add(e.variableId);
+  }
+}
+
+/** Whether a condition could be true in some state the possible effects reach. Taking items away is ignored: a "not has" can always hold. */
+function couldHold(c: Condition, s: Possible): boolean {
+  switch (c.type) {
+    case 'has_item':
+      return s.items.has(c.itemId);
+    case 'not':
+      return true; // what's taken away isn't followed, so a "not" can always hold
+    case 'and':
+      return c.conditions.every((x) => couldHold(x, s));
+    case 'or':
+      return c.conditions.some((x) => couldHold(x, s));
+    case 'compare': {
+      if (s.open.has(c.variableId)) return true;
+      const vals = s.values.get(c.variableId);
+      if (!vals) return true; // a variable nothing knows about: the analyzer reports it
+      return [...vals].some((v) => compare(v, c.op, c.value));
+    }
+  }
+}
+
+function compare(a: boolean | number | string, op: string, b: boolean | number | string): boolean {
+  switch (op) {
+    case '==':
+      return a === b;
+    case '!=':
+      return a !== b;
+    case '<':
+      return a < b;
+    case '<=':
+      return a <= b;
+    case '>':
+      return a > b;
+    case '>=':
+      return a >= b;
+  }
+  return false;
+}
+
+/** The conversations, what each gives and needs, the links between them, and the round each opens in. */
+export function conversationMap(project: StoryProject): ConversationMap {
+  const all = startable(project);
+  const inConv = new Map(all.map((c) => [c.id, project.passages.filter((p) => p.conversation === c.id)]));
+  const outside = project.passages.filter((p) => !p.conversation || !inConv.has(p.conversation));
+  const gives = (effects: import('./isr').Effect[]): Link[] =>
+    unique(effects.flatMap((e): Link[] => (e.type === 'give_item' ? [{ kind: 'item', id: e.itemId }] : e.type === 'take_item' ? [] : [{ kind: 'variable', id: e.variableId }])));
+  const state: Possible = { items: new Set(), values: new Map(project.variables.map((v) => [v.id, new Set([v.initial])])), open: new Set() };
+  addEffects(state, effectsOf(outside));
+
+  const round = new Map<string, number>();
+  for (let r = 0; ; r++) {
+    const opening = all.filter((c) => !round.has(c.id) && c.opens.every((x) => couldHold(x, state)));
+    if (!opening.length) break;
+    for (const c of opening) round.set(c.id, r);
+    for (const c of opening) addEffects(state, effectsOf(inConv.get(c.id)!));
+  }
+
+  const nodes: ConversationNode[] = all.map((c) => ({
+    id: c.id,
+    title: c.title,
+    round: round.get(c.id) ?? null,
+    gives: gives(effectsOf(inConv.get(c.id)!)),
+    needs: unique(c.opens.flatMap((x) => conditionLinks(x))),
+    ends: inConv.get(c.id)!.some((p) => p.isEnding || p.divert === 'END' || p.choices.some((ch) => ch.review === 'approved' && ch.target === 'END')),
+    blockedBy: round.has(c.id) ? [] : c.opens.filter((x) => !couldHold(x, state)),
+  }));
+  const opening = gives(effectsOf(outside));
+  const edges: ConversationEdge[] = [];
+  for (const to of nodes)
+    for (const need of to.needs) {
+      if (opening.some((l) => key(l) === key(need))) edges.push({ from: '', to: to.id, link: need });
+      for (const from of nodes) if (from.id !== to.id && from.gives.some((l) => key(l) === key(need))) edges.push({ from: from.id, to: to.id, link: need });
+    }
+  return { nodes, edges, opening };
+}

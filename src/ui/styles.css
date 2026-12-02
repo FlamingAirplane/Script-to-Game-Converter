@@ -1409,3 +1409,27 @@ section.drafts > h2 { margin-top: 26px; }
 .feedback-more { margin-top: 8px; }
 .feedback-more > * + * { margin-top: 8px; }
 .reader-notes-in { margin-top: 10px; }
+
+/* Graph → Conversations (graph/ConversationMap.tsx) */
+.conversation-map { overflow: auto; border: 1px solid var(--rule-2); border-radius: 6px; padding: 4px; background: var(--paper); }
+.conversation-map.empty { padding: 1rem 1.25rem; }
+.conversation-map svg { display: block; font-family: var(--sans, inherit); }
+.conv-col { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; fill: var(--ink-2); }
+.conv-col.never { fill: var(--warn); }
+.conv-node { cursor: pointer; }
+.conv-node rect { fill: var(--paper-hi); stroke: var(--ink-2); stroke-width: 1; filter: drop-shadow(1.5px 1.5px 0 color-mix(in srgb, var(--shadow) 18%, transparent)); }
+.conv-node:hover rect, .conv-node:focus-visible rect { stroke: var(--rubric); stroke-width: 2; }
+.conv-node:focus { outline: none; }
+.conv-node.ends rect { stroke: var(--ok); stroke-width: 2.5; }
+.conv-node.never rect { stroke: var(--warn); stroke-dasharray: 5 4; }
+.conv-node.opening { cursor: default; }
+.conv-node.opening rect { stroke-dasharray: 2 3; }
+.conv-title { font-size: 14px; font-weight: 600; fill: var(--ink); }
+.conv-line { font-size: 12px; fill: var(--ink); }
+.conv-line.muted { fill: var(--ink-2); font-style: italic; }
+.conv-ends { fill: var(--ok); }
+.conv-edge path { fill: none; stroke: var(--ink-2); stroke-width: 1.5; }
+.conv-edge.blocked path { stroke: var(--warn); stroke-dasharray: 5 4; }
+.conv-arrowhead { fill: var(--ink-2); }
+.conv-edge-label { font-size: 11px; fill: var(--rubric); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; }
+.conv-help { margin: 6px 8px; }

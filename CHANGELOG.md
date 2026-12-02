@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Graph → Conversations, and dead ends.** A new view on the Graph tab lays the conversations out in the order they can
+  open, with arrows labelled by what connects them (an item, a clue, a value) and what each needs and gives. The same
+  reckoning warns about a conversation that can never open in any order of play (*it needs Member's Card, which only
+  this conversation itself gives*) and a finale that never opens.
 - **What the player learns.** `@learn back_room "The back room runs a card game."` gives the player a clue, and
   `{knows back_room}` tests it, in a choice or a conversation's `@opens`. Clues are items underneath, so every check
   works on them, but players see them in a **Journal** (Playtest's side panel, and a *Journal* button on the playable
