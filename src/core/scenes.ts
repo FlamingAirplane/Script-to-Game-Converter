@@ -1,5 +1,7 @@
 import type { StoryGraph } from './analyzer';
 import { plainText } from './emphasis';
+import { actsOf } from './acts';
+import { conversationsOf } from './conversations';
 import type { Passage, StoryProject } from './isr';
 
 const HEADING = /^(?:INT|EXT|EST|INT\.?\/EXT|I\/E)[.\s]/i;
@@ -112,4 +114,22 @@ export function traceRoutes(edges: StoryGraph['edges'], start: string, target: s
   const behind = spread(target, rev);
   const nodes = new Set([...ahead].filter((n) => behind.has(n)));
   return { nodes, edges: new Set(edges.filter((e) => nodes.has(e.from) && nodes.has(e.to)).map((e) => e.id)) };
+}
+
+/** What a story's passages fold into, on the story map and in Review's contents: see foldGroups. */
+export type FoldKind = 'conversation' | 'act' | 'scene';
+
+/**
+ * The groups a story's passages fold into: its conversations when it has any, else its acts (which only group
+ * passages; the story plays the same), else its scenes. Review's contents and the story map fold the same groups, by
+ * the same ids, so a group folded in one is folded in the other.
+ */
+export function foldGroups(project: Pick<StoryProject, 'passages' | 'conversations' | 'acts'>): { kind: FoldKind; groups: SceneGroup[] } {
+  const byGroup = (key: (p: Passage) => string | undefined, all: { id: string; title: string }[]) =>
+    all.map((g) => ({ id: g.id, title: g.title, members: project.passages.filter((p) => key(p) === g.id).map((p) => p.id) })).filter((g) => g.members.length);
+  const conversations = conversationsOf(project);
+  if (conversations.length) return { kind: 'conversation', groups: byGroup((p) => p.conversation, conversations) };
+  const acts = actsOf(project);
+  if (acts.length) return { kind: 'act', groups: byGroup((p) => p.act, acts) };
+  return { kind: 'scene', groups: sceneGroups(project) };
 }

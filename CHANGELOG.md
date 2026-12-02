@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Fold groups of passages, in Review and on the story map.** A story's conversations (or, in a story without them, its
+  acts) fold to one line in Review's contents and to one card on the story map, with *Fold all* / *Unfold all*; a group
+  folded on one page is folded on the other. For a long story with no groups yet, *Group from here…* in the contents
+  starts a named group at the selected passage (an act, so the story plays the same), taking the passages after it up
+  to the next group; use it again further down to split it.
 - **Review, reorganised.** In a story with conversations, the contents list is grouped under each conversation, with
   what opens it, and a conversation's passages start with a banner saying what opens it, what it gives and whether it
   ends the story (*Change…* opens its settings). Choices are compact: the choice and where it goes on one line (long

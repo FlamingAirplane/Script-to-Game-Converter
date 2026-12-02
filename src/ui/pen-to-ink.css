@@ -649,3 +649,19 @@ input[type='checkbox'], input[type='radio'] { width: 16px; height: 16px; }
   .conv-banner-facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .conv-banner-facts dd { margin-bottom: 6px; }
 }
+
+/* Review's contents: groups (conversations, or acts used as named groups) fold to their heading; the same groups fold on
+   the story map (useFolded). */
+.contents-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.contents-bar .contents-head { margin: 4px 0 2px; }
+.contents-fold { display: inline-flex; gap: 10px; }
+.contents-fold .link:disabled { opacity: 0.4; cursor: default; }
+.named-group { border-left: 2px solid color-mix(in srgb, var(--pen) 45%, transparent); padding-left: 8px; margin: 8px 0 2px; }
+.group-head { display: flex; align-items: flex-start; gap: 6px; width: 100%; text-align: left; background: none; border: 0; border-radius: var(--radius); padding: 4px 4px 4px 2px; margin: 0 0 2px; cursor: pointer; color: inherit; font: inherit; }
+.group-head:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.group-chevron { flex: none; width: 12px; color: var(--ink-2); font-size: 11px; line-height: 20px; }
+.group-head-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.group-count { font-weight: 400; color: var(--ink-2); }
+.act-group.folded { padding-bottom: 2px; }
+.act-group.folded .passages:empty { display: none; }
+.contents-hint { margin: 2px 2px 0; }

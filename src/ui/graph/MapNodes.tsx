@@ -57,7 +57,7 @@ export function MapNodes({
         const group = isGroupNode(n.id);
         const scene = sceneOf.get(group ? n.id.slice(6) : n.id);
         const about = [
-          group ? 'A folded scene: click to unfold it.' : '',
+          group ? 'Folded: click to unfold it.' : '',
           n.isStart ? 'The story begins here.' : '',
           n.isEnding ? 'The story can end here.' : '',
           n.reachable ? '' : 'No route leads here yet.',

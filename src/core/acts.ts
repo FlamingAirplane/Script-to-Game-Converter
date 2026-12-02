@@ -108,3 +108,25 @@ export function actToFollowing(project: StoryProject, passageId: string): number
   }
   return n;
 }
+
+/**
+ * Starts a new act at a passage, with the title given: the passage and the ones after it that were in the same act as it
+ * (or, like it, in none) move into the new one, so a long run of passages splits into named groups. Returns its id.
+ */
+export function startActAt(project: StoryProject, passageId: string, title: string): string {
+  const at = project.passages.findIndex((p) => p.id === passageId);
+  const before = at >= 0 ? project.passages[at].act : undefined;
+  const id = addAct(project, title, passageId);
+  for (const p of project.passages.slice(at + 1)) {
+    if (p.act !== before) break;
+    p.act = id;
+  }
+  // The new act goes right after the one it was split from, so the list of acts stays in story order.
+  const acts = project.acts ?? [];
+  const mine = acts.find((a) => a.id === id)!;
+  const rest = acts.filter((a) => a.id !== id);
+  const after = before ? rest.findIndex((a) => a.id === before) + 1 : rest.findIndex((a) => project.passages.findIndex((p) => p.act === a.id) > at);
+  rest.splice(after < 0 ? rest.length : after, 0, mine);
+  project.acts = rest;
+  return id;
+}
