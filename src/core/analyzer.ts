@@ -1,5 +1,6 @@
 import { diag, type Diagnostic } from './diagnostics';
 import { cueWantsSound } from './cues';
+import { conversationsOf, LEAVE, withWorld } from './conversations';
 import {
   cueTag,
   conditionItemIds,
@@ -37,16 +38,24 @@ export interface Analysis {
 const STAGE = 'graph_analysis' as const;
 const VSTAGE = 'story_validation' as const;
 
-export function analyze(project: StoryProject): Analysis {
+export function analyze(input: StoryProject): Analysis {
   const ds: Diagnostic[] = [];
+  // Conversations are checked as players get them: with the world as one more passage (see conversations.ts).
+  const project = withWorld(input);
   const passages = project.passages;
   const byId = new Map<string, Passage>();
   for (const p of passages) {
     if (byId.has(p.id)) ds.push(diag('DUPLICATE_PASSAGE_ID', 'error', VSTAGE, `Two passages use the identifier "${p.id}".`, { entityId: p.id, source: p.source, remediation: 'Rename one of the passages.' }));
     else byId.set(p.id, p);
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(p.id))
+    if (p.id.toUpperCase() === LEAVE)
+      ds.push(diag('INVALID_PASSAGE_ID', 'error', VSTAGE, `"${p.id}" can't be a passage name: LEAVE means "back to the world".`, { entityId: p.id, remediation: 'Rename the passage.' }));
+    else if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(p.id))
       ds.push(diag('INVALID_PASSAGE_ID', 'error', VSTAGE, `"${p.id}" is not a valid Ink identifier.`, { entityId: p.id, remediation: 'Use letters, digits and underscores only.' }));
   }
+
+  for (const c of conversationsOf(input))
+    if (!byId.has(c.id))
+      ds.push(diag('CONVERSATION_NO_START', 'warning', VSTAGE, `The conversation "${c.title}" has no passage called "${c.id}" to start with, so it can't be started.`, { entityId: c.id, remediation: 'Add the passage, or remove the conversation.', exportBlocked: false }));
 
   const start = project.project.startPassage;
   if (!byId.has(start))
@@ -245,7 +254,9 @@ export function analyze(project: StoryProject): Analysis {
     queue.push(...(adj.get(id) ?? []));
   }
   for (const p of passages)
-    if (!reachable.has(p.id) && byId.has(start))
+    if (!reachable.has(p.id) && byId.has(start) && p.hub)
+      ds.push(diag('WORLD_UNREACHABLE', 'warning', STAGE, 'Nothing leads back to the world, so no conversation can be started.', { remediation: 'End a passage with "-> LEAVE" (or point a choice at it), or start the story with a conversation.', exportBlocked: false }));
+    else if (!reachable.has(p.id) && byId.has(start))
       ds.push(diag('UNREACHABLE_PASSAGE', 'warning', STAGE, `No path from the start reaches "${p.title}".`, { entityId: p.id, remediation: 'Add a choice or divert that leads here, or remove it.', exportBlocked: false }));
 
   const endings = passages.filter((p) => p.isEnding || p.divert === 'END' || p.choices.some((c) => isActive(c.review) && c.target === 'END')).map((p) => p.id);

@@ -196,6 +196,9 @@ Cheat sheet (each marker on its own line):
 @pause                                       Continue break: the player clicks Continue to read on
 @cutscene                                    the passage is a cutscene: only its dialogue, playing by itself
 @act act_one The Storm                       the passages after it are in this act (a bare @act ends it)
+@conversation bartender The Bartender        a conversation the player picks from the world (a bare one ends it)
+@opens {has card}                            the conversation is open only while this holds
+-> LEAVE                                     the conversation ends: back to the world
 @exit wolf_fight The player fights wolves    exit to the game: the dialogue stops while the game plays
 @cue music calm                              a cue for the game (Ink tag #music:calm)
 ## Heading {#custom_id}                      Markdown heading as a passage
@@ -241,6 +244,14 @@ ships in the web app only once it beats the heuristics there.
   `// @act act_one The Storm` (a bare `// @act` where the passages after it are in no act); the Ink importer reads it back,
   from any Ink. A story without acts has none. Twine passages get an `act:<id>` tag, and the Unity and Unreal `StoryInfo`
   list the acts (`Acts`, `ActTitles`, `PassageActs`, `ActOf(passage)`).
+- Conversations (`@conversation id Title`, or **💬 Conversation** in Review) are a comment before the first knot of each,
+  `// @conversation bartender The Bartender` (a bare `// @conversation` where the passages after it are in none). The
+  world they start from is generated: a knot after `// @world` whose first line, `Where to next? #world`, is followed by
+  one choice per conversation, `+ {opens} [The Bartender #id:world_bartender #conversation:bartender] -> bartender`,
+  offered while it's open; when none is, the story ends. `-> LEAVE` is a divert to it. Readers without a game show the
+  world as choices; `ReaderInfo.world` names its knot and conversations, so a game can show its own world instead. The
+  Ink importer reads all of it back (the world becomes the conversations' conditions again). See
+  [`src/core/conversations.ts`](src/core/conversations.ts).
 - Choices are sticky (`+`) unless marked once-only (`*`). A passage's divert becomes an invisible fallback choice when the passage also has choices, so players never get stuck.
 - An exit to the game (`@exit name note`, or **+ Exit to game** in Review) is a single sticky choice
   `+ [Back to the game: name] // note` followed by a gather `-`: a game (Unity's `NarrativeController`) stops there, raises

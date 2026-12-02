@@ -15,6 +15,7 @@ import {
   type Choice,
   type Condition,
   type ContentBlock,
+  type Conversation,
   conversionMode,
   type SavedMode,
   type OriginalFile,
@@ -28,6 +29,7 @@ import {
   type Variable,
 } from './isr';
 import { heuristicSuggester } from './adapt';
+import { LEAVE } from './conversations';
 import { appRules } from './rules';
 import { applyProposals } from './proposals';
 import { inkUnsupported } from './parsing/ink';
@@ -210,7 +212,7 @@ function assemble(
   const isInk = parsed.length > 0 && parsed.every((p) => p.doc.format === 'ink' && p.keepInk);
   // Ink and Twine say where every passage goes; a passage that says nothing is an ending (scripts flow on).
   const explicitFlow = parsed.length > 0 && parsed.every((p) => p.doc.format === 'ink' || p.doc.format === 'twee');
-  const hasPassageMarkers = all.some(({ b }) => b.kind === 'marker' && b.marker.type === 'passage');
+  const hasPassageMarkers = all.some(({ b }) => b.kind === 'marker' && (b.marker.type === 'passage' || (b.marker.type === 'conversation' && !!b.marker.id)));
   const scenes = all.filter(({ b }) => b.kind === 'scene').length;
   const sections = all.filter(({ b }) => b.kind === 'section');
   const isMd = parsed.some((p) => p.doc.format === 'md');
@@ -242,6 +244,9 @@ function assemble(
   // Acts (@act): the act the passages started from here on are in, and every act by id, in order (titled ones keep their title).
   let act: string | undefined;
   const acts = new Map<string, { id: string; title: string; titled: boolean }>();
+  // Conversations (@conversation): the one the passages started from here on are in, and every one by id, in order.
+  let conversation: string | undefined;
+  const conversations = new Map<string, Conversation>();
 
   const origin = (b: ParsedBlock): Provenance => (b.transformed ? 'transformed' : 'source');
   const src = (doc: SourceDocument, b: ParsedBlock) => ({ documentId: doc.id, line: b.line, endLine: b.endLine });
@@ -257,6 +262,7 @@ function assemble(
       review: 'approved',
       source: src(doc, b),
       ...(act ? { act } : {}),
+      ...(conversation ? { conversation } : {}),
       ...extra,
     };
     passages.push(p);
@@ -293,6 +299,23 @@ function assemble(
         const known = acts.get(id);
         if (!known) acts.set(id, { id, title: actTitle ?? titleCase(id.replace(/_/g, ' ')), titled: !!actTitle });
         else if (actTitle && !known.titled) Object.assign(known, { title: actTitle, titled: true });
+      }
+      continue;
+    }
+    // A conversation starts its first passage (of the same id); a bare @conversation ends it.
+    if (b.kind === 'marker' && b.marker.type === 'conversation') {
+      const { id, title: cTitle } = b.marker;
+      conversation = id;
+      if (id && b.marker.knotFollows) {
+        // Read back from Ink: the knot after it is its first passage.
+        if (!conversations.has(id)) conversations.set(id, { id, title: cTitle ?? titleCase(id.replace(/_/g, ' ')), opens: [] });
+      } else if (id) {
+        if (taken.has(id) || conversations.has(id))
+          diagnostics.push(diag('DUPLICATE_PASSAGE_ID', 'error', 'parsing', `Passage id "${id}" is declared more than once.`, { entityId: id, source: src(doc, b) }));
+        taken.add(id);
+        const t = cTitle ?? titleCase(id.replace(/_/g, ' '));
+        if (!conversations.has(id)) conversations.set(id, { id, title: t, opens: [] });
+        newPassage(id, t, doc, b);
       }
       continue;
     }
@@ -414,8 +437,24 @@ function assemble(
             p.choices.push(choice);
             return null;
           }
+          case 'opens': {
+            const named = m.conversation ?? p.conversation;
+            const c = named ? conversations.get(named) : undefined;
+            if (c) c.opens.push(...m.conditions);
+            else
+              diagnostics.push(
+                diag('OPENS_OUTSIDE_CONVERSATION', 'warning', 'parsing', `"@opens" in "${p.title}" isn't inside a conversation, so it does nothing.`, {
+                  entityId: p.id,
+                  source: s,
+                  remediation: 'Put it after an @conversation line.',
+                  exportBlocked: false,
+                }),
+              );
+            return null;
+          }
           case 'passage':
           case 'act':
+          case 'conversation':
             return null;
         }
       }
@@ -440,10 +479,15 @@ function assemble(
   // Ink written by Pen to Ink spells out what forced choices do to the other choices; take that back off.
   for (const p of passages) if (p.choices.some((c) => c.forced)) stripGuards(p);
 
-  // Linear flow: passages without explicit control flow continue to the next passage.
+  // Linear flow: passages without explicit control flow continue to the next passage. Within a conversation that's the
+  // next passage of the same conversation; at its end (or where a passage outside one is followed by a conversation)
+  // the story goes back to the world.
   passages.forEach((p, i) => {
     if (p.choices.length || p.divert || p.isEnding) return;
-    if (i + 1 < passages.length && !explicitFlow) p.divert = passages[i + 1].id;
+    const next = explicitFlow ? undefined : passages[i + 1];
+    if (next && (next.conversation ?? '') === (p.conversation ?? '')) p.divert = next.id;
+    else if (!explicitFlow && (p.conversation || next?.conversation)) p.divert = LEAVE;
+    else if (next) p.divert = next.id;
     else p.isEnding = true;
   });
   // A script's own "THE END" is the ending, which every reader already marks: kept as a note, not shown twice.
@@ -515,6 +559,7 @@ function assemble(
     }
   };
   for (const p of passages) for (const ch of p.choices) ch.conditions = ch.conditions.map(resolveCond);
+  for (const c of conversations.values()) c.opens = c.opens.map(resolveCond);
 
   const firstDoc = parsed[0]?.doc;
   if (!title) title = firstDoc ? titleCase(firstDoc.fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')) : 'Untitled Story';
@@ -525,7 +570,8 @@ function assemble(
       id: slugify(title) || (/[\p{L}\p{N}]/u.test(title) ? `story_${nameCode(title)}` : 'story'),
       title,
       author,
-      startPassage: start || passages[0].id,
+      // A story that begins with a conversation begins in the world, where the player picks one.
+      startPassage: start || (passages[0].conversation && !explicitFlow ? LEAVE : passages[0].id),
       mode: conversionMode(options.mode),
     },
     sources: [],
@@ -534,6 +580,7 @@ function assemble(
     variables: [...variables.values()],
     passages,
     ...(acts.size ? { acts: [...acts.values()].map(({ id, title }) => ({ id, title })) } : {}),
+    ...(conversations.size ? { conversations: [...conversations.values()] } : {}),
     inkPassthrough: isInk ? parsed.map((p) => p.doc.text).join('\n') : undefined,
   };
   ensureIds(story);

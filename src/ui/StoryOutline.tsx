@@ -73,6 +73,10 @@ export function StoryOutline({ project, onOpen, selected }: { project: StoryProj
       <span key={key} className="outline-end">
         ■ the end
       </span>
+    ) : id === 'LEAVE' ? (
+      <span key={key} className="outline-end">
+        ↩ back to the world
+      </span>
     ) : !byId.has(id) ? (
       <span key={key} className="outline-missing">
         ⚠ leads to “{id}”, which doesn’t exist

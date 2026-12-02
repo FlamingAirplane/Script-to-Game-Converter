@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Conversations: a story in chunks, connected by what the player finds.** `@conversation bartender The Bartender`
+  starts a conversation the player picks from the world (in a game, by walking up to someone); `@opens {has card}`
+  keeps it closed until the player has what it needs; `-> LEAVE` ends it, back to the world, while `-> END` still ends
+  the story. Pen to Ink adds the world itself: in Playtest, the playable page, Twine and Ren'Py it's a *Where to next?*
+  page listing the open conversations (locked ones show what they need), and the story map draws it as the hub. Review
+  has **💬 Conversation** in Passage settings and *Back to the world* wherever a choice or passage says where it goes.
+  A story without conversations is exactly as before. In Fountain, a character cue can now follow a marker line
+  directly (`@passage` then `GUARD`), and the Ink importer no longer mistakes `has_card` for a visit count when a
+  passage is called `card`.
 - **Two conversion modes, not three.** Faithful conversion and Structured import converted a script exactly alike (a
   script without markers converts scene by scene, nothing invented, in both), so they are now one: **Structured import**.
   Interactive adaptation is unchanged. Projects, files and `--mode faithful` that say "faithful" still work and are read
