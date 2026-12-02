@@ -47,8 +47,8 @@ const TAB_ICONS: Record<Tab, LucideIcon> = { import: FileUp, review: ListChecks,
 
 const TABS: { id: Tab; label: string; key: string; numeral: string; about: string }[] = [
   { id: 'import', label: 'Import', key: '1', numeral: 'I', about: 'Bring in a script, or try a sample' },
-  { id: 'review', label: 'Review', key: '2', numeral: 'II', about: 'Check and edit each passage (a scene or page of the story)' },
-  { id: 'graph', label: 'Graph', key: '3', numeral: 'III', about: 'The story map: every passage and the choices between them' },
+  { id: 'review', label: 'Review', key: '2', numeral: 'II', about: 'Read and edit each scene of the story' },
+  { id: 'graph', label: 'Graph', key: '3', numeral: 'III', about: 'The story map: every scene and the choices between them' },
   { id: 'ink', label: 'Ink', key: '4', numeral: 'IV', about: 'The story in Ink, the scripting language game engines read' },
   { id: 'play', label: 'Playtest', key: '5', numeral: 'V', about: 'Play the story as a player would' },
   { id: 'export', label: 'Export', key: '6', numeral: 'VI', about: 'Share it as a web page, or package it for Unity or Unreal' },
@@ -67,7 +67,7 @@ const STAGES: { state: ConversionState; label: string }[] = [
 const STATE_TIPS: Partial<Record<ConversionState, string>> = {
   ReviewRequired: 'Some suggestions are waiting for your OK in Review. The story still plays and exports without them.',
   Succeeded: 'The story builds cleanly and is ready to play and export.',
-  Failed: 'Something stops the story from building. The Diagnostics panel lists what to fix.',
+  Failed: 'Something stops the story from building. “Things to check” (top right) lists what to fix.',
 };
 
 /** The conversion state in plain words, for the header badge. */
@@ -560,7 +560,7 @@ export function App() {
             {counts!.error > 0 && <span className="sev sev-error">● {counts!.error}</span>}
             {counts!.warning > 0 && <span className="sev sev-warning">▲ {counts!.warning}</span>}
             {counts!.error + counts!.warning === 0 && <span className="sev sev-ok">✓</span>}
-            Diagnostics
+            Things to check
           </button>
         )}
       </nav>
@@ -705,7 +705,7 @@ function ImportSummary(props: {
     <section className="import-summary card" role="status" aria-label="What was understood">
       <h2 className="import-summary-title">What was understood</h2>
       <p>
-        {n(props.passages, 'passage')} · {n(props.characters, 'character')} · {n(props.choices, 'choice')} · {n(props.endings, 'ending')}
+        {n(props.passages, 'scene')} · {n(props.characters, 'character')} · {n(props.choices, 'choice')} · {n(props.endings, 'ending')}
       </p>
       <p className="small">
         {issues === 0

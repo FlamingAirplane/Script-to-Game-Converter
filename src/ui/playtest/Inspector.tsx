@@ -62,7 +62,7 @@ export function Inspector({
               {where}
             </button>
             {onNewScene && processed.project.passages.some((p) => p.id === where) && (
-              <button className="btn tiny" onClick={() => onNewScene({ from: where })} title="Add a scene after this passage, or as a new choice in it">
+              <button className="btn tiny" onClick={() => onNewScene({ from: where })} title="Add a scene after this one, or as a new choice in it">
                 + New scene after it
               </button>
             )}

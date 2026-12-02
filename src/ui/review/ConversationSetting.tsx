@@ -26,7 +26,7 @@ export function ConversationSetting({ project, passage, update }: { project: Sto
         <strong>💬 Conversation</strong>{' '}
         <select
           className="input small"
-          aria-label="The passage's conversation"
+          aria-label="The scene's conversation"
           value={conv?.id ?? ''}
           onChange={(e) => {
             const v = e.target.value;
@@ -85,7 +85,7 @@ export function ConversationSetting({ project, passage, update }: { project: Sto
           <button
             className="btn tiny"
             onClick={() =>
-              confirm(`Remove the conversation "${conv.title}"? Its passages stay, in no conversation.`) && update((d) => removeConversation(d, conv.id))
+              confirm(`Remove the conversation "${conv.title}"? Its scenes stay, in no conversation.`) && update((d) => removeConversation(d, conv.id))
             }
           >
             Remove conversation

@@ -51,7 +51,7 @@ export function GettingStarted() {
         </li>
         <li>
           <strong>Read and play it:</strong> check each scene in <em>Review</em>, and play it in <em>Playtest</em>. Anything that needs a look is listed under{' '}
-          <em>Diagnostics</em> (top right): click a note to go there.
+          <em>Things to check</em> (top right): click a note to go there.
         </li>
         <li>
           <strong>Share it:</strong> on <em>Export</em>, download a web page anyone can play, or save the project for your game developer.

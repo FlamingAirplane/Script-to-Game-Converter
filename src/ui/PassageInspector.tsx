@@ -67,13 +67,13 @@ export function PassageInspector({
         <h3 id="inspector-title" tabIndex={-1} ref={heading}>
           {passage.title}
         </h3>
-        <button className="btn tiny ghost" aria-label="Close the passage panel" title="Close (Esc)" onClick={onClose}>
+        <button className="btn tiny ghost" aria-label="Close the scene panel" title="Close (Esc)" onClick={onClose}>
           ×
         </button>
       </div>
       <p className="muted small">Add a Continue break where the reader should click Continue before reading on.</p>
       {content.length === 0 ? (
-        <p className="muted small">This passage has no lines yet.</p>
+        <p className="muted small">This scene has no lines yet.</p>
       ) : (
         <ol className="inspector-lines">
           {content.map((b, i) => {

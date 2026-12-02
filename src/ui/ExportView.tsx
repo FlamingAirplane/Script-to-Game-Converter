@@ -120,7 +120,7 @@ export function ExportView({
         <h2>Before you export</h2>
         <p className="small">
           {blocking.length
-            ? `✗ ${blocking.length} error${blocking.length > 1 ? 's' : ''} must be fixed first (see the Diagnostics panel). Every export below waits for this.`
+            ? `✗ ${blocking.length} error${blocking.length > 1 ? 's' : ''} must be fixed first (see Things to check, top right). Every export below waits for this.`
             : '✓ No errors: every export below is ready.'}
           {waiting > 0 && (
             <>
@@ -305,7 +305,7 @@ export function ExportView({
               </button>
             </p>
           )}
-          {blocking.length > 0 && <p className="error-text small">Fix the errors in the Diagnostics panel to enable export.</p>}
+          {blocking.length > 0 && <p className="error-text small">Fix the errors in Things to check (top right) to enable export.</p>}
           {error && <p className="error-text">{error}</p>}
         </section>
 

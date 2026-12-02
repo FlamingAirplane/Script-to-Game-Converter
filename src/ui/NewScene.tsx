@@ -147,7 +147,7 @@ export function NewSceneSheet({
             <label className="field">
               <span className="muted small">After</span>
               <select className="input" value={from} onChange={(e) => (setFrom(e.target.value), setError(''), link === 'none' && e.target.value && setLink('continue'))}>
-                <option value="">(choose a passage)</option>
+                <option value="">(choose a scene)</option>
                 {others.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.title}
@@ -159,10 +159,10 @@ export function NewSceneSheet({
           <label className={`mode ${effectiveLink === 'continue' ? 'selected' : ''}`}>
             <input type="radio" name="scene-link" checked={effectiveLink === 'continue'} disabled={!fromPassage || !straight} onChange={() => setLink('continue')} />
             <span>
-              <strong>{fromPassage ? `Straight after “${fromPassage.title}”` : 'Straight after a passage'}</strong>
+              <strong>{fromPassage ? `Straight after “${fromPassage.title}”` : 'Straight after a scene'}</strong>
               <span className="muted small">
                 {fromPassage && !straight
-                  ? 'That passage ends with choices, so add it as a new choice.'
+                  ? 'That scene ends with choices, so add it as a new choice.'
                   : fromNext && fromNext !== 'END'
                     ? `The story goes on into it, then on to “${title_(fromNext)}” as before.`
                     : 'The story goes on into it.'}

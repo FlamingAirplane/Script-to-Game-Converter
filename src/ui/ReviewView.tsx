@@ -104,7 +104,7 @@ export function ReviewView({
             </div>
           </div>
         )}
-        <input className="input small" placeholder="Filter passages…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter passages" />
+        <input className="input small" placeholder="Filter scenes…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter scenes" />
         <FindReplace project={project} update={update} onSelect={onSelect} />
         <div className="contents-bar">
           <h3 className="contents-head">Contents</h3>
@@ -202,7 +202,7 @@ export function ReviewView({
         {!conversationsOf(project).length && passage && actFirst(project, passage) !== passage.id && (
           <button
             className="btn small"
-            title="Start a new group at the passage you're editing: it and the ones after it (up to the next group) can then be folded, here and on the story map. It's an act: the story plays the same."
+            title="Start a new group at the scene you're editing: it and the ones after it (up to the next group) can then be folded, here and on the story map. It's an act: the story plays the same."
             onClick={() => {
               const title = prompt('The group’s name:', passage.title);
               if (title?.trim()) update((d) => void startActAt(d, passage.id, title.trim()));
@@ -212,11 +212,11 @@ export function ReviewView({
           </button>
         )}
         {!groups.some((g) => g.foldId) && project.passages.length > 8 && (
-          <p className="muted small contents-hint">Long list? Pick a passage and use <em>Group from here</em> to fold the passages from there into a named group.</p>
+          <p className="muted small contents-hint">Long list? Pick a scene and use <em>Group from here</em> to fold the scenes from there into a named group.</p>
         )}
         <button
           className="btn small"
-          title="Add a scene: after the selected passage, as a new choice in it, or on its own"
+          title="Add a scene: after the one you’re editing, as a new choice in it, or on its own"
           onClick={() => {
             setContentsOpen(false);
             onNewScene(passage ? { from: passage.id } : {});
@@ -258,7 +258,7 @@ export function ReviewView({
             <dt>source</dt>
             <dd>Taken word for word from your script.</dd>
             <dt>from your script</dt>
-            <dd>From your script, reshaped to fit a game (a scene became a passage, a line became a choice).</dd>
+            <dd>From your script, reshaped to fit a game (a line became a choice, say).</dd>
             <dt>generated</dt>
             <dd>Suggested by Pen to Ink; not in your script.</dd>
             <dt>edited</dt>
@@ -302,7 +302,7 @@ function ConversationBanner({ project, passage, onSelect, onChange }: { project:
       <div className="conv-banner-head">
         <span className="conv-banner-title">
           💬 <strong>{conv.title}</strong>
-          <span className="muted small">{starts ? ' · starts here' : ' · a passage of this conversation'}</span>
+          <span className="muted small">{starts ? ' · starts here' : ' · a scene of this conversation'}</span>
         </span>
         <span className="spacer" />
         {!starts && (
@@ -326,7 +326,7 @@ function ConversationBanner({ project, passage, onSelect, onChange }: { project:
           ) : (
             <span className="muted">always</span>
           )}
-          {node?.round === null && <span className="chip warn-chip">can never open: see Diagnostics</span>}
+          {node?.round === null && <span className="chip warn-chip">can never open: see Things to check</span>}
         </dd>
         {gives.length > 0 && (
           <>
@@ -397,7 +397,7 @@ function SourcePane({ project, passage, focusLine }: { project: StoryProject; pa
         <span className="mono small">{doc.fileName}</span>
         <span className="muted small">original, read-only</span>
       </div>
-      <div className="source-lines mono" ref={ref} tabIndex={0} role="region" aria-label="Original script, with the lines for this passage highlighted">
+      <div className="source-lines mono" ref={ref} tabIndex={0} role="region" aria-label="Original script, with the lines for this scene highlighted">
         {doc.text.split('\n').map((l, i) => {
           const n = i + 1;
           const inRange = n >= start && n <= end;
@@ -510,7 +510,7 @@ function PassageEditor({
         }}
       >
         <summary>
-          <span className="passage-settings-title">Passage settings</span>
+          <span className="passage-settings-title">Scene settings</span>
           <span className="muted small">
             {[passage.image ? '🖼 has a picture' : 'picture', actOf(project, passage) ? `🎭 ${actOf(project, passage)!.title}` : 'act', conversationOf(project, passage) ? `💬 ${conversationOf(project, passage)!.title}` : 'conversation', passage.cutscene ? '🎬 plays as a cutscene' : 'cutscene', isStart ? 'the story starts here' : 'start', 'order', 'id', 'delete'].join(' · ')}
           </span>
@@ -533,14 +533,14 @@ function PassageEditor({
                 }}
               />
             </label>
-            <button className="icon" title="Move up in the contents" aria-label="Move passage up" disabled={project.passages[0]?.id === pid} onClick={() => update((d) => movePassage(d, pid, -1))}>
+            <button className="icon" title="Move up in the contents" aria-label="Move scene up" disabled={project.passages[0]?.id === pid} onClick={() => update((d) => movePassage(d, pid, -1))}>
               ↑
             </button>
             <button className="icon" title="Move down in the contents" aria-label="Move passage down" disabled={project.passages[project.passages.length - 1]?.id === pid} onClick={() => update((d) => movePassage(d, pid, 1))}>
               ↓
             </button>
             <button className="btn tiny" disabled={isStart} onClick={() => update((d) => (d.project.startPassage = pid))}>
-              {isStart ? 'Start passage' : 'Make start'}
+              {isStart ? 'Start scene' : 'Make start'}
             </button>
             <button
               className="btn tiny danger"
@@ -568,7 +568,7 @@ function PassageEditor({
           <span className="muted small">
             {passage.cutscene
               ? `Players see only its dialogue${passage.content.some((b) => b.type === 'action' || b.type === 'transition') || passage.sceneHeading ? ' (narration, transitions and the scene heading are left out)' : ''}, one line at a time, going on by itself; they can skip it.${passage.choices.length ? ' Its choices come once it’s over.' : ''}`
-              : 'Play this passage as a cutscene: only the dialogue, one line at a time, going on by itself.'}
+              : 'Play this scene as a cutscene: only the dialogue, one line at a time, going on by itself.'}
           </span>
         </div>
       </details>
@@ -624,7 +624,7 @@ function PassageEditor({
           )}
           </div>
         )))}
-        <div className="row add-bar" role="group" aria-label="Add to this passage">
+        <div className="row add-bar" role="group" aria-label="Add to this scene">
           <span className="add-bar-label">Add</span>
           <button className="btn tiny" onClick={() => edit((p) => p.content.push({ type: 'action', text: 'New line of narration.', origin: 'user_authored' }))}>
             + Narration
@@ -643,7 +643,11 @@ function PassageEditor({
           <button
             className="btn tiny"
             disabled={!project.items.length && !project.variables.length}
-            title={!project.items.length && !project.variables.length ? 'Declare an item or variable in Story settings first' : ''}
+            title={
+              !project.items.length && !project.variables.length
+                ? 'First add an item or a value in Story settings (at the top of the contents)'
+                : 'Something changes here: the reader gets or loses an item, or a value goes up or down'
+            }
             onClick={() =>
               edit((p, d) =>
                 p.content.push({
@@ -655,14 +659,14 @@ function PassageEditor({
               )
             }
           >
-            + Effect
+            + Change
           </button>
           <button
             className="btn tiny"
-            title="The reader clicks Continue before reading what follows. Move it up between two lines, or add breaks from the Graph."
+            title="The reader clicks Continue before reading on. Move it up between two lines to place it."
             onClick={() => edit((p) => p.content.push({ type: 'pause', origin: 'user_authored' }))}
           >
-            + Continue break
+            + Pause
           </button>
           <button
             className="btn tiny dev-only"

@@ -110,7 +110,7 @@ export function MapNodes({
               {(group ? (groups[scene ?? 0]?.title ?? n.title) : n.title).replace(/^(.{23}).+$/, '$1…')}
             </text>
             <text x={12} y={tags.length ? 43 : 41} className="node-id">
-              {group ? `${groups[scene ?? 0]?.members.length ?? ''} passages folded · click to open` : !dev ? '' : n.id.length > 26 ? n.id.slice(0, 25) + '…' : n.id}
+              {group ? `${groups[scene ?? 0]?.members.length ?? ''} scenes folded · click to open` : !dev ? '' : n.id.length > 26 ? n.id.slice(0, 25) + '…' : n.id}
             </text>
             {tags.map((t) => {
               const x = tagX;

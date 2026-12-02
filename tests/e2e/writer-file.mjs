@@ -327,7 +327,7 @@ for (const [name, type] of [['WebKit', webkit], ['Chromium', chromium]]) {
       const text = readFileSync(await dl.path(), 'utf8');
       if (!/Processed story/.test(text)) throw new Error('downloaded log is missing pipeline entries');
       if (/Rows of shelves|archive is locked|Wrapped in oilcloth/.test(text)) throw new Error('log contains story text');
-      await page.getByRole('tab', { name: 'Diagnostics' }).click();
+      await page.getByRole('tab', { name: 'Things to check' }).click();
     });
     let wavPath = '';
     await step('attaches a voice clip to a line and ships it in the exports', async () => {

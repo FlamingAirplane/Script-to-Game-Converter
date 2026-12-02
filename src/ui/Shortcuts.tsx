@@ -43,7 +43,7 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
   {
     title: 'Review',
     keys: [
-      ['[  /  ]', 'Previous / next passage'],
+      ['[  /  ]', 'Previous / next scene'],
       ['D', 'Dialogue only (also in Playtest)'],
     ],
   },
@@ -60,14 +60,14 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
   {
     title: 'Graph',
     keys: [
-      ['/', 'Find a passage'],
+      ['/', 'Find a scene'],
       ['F', 'Fit the map'],
       ['N', 'Add a new scene'],
       ['+  /  −', 'Zoom in / out'],
-      ['Tab', 'Move between passages'],
-      ['Space', "Show a passage's lines"],
+      ['Tab', 'Move between scenes'],
+      ['Space', "Show a scene's lines"],
       ['Enter', 'Open it in Review'],
-      ['Esc', 'Close the passage panel'],
+      ['Esc', 'Close the scene panel'],
     ],
   },
 ];

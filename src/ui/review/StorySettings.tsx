@@ -32,7 +32,7 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
           <input className="input" value={project.project.author ?? ''} onChange={(e) => update((d) => (d.project.author = e.target.value || undefined), `settings:project.author`)} />
         </label>
         <label className="field">
-          <span className="muted small">Start passage</span>
+          <span className="muted small">Start scene</span>
           <select className="input" value={project.project.startPassage} onChange={(e) => update((d) => (d.project.startPassage = e.target.value))}>
             {(project.conversations?.length || project.project.startPassage === 'LEAVE') && <option value="LEAVE">The world (the player picks a conversation)</option>}
             {project.passages.map((p) => (
@@ -276,7 +276,7 @@ function AtAGlance({ project }: { project: StoryProject }) {
       </dl>
       {st.characters.length > 0 && (
         <table className="table glance-cast">
-          <caption className="muted small">Lines per character (rejected passages are not counted)</caption>
+          <caption className="muted small">Lines per character (rejected scenes are not counted)</caption>
           <thead>
             <tr>
               <th scope="col">Character</th>

@@ -83,7 +83,7 @@ export function CompareSheet({ draftId, project, onRestore, onClose }: { draftId
               {cmp.passages.length === 0
                 ? 'Nothing has changed since this draft.'
                 : [
-                    counts.changed && `${counts.changed} passage${counts.changed === 1 ? '' : 's'} changed`,
+                    counts.changed && `${counts.changed} scene${counts.changed === 1 ? '' : 's'} changed`,
                     counts.added && `${counts.added} added`,
                     counts.removed && `${counts.removed} removed`,
                     `${cmp.unchanged} the same`,

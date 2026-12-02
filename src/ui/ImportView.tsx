@@ -489,7 +489,7 @@ export function ImportView({
           </li>
           <li>
             <strong>PDF</strong> is the hardest: the app guesses scenes, speakers and dialogue from the page layout. Check the result in Review (the
-            Diagnostics list on the right points out anything it wasn’t sure of), or export a text version from your writing app instead.
+            list of things to check on the right points out anything it wasn’t sure of), or export a text version from your writing app instead.
           </li>
           <li>
             <strong>Formatting:</strong> italics, bold and underlining are kept (except from PDFs); fonts, dual dialogue and revision marks aren’t. Old .doc
@@ -501,7 +501,7 @@ export function ImportView({
           </li>
           <li>
             <strong>Words used here:</strong> a <em>passage</em> is one page or scene of the story; <em>Ink</em> is the scripting language games read;{' '}
-            <em>Fountain</em> is a plain-text screenplay format; <em>Diagnostics</em> are the notes about anything to check; <em>markers</em> like{' '}
+            <em>Fountain</em> is a plain-text screenplay format; <em>Things to check</em> are the notes about anything worth a look; <em>markers</em> like{' '}
             <code>@passage</code> are tags you type into the script to plan passages and branches yourself.
           </li>
         </ul>
@@ -509,8 +509,8 @@ export function ImportView({
 
       <details className="card markers-help">
         <summary>Notes you can add to your script: choices, items, endings and more</summary>
-        <pre className="mono small">{`@passage archive_entry Archive Entrance     start a passage (id + optional title)
-@start archive_entry                         choose the start passage
+        <pre className="mono small">{`@passage archive_entry Archive Entrance     start a scene (id + optional title)
+@start archive_entry                         choose the start scene
 @item archive_key "Archive Key" consumable   declare an inventory item
 @var trust = 0                               declare a variable (bool / int / "string")
 @give archive_key   @take archive_key        item effects
@@ -522,8 +522,8 @@ export function ImportView({
 - [Markdown link choice](#target)
 -> target   /   @end                         divert / ending
 @pause                                       Continue break: the player clicks Continue to read on
-@cutscene                                    the passage is a cutscene: only its dialogue, playing by itself
-@act act_one The Storm                       the passages after it are in this act (a bare @act ends it)
+@cutscene                                    the scene is a cutscene: only its dialogue, playing by itself
+@act act_one The Storm                       the scenes after it are in this act (a bare @act ends it)
 @conversation bartender The Bartender        a conversation the player picks from the world (a bare one ends it)
 @opens {has card}                            the conversation is open only while this holds
 -> LEAVE                                     the conversation ends: back to the world
@@ -533,7 +533,7 @@ export function ImportView({
 @if {seen bartender} … @else … @endif        lines shown only while a condition holds (seen: been there before)
 @exit wolf_fight The player fights wolves    exit to the game: the dialogue stops while the game plays
 @cue music calm                              a cue for the game (Ink tag #music:calm)
-## Heading {#custom_id}                      Markdown heading as a passage`}</pre>
+## Heading {#custom_id}                      Markdown heading as a scene`}</pre>
       </details>
 
       <p className="colophon-note small">

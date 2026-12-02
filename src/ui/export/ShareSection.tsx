@@ -203,7 +203,7 @@ export function ShareSection({ processed, stale, project, update }: { processed:
               <span>
                 <strong>Story only</strong>
                 <span className="muted small">
-                  Just passages, their text and links. Nothing added, so it works in any Twine format; every choice is always shown.
+                  Just scenes, their text and links. Nothing added, so it works in any Twine format; every choice is always shown.
                 </span>
               </span>
             </label>
