@@ -341,6 +341,17 @@ carries a save over, starts at every passage and clicks through the story panel:
 *A complete new Unity project* (or `--unity-project` on the command line) wraps the same package in a project that creates a
 demo scene on first open.
 
+**Conversations in a game.** In a story with conversations (`@conversation`), the game can be the world: tick *Game Is The
+World* on `NarrativeController` (`bGameIsTheWorld` on the Unreal component) and, when a conversation ends with `LEAVE`, the
+dialogue hands back to the game (`WorldReached` / `OnWorldReached`, with the conversation it left) and the story panel steps
+aside, instead of listing the conversations to pick. Start one with `StartConversation(id)` (it refuses a closed one), ask
+`IsConversationOpen`, `ConversationNeeds` and `OpenConversations`, and read the Journal with `KnownClues` (`GetKnownClues`).
+The **Conversation Trigger** component (Unity and Unreal) does it without code: put it on someone, pick their conversation,
+and walking up to them starts it while it's open; its optional *Indicator* (a "!" over their head) shows only then.
+`StoryInfo` lists `WorldKnot`, `Conversations`, `ConversationTitles`, `ConversationNeeds`, `PassageConversations` and the
+Journal (`JournalVariables`, `JournalTexts`); Unreal reads the same from `StoryInfo.json`. The Unity smoke test plays the
+conversations through `StartConversation` with the game as the world.
+
 **Unreal** (built and tested with 5.7; Inkpot documents 5.7 and 5.8): a C++ project with Inkpot enabled and `Scripts/setup_inkpot.sh|ps1` to clone Inkpot at the pinned ref,
 with the same features as the Unity package. A Blueprint-friendly `UNarrativeBridgeComponent` starts at any passage, presents
 choices, Continue breaks and exits to the game (`Resume`, `ResumeAt`), exposes variables, keeps the game's inventory in step

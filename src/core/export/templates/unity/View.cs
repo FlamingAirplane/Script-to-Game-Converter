@@ -114,6 +114,8 @@ namespace __NAMESPACE__
             controller.StatusChanged += OnStatus;
             controller.ExitReached += OnExit;
             controller.Resumed += OnResumed;
+            controller.WorldReached += OnWorld;
+            controller.ConversationStarted += OnConversation;
             NarrativeSettings.Changed += OnThemeChanged;
             NarrativeLocalization.Changed += OnLanguageChanged;
             subscribed = true;
@@ -130,6 +132,8 @@ namespace __NAMESPACE__
             controller.StatusChanged -= OnStatus;
             controller.ExitReached -= OnExit;
             controller.Resumed -= OnResumed;
+            controller.WorldReached -= OnWorld;
+            controller.ConversationStarted -= OnConversation;
             NarrativeSettings.Changed -= OnThemeChanged;
             NarrativeLocalization.Changed -= OnLanguageChanged;
             if (theme != null) theme.Changed -= OnThemeChanged;
@@ -492,6 +496,9 @@ namespace __NAMESPACE__
 
         // An exit to the game: once the lines before it have been shown, the panel steps aside.
         void OnExit(string exit) => QueueChoices();
+        // Back in the world: when the game is the world, the panel steps aside until a conversation starts.
+        void OnWorld(string left) => QueueChoices();
+        void OnConversation(string conversation) => OnResumed();
         void OnResumed()
         {
             if (Canvas != null) Canvas.enabled = true;
@@ -804,6 +811,11 @@ namespace __NAMESPACE__
             ClearChoices();
             if (choiceArea == null || controller == null || controller.Story == null) return;
             if (Canvas != null) Canvas.enabled = true;
+            if (controller.gameIsTheWorld && controller.IsInWorld)
+            {
+                if (Canvas != null) Canvas.enabled = false;
+                return;
+            }
             if (controller.IsAtExit)
             {
                 // The game plays now; it resumes the story with controller.Resume() or ResumeAt(passage).

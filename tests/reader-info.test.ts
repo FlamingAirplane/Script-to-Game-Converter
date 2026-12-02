@@ -7,7 +7,7 @@ import { build } from './helpers';
 // The facts readers need beyond the Ink (which choices are locked, and by what) come out of the same pass that writes
 // the Ink, so they can only describe choices the Ink really has.
 
-const inkChoices = (ink: string) => [...ink.matchAll(/^[*+](.*)\[[^\]]*? #id:([\w-]+)\]/gm)].map((m) => ({ id: m[2], line: m[0] }));
+const inkChoices = (ink: string) => [...ink.matchAll(/^[*+](.*)\[[^\]]*? #id:([\w-]+)[^\]]*\]/gm)].map((m) => ({ id: m[2], line: m[0] }));
 
 describe('reader info from the Ink pass', () => {
   it.each(SAMPLES.map((s) => s.id))('every locked choice in %s is a choice the Ink has, with its conditions', async (id) => {

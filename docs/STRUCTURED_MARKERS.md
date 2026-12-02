@@ -529,6 +529,8 @@ for dialogue; the markers are the same.
 | `@cutscene` | Lines one at a time, with Skip | Lines appear one after another (`<<timed>>`) | Story panel plays it by itself | Story panel plays it by itself |
 | `@exit` | *Resume* button | A Continue link with a note (Twine has no game) | `ExitReached(name)`, `Resume()`, `ResumeAt()` | `Resume`, `ResumeAt` |
 | `@cue` | Plays the attached sound | Not used | `NarrativeCuePlayer`, `TagFound` | Cue player |
+| `@conversation`, `@opens`, `LEAVE` | A *Where to next?* page, locked ones shown | A world passage of links, `conversation:<id>` tags | `StartConversation`, `WorldReached`, Conversation Trigger | `StartConversation`, `OnWorldReached`, Conversation Trigger |
+| `@learn` | Journal | `$has_<id>` like an item | `KnownClues` | `GetKnownClues` |
 | `@act` | Not shown (the story plays the same) | An `act:<id>` tag on each passage | `StoryInfo.Acts`, `ActTitles`, `PassageActs`, `ActOf(passage)` | `NarrativeBridgeStoryInfo::Acts`, `ActTitles`, `PassageActs`, `ActOf` |
 
 See [Engine exports](../README.md#engine-exports) in the README for the packages themselves, and

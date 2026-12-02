@@ -139,6 +139,69 @@ Okay. Okay.
 She pulls out onto the highway.
 `;
 
+const LAST_CALL = `Title: Last Call
+
+@item card "Member's Card"
+@var charm = 10
+
+@conversation bartender The Bartender
+
+BARTENDER
+New face. Looking for work, or just a drink?
+
+* [Ask about the back room] -> rumor
++ [Buy a drink] -> drink
++ [Leave] -> LEAVE
+
+@passage rumor
+
+BARTENDER
+(lowering her voice)
+Card game. Members only. Vinnie hands out the cards, if he likes you.
+
+@learn back_room "The back room runs a card game. Vinnie hands out the cards."
+
+@passage drink
+
+The bartender slides a glass over. It tastes of pennies.
+
+@add charm 10
+
+@conversation vinnie Vinnie
+@opens {knows back_room}
+
+VINNIE
+Who told you about the back room?
+
++ {charm >= 30} [Laugh it off and buy him one] -> card
++ [Tell him the truth] -> truth
++ [Leave] -> LEAVE
+
+@passage truth
+
+VINNIE
+Honest. I don't trust honest. Come back when you're more fun.
+
+@add charm 10
+
+@passage card
+
+VINNIE
+All right, all right. Here.
+
+@give card
+
+@conversation back_room The Back Room
+@opens {has card}
+
+The door opens on smoke and green felt. Every head turns.
+
+DEALER
+Sit down. We were waiting for you.
+
+@end
+`;
+
 export const SAMPLES: Sample[] = [
   {
     id: 'archive',
@@ -163,5 +226,13 @@ export const SAMPLES: Sample[] = [
     mode: 'structured',
     blurb: 'Plain-text screenplay converted faithfully: scenes in order, nothing invented.',
     text: MOTEL,
+  },
+  {
+    id: 'lastcall',
+    name: 'Last Call',
+    fileName: 'last_call.fountain',
+    mode: 'structured',
+    blurb: 'Conversations: talk to people in any order; what one lets slip opens the next.',
+    text: LAST_CALL,
   },
 ];

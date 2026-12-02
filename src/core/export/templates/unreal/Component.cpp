@@ -305,6 +305,100 @@ FString UNarrativeBridgeComponent::GetCurrentPassage() const
     return LastPassage;
 }
 
+bool UNarrativeBridgeComponent::IsInWorld() const
+{
+    const FNarrativeStoryInfo& D = StoryInfo();
+    if (!Ink.IsValid() || D.WorldKnot.IsEmpty()) return false;
+    const TArray<FNarrativeInkChoice> Choices = InkChoices(Ink);
+    return Choices.Num() > 0 && KnotOf(D, Choices[0].SourcePath) == D.WorldKnot;
+}
+
+FString UNarrativeBridgeComponent::GetCurrentConversation() const
+{
+    if (IsInWorld()) return FString();
+    const FString Passage = GetCurrentPassage();
+    for (const FNarrativeStoryPassage& P : StoryInfo().Passages)
+        if (P.Id == Passage) return P.Conversation;
+    return FString();
+}
+
+TArray<FString> UNarrativeBridgeComponent::GetConversations() const
+{
+    TArray<FString> Out;
+    for (const FNarrativeStoryConversation& C : StoryInfo().Conversations) Out.Add(C.Id);
+    return Out;
+}
+
+const FNarrativeStoryGatedChoice* UNarrativeBridgeComponent::WorldGate(const FString& Conversation) const
+{
+    const FNarrativeStoryInfo& D = StoryInfo();
+    const FNarrativeStoryConversation* C = D.Conversations.FindByPredicate([&Conversation](const FNarrativeStoryConversation& X) { return X.Id == Conversation; });
+    if (!C) return nullptr;
+    return D.GatedChoices.FindByPredicate([&D, C](const FNarrativeStoryGatedChoice& G) { return G.Passage == D.WorldKnot && G.Text == C->Title; });
+}
+
+TArray<FString> UNarrativeBridgeComponent::GetConversationNeeds(const FString& Conversation) const
+{
+    TArray<FString> Missing;
+    const FNarrativeStoryGatedChoice* G = WorldGate(Conversation);
+    if (!G || !Ink.IsValid()) return Missing;
+    const FNarrativeReader Reader(Ink.Get());
+    for (const FNarrativeStoryRequirement& R : G->Requirements)
+        if (!R.Condition.Evaluate(Reader)) Missing.Add(UNarrativeLocalization::Translate(R.Words));
+    return Missing;
+}
+
+bool UNarrativeBridgeComponent::IsConversationOpen(const FString& Conversation) const
+{
+    if (!GetConversations().Contains(Conversation)) return false;
+    if (!WorldGate(Conversation)) return true;
+    return Ink.IsValid() && GetConversationNeeds(Conversation).Num() == 0;
+}
+
+TArray<FString> UNarrativeBridgeComponent::GetOpenConversations() const
+{
+    TArray<FString> Out;
+    for (const FString& C : GetConversations())
+        if (IsConversationOpen(C)) Out.Add(C);
+    return Out;
+}
+
+bool UNarrativeBridgeComponent::StartConversation(const FString& Conversation)
+{
+    const FNarrativeStoryInfo& D = StoryInfo();
+    const FNarrativeStoryConversation* C = D.Conversations.FindByPredicate([&Conversation](const FNarrativeStoryConversation& X) { return X.Id == Conversation; });
+    if (!C) { ReportError(FString::Printf(TEXT("There is no conversation called %s."), *Conversation)); return false; }
+    if (!Ink.IsValid()) StartStory();
+    if (!Ink.IsValid() || !IsConversationOpen(Conversation)) return false;
+    if (IsInWorld())
+    {
+        // The world's choice for it has the conversation's title as its text.
+        const TArray<FNarrativeInkChoice> Choices = InkChoices(Ink);
+        for (int32 I = 0; I < Choices.Num(); ++I)
+            if (Choices[I].Text == C->Title)
+            {
+                Choose(I);
+                OnConversationStarted.Broadcast(Conversation);
+                return true;
+            }
+    }
+    EnterAt(Conversation);
+    OnConversationStarted.Broadcast(Conversation);
+    return true;
+}
+
+TArray<FString> UNarrativeBridgeComponent::GetKnownClues() const
+{
+    TArray<FString> Known;
+    for (const FNarrativeStoryClue& Clue : StoryInfo().Journal)
+    {
+        bool bFound = false;
+        const FNarrativeValue Value = GetStoryValue(Clue.Variable, bFound);
+        if (bFound && Value.Type == ENarrativeValueType::Bool && Value.bValue) Known.Add(UNarrativeLocalization::Translate(Clue.Text));
+    }
+    return Known;
+}
+
 TArray<FNarrativeLockedChoice> UNarrativeBridgeComponent::GetLockedChoices() const
 {
     TArray<FNarrativeLockedChoice> Locked;
@@ -415,6 +509,7 @@ void UNarrativeBridgeComponent::ResumeAt(const FString& Passage)
 void UNarrativeBridgeComponent::Advance()
 {
     if (!Ink.IsValid()) return;
+    LeftConversation = GetCurrentConversation();
     SyncFromAuthority();
     while (Ink->CanContinue())
     {
@@ -438,6 +533,12 @@ void UNarrativeBridgeComponent::Advance()
 
 void UNarrativeBridgeComponent::Announce()
 {
+    if (IsInWorld())
+    {
+        OnWorldReached.Broadcast(LeftConversation);
+        // The game is the world: the dialogue waits for StartConversation instead of offering them.
+        if (bGameIsTheWorld) return;
+    }
     if (IsAtExit()) OnExit.Broadcast(GetCurrentExit());
     else if (IsWaitingForContinue()) OnContinue.Broadcast();
     else if (InkChoices(Ink).Num() > 0) OnChoices.Broadcast(GetChoices());

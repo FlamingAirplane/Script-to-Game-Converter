@@ -12,7 +12,7 @@ export type Marker =
   /** A conversation, starting with a passage of the same id (no id: the passages after it are in none). */
   | { type: 'conversation'; id?: string; title?: string; /** From Ink: its first knot follows, so it starts no passage itself. */ knotFollows?: true }
   /** The current conversation (or the one named) is open only while these hold. */
-  | { type: 'opens'; conditions: Condition[]; conversation?: string }
+  | { type: 'opens'; conditions: Condition[]; conversation?: string; /** Read back from a world: the conversation's title. */ title?: string }
   | { type: 'divert'; target: string }
   /** A Continue break: what follows waits for the reader. */
   | { type: 'pause' }

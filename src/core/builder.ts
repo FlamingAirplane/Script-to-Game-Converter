@@ -455,7 +455,10 @@ function assemble(
           case 'opens': {
             const named = m.conversation ?? p.conversation;
             const c = named ? conversations.get(named) : undefined;
-            if (c) c.opens.push(...m.conditions);
+            if (c) {
+              c.opens.push(...m.conditions);
+              if (m.title) c.title = m.title;
+            }
             else
               diagnostics.push(
                 diag('OPENS_OUTSIDE_CONVERSATION', 'warning', 'parsing', `"@opens" in "${p.title}" isn't inside a conversation, so it does nothing.`, {
