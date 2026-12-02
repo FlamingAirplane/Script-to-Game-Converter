@@ -318,6 +318,10 @@ function storyInfoCs(story: ProcessedStory, id: UnityPackageId, addressables = f
   const portraits = Object.entries(portraitFiles(story.project));
   const soundTags = [...cueSounds(story.project)].map(([t, ref]) => [t, audioFileName(ref)] as const);
   const passageActs = passageInfo.map((p) => p.act);
+  // Conversations (see core/conversations.ts): the world's knot, each conversation, and the clues for the Journal.
+  const world = story.generated.info.world;
+  const conversations = world?.conversations ?? [];
+  const journal = story.generated.info.journal;
   const knots = new Set(passages);
   const gatedInfo = story.generated.info.gated.filter((g) => knots.has(g.passage));
   const gated = gatedInfo.map((g) => `new GatedChoice(${csString(g.passage)}, ${csString(g.text)}, ${g.requirements.map((r) => `new GatedChoice.Requirement(${csString(r.words)}, r => ${conditionCs(r.condition)})`).join(', ')})`);
@@ -373,6 +377,35 @@ namespace ${id.namespace}
             var i = System.Array.IndexOf(Acts, act);
             return i < 0 ? "" : ActTitles[i];
         }
+        /// <summary>
+        /// The world conversations are picked from (Pen to Ink's @conversation): its knot, or "" when the story has no
+        /// conversations. NarrativeController.StartConversation(id) starts one; NarrativeConversationTrigger does it
+        /// when the player walks up to someone.
+        /// </summary>
+        public const string WorldKnot = ${csString(world?.knot ?? '')};
+        /// <summary>The story's conversations (each one's id is also the passage it starts at), in order.</summary>
+        public static readonly string[] Conversations = { ${conversations.map((c) => csString(c.id)).join(', ')} };
+        /// <summary>Each conversation's title, in the same order as Conversations (what the player picks it by).</summary>
+        public static readonly string[] ConversationTitles = { ${conversations.map((c) => csString(c.title)).join(', ')} };
+        /// <summary>What each conversation needs to be open, in words ("" when it's always open), in the same order.</summary>
+        public static readonly string[] ConversationNeeds = { ${conversations.map((c) => csString(c.opens.join(', '))).join(', ')} };
+        /// <summary>The conversation each passage is in, in the same order as Passages ("" for none).</summary>
+        public static readonly string[] PassageConversations = { ${passageInfo.map((p) => csString(p.conversation)).join(', ')} };
+        /// <summary>The conversation a passage is in (NarrativeController.CurrentPassage, say), or "" when it's in none.</summary>
+        public static string ConversationOf(string passage)
+        {
+            var i = System.Array.IndexOf(Passages, passage);
+            return i < 0 ? "" : PassageConversations[i];
+        }
+        /// <summary>A conversation's title, or "" for an unknown one.</summary>
+        public static string ConversationTitle(string conversation)
+        {
+            var i = System.Array.IndexOf(Conversations, conversation);
+            return i < 0 ? "" : ConversationTitles[i];
+        }
+        /// <summary>The clues (@learn): their Ink variables, and in the same order what the player learned (for a Journal).</summary>
+        public static readonly string[] JournalVariables = { ${journal.map((j) => csString(j.variable)).join(', ')} };
+        public static readonly string[] JournalTexts = { ${journal.map((j) => csString(j.text)).join(', ')} };
         /// <summary>
         /// Every line of dialogue the story can start at, as "passage.line_…": StartAt(name) or ResumeAt(name) picks a
         /// conversation up there instead of at the top of its passage (StoryTrigger's Line does it without code).
