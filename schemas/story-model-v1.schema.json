@@ -96,6 +96,19 @@
       "description": "The story's acts, in order: titled groups of passages (a passage names its act in passage.act).",
       "items": { "type": "object", "required": ["id", "title"], "properties": { "id": { "$ref": "#/$defs/identifier" }, "title": { "type": "string" } } }
     },
+    "conversations": {
+      "type": "array",
+      "description": "The story's conversations, in order: chunks the player picks from the world, each starting at the passage with its id (a passage names its conversation in passage.conversation).",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "opens"],
+        "properties": {
+          "id": { "$ref": "#/$defs/identifier" },
+          "title": { "type": "string" },
+          "opens": { "type": "array", "description": "All must hold for the conversation to be open.", "items": { "$ref": "#/$defs/condition" } }
+        }
+      }
+    },
     "inkPassthrough": { "type": "string" }
   },
   "$defs": {
@@ -186,6 +199,7 @@
         "isEnding": { "type": "boolean" },
         "cutscene": { "type": "boolean", "description": "A cutscene: players see only its dialogue, one line at a time, going on by itself." },
         "act": { "$ref": "#/$defs/identifier", "description": "The act the passage is in (an id in acts)." },
+        "conversation": { "$ref": "#/$defs/identifier", "description": "The conversation the passage is in (an id in conversations)." },
         "origin": { "$ref": "#/$defs/provenance" },
         "review": { "$ref": "#/$defs/review" },
         "source": { "$ref": "#/$defs/sourceRef" }
