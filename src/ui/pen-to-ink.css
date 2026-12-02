@@ -694,3 +694,9 @@ html:not(.writer) .writer-only { display: none !important; }
 .writer .content .chip { font-size: 13.5px; }
 /* A story replaced by another: its "Bring … back" and "Dismiss" buttons wrap on a narrow screen. */
 .new-note .row { flex-wrap: wrap; min-width: 0; }
+
+/* Conditions and changes on a choice, with their comparison and number editable in place (review/ChoiceEditor.tsx). */
+.chip-edit { display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.chip-select, .chip-number { font: inherit; color: inherit; background: color-mix(in srgb, var(--paper-hi) 70%, transparent); border: 0; box-shadow: inset 0 0 0 1px var(--ring); border-radius: 6px; padding: 0 4px; height: 1.6em; }
+.chip-number { width: 4.2em; text-align: right; }
+.chip-select:focus-visible, .chip-number:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }

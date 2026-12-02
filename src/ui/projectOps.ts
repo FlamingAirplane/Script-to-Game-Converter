@@ -432,3 +432,49 @@ export function flowNote(p: Passage): string | null {
       return null;
   }
 }
+
+/**
+ * Who most likely speaks a new line put after line `after` of a scene (-1: at the start): in a conversation, the other
+ * person, so a writer adding lines back and forth rarely has to change the speaker. The speaker before the last one, or
+ * another character, or the last speaker, or the first character.
+ */
+export function nextSpeaker(p: Pick<Passage, 'content'>, after: number, characterIds: string[]): string | undefined {
+  const said = p.content.slice(0, after + 1).flatMap((b) => (b.type === 'dialogue' ? [b.speakerId] : []));
+  const last = said.at(-1);
+  if (!last) return characterIds[0];
+  const before = [...said].reverse().find((s) => s !== last);
+  return before ?? characterIds.find((c) => c !== last) ?? last;
+}
+
+/** Adds a character by the name a writer types ("Old Tom" → OLD TOM), or finds the one already called that. Returns its id. */
+export function addCharacter(p: StoryProject, name: string): string {
+  const display = name.trim().toUpperCase();
+  const known = p.characters.find((c) => c.displayName.toUpperCase() === display || c.aliases.some((a) => a.toUpperCase() === display));
+  if (known) return known.id;
+  const id = uniqueId(display, new Set(p.characters.map((c) => c.id)), 'character');
+  p.characters.push({ id, displayName: display, aliases: [] });
+  return id;
+}
+
+/** Adds an item by the name a writer types ("Brass Key"), or finds the one already called that. Returns its id. */
+export function addItem(p: StoryProject, name: string): string {
+  const display = name.trim();
+  const known = p.items.find((i) => i.displayName.toLowerCase() === display.toLowerCase());
+  if (known) return known.id;
+  const taken = new Set([...p.items.map((i) => i.id), ...p.variables.map((v) => v.id), ...p.passages.map((x) => x.id)]);
+  const id = uniqueId(display, taken, 'item');
+  p.items.push({ id, displayName: display, consumable: false, origin: 'user_authored' });
+  return id;
+}
+
+/** After a change, puts the typing cursor in the field `selector` finds last (a new line or choice), selecting its words. */
+export function focusLast(selector: string, select = false) {
+  setTimeout(() => {
+    const all = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(selector);
+    const el = all[all.length - 1];
+    if (!el) return;
+    el.focus();
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (select) el.select();
+  }, 60);
+}

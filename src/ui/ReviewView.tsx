@@ -7,7 +7,7 @@ import { friendly } from './friendly';
 import { setCueSound } from '../core/cues';
 import { ScenePicture } from './ScenePicture';
 import type { SceneRequest } from './NewScene';
-import { type Update, STORY_SETTINGS, addChoice, canBecomeChoice, choiceTextFor, deletePassage, flowNote, lineToChoice, movePassage, renamePassage, setThen } from './projectOps';
+import { type Update, STORY_SETTINGS, addCharacter, addItem, focusLast, nextSpeaker, addChoice, canBecomeChoice, choiceTextFor, deletePassage, flowNote, lineToChoice, movePassage, renamePassage, setThen } from './projectOps';
 import { BlockRow, LineToChoice } from './review/ContentBlocks';
 import { ChoiceEditor } from './review/ChoiceEditor';
 import { StorySettings } from './review/StorySettings';
@@ -450,10 +450,13 @@ function PassageEditor({
   /** The line being turned into a choice, and what the last one became (for the note under Choices). */
   const [choiceFrom, setChoiceFrom] = useState<number | null>(null);
   const [madeChoice, setMadeChoice] = useState('');
+  /** The line just added (its index), which takes the typing cursor. */
+  const [newLine, setNewLine] = useState<number | null>(null);
   const pid = passage.id;
   useEffect(() => {
     setChoiceFrom(null);
     setMadeChoice('');
+    setNewLine(null);
   }, [pid]);
   const edit = (fn: (p: Passage, d: StoryProject) => void, group?: string) =>
     update((d) => {
@@ -614,6 +617,31 @@ function PassageEditor({
               })
             }
             onToChoice={canBecomeChoice(b) ? () => (setChoiceFrom(choiceFrom === i ? null : i), setMadeChoice('')) : undefined}
+            focusText={newLine === i}
+            onAddBelow={
+              b.type === 'dialogue' || b.type === 'action' || b.type === 'transition'
+                ? () => {
+                    update((d) => {
+                      const ps = d.passages.find((x) => x.id === pid)!;
+                      if (b.type === 'dialogue') {
+                        const who = nextSpeaker(ps, i, d.characters.map((c) => c.id)) ?? b.speakerId;
+                        ps.content.splice(i + 1, 0, { type: 'dialogue', speakerId: who, text: '', origin: 'user_authored' });
+                      } else ps.content.splice(i + 1, 0, { type: 'action', text: '', origin: 'user_authored' });
+                    });
+                    setNewLine(i + 1);
+                  }
+                : undefined
+            }
+            onNewSpeaker={
+              b.type === 'dialogue'
+                ? (name) =>
+                    update((d) => {
+                      const id = addCharacter(d, name);
+                      const line = d.passages.find((x) => x.id === pid)!.content[i];
+                      if (line?.type === 'dialogue') line.speakerId = id;
+                    })
+                : undefined
+            }
           />
           {choiceFrom === i && 'text' in b && (
             <LineToChoice
@@ -639,38 +667,54 @@ function PassageEditor({
         )))}
         <div className="row add-bar" role="group" aria-label="Add to this scene">
           <span className="add-bar-label">Add</span>
-          <button className="btn tiny" onClick={() => edit((p) => p.content.push({ type: 'action', text: 'New line of narration.', origin: 'user_authored' }))}>
+          <button
+            className="btn tiny"
+            title="A line of narration at the end of the scene (to add one between lines, use + on the line above)"
+            onClick={() => {
+              setNewLine(passage.content.length);
+              edit((p) => p.content.push({ type: 'action', text: '', origin: 'user_authored' }));
+            }}
+          >
             + Narration
           </button>
           <button
             className="btn tiny"
-            onClick={() =>
+            title="A line of dialogue at the end of the scene, by whoever is likely to speak next (to add one between lines, use + on the line above)"
+            onClick={() => {
               update((d) => {
-                if (!d.characters.length) d.characters.push({ id: 'narrator', displayName: 'NARRATOR', aliases: [] });
-                d.passages.find((x) => x.id === pid)!.content.push({ type: 'dialogue', speakerId: d.characters[0].id, text: '…', origin: 'user_authored' });
-              })
-            }
+                if (!d.characters.length) {
+                  const name = prompt('Who says it? (a character’s name)', 'NARRATOR');
+                  addCharacter(d, name?.trim() || 'NARRATOR');
+                }
+                const ps = d.passages.find((x) => x.id === pid)!;
+                const who = nextSpeaker(ps, ps.content.length - 1, d.characters.map((c) => c.id)) ?? d.characters[0].id;
+                ps.content.push({ type: 'dialogue', speakerId: who, text: '', origin: 'user_authored' });
+              });
+              setNewLine(passage.content.length);
+            }}
           >
             + Dialogue
           </button>
           <button
             className="btn tiny"
-            disabled={!project.items.length && !project.variables.length}
-            title={
-              !project.items.length && !project.variables.length
-                ? 'First add an item or a value in Story settings (at the top of the contents)'
-                : 'Something changes here: the reader gets or loses an item, or a value goes up or down'
-            }
-            onClick={() =>
+            title="Something changes here: the reader gets or loses an item, or a value goes up or down"
+            onClick={() => {
+              // A story with nothing to give yet: ask what the reader gets, and make it.
+              const name = !project.items.length && !project.variables.length ? prompt('What does the reader get here? (for example: a lantern)')?.trim() : undefined;
+              if (!project.items.length && !project.variables.length && !name) return;
               edit((p, d) =>
                 p.content.push({
                   type: 'effect',
-                  effect: d.items.length ? { type: 'give_item', itemId: d.items[0].id } : { type: 'set_var', variableId: d.variables[0].id, value: d.variables[0].initial },
+                  effect: name
+                    ? { type: 'give_item', itemId: addItem(d, name) }
+                    : d.items.length
+                      ? { type: 'give_item', itemId: d.items[0].id }
+                      : { type: 'set_var', variableId: d.variables[0].id, value: d.variables[0].initial },
                   origin: 'user_authored',
                   review: 'approved',
                 }),
-              )
-            }
+              );
+            }}
           >
             + Change
           </button>
@@ -719,6 +763,14 @@ function PassageEditor({
               }, `choice:${c.id}`)
             }
             onReview={(status) => edit((p) => (p.choices[i].review = status))}
+            onNewItem={(name, as) =>
+              update((d) => {
+                const id = addItem(d, name);
+                const ch = d.passages.find((x) => x.id === pid)!.choices[i];
+                if (as === 'condition') ch.conditions.push({ type: 'has_item', itemId: id });
+                else ch.effects.push({ type: 'give_item', itemId: id });
+              })
+            }
             onDelete={() => edit((p) => p.choices.splice(i, 1))}
             onGo={() => c.target !== 'END' && c.target !== 'LEAVE' && onSelect(c.target)}
             onNewTarget={() =>
@@ -731,7 +783,13 @@ function PassageEditor({
             }
           />
         ))}
-        <button className="btn tiny" onClick={() => update((d) => addChoice(d, pid))}>
+        <button
+          className="btn tiny"
+          onClick={() => {
+            update((d) => addChoice(d, pid));
+            focusLast('.flow .choice .choice-text', true);
+          }}
+        >
           + Add choice
         </button>
 
