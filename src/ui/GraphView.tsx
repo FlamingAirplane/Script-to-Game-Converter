@@ -5,7 +5,8 @@ import type { StoryGraph } from '../core/analyzer';
 import { errorData, log } from '../core/log';
 import { CARD, loopRoutes, storyLayout, type Position } from '../core/layout';
 import { ConversationMap } from './graph/ConversationMap';
-import { foldGraph, sceneGroups, traceRoutes } from '../core/scenes';
+import { useFolded } from './useFolded';
+import { foldGraph, foldGroups, traceRoutes } from '../core/scenes';
 import { StoryOutline } from './StoryOutline';
 import { routeEdges } from '../core/edgeRouting';
 import { fileBase, type StoryProject } from '../core/isr';
@@ -94,24 +95,10 @@ export function GraphView({
   const mode = remembered === 'conversations' && !hasConversations ? 'map' : remembered;
   const [focusMode, setFocusMode] = useRemembered<'on' | 'off'>('narrative-bridge.map-focus', 'on');
   const [straight, setStraight] = useRemembered<'full' | 'faint'>('narrative-bridge.map-straight', 'full');
-  // Scenes (passages under one scene heading) can be folded into one card; which are folded is kept per story.
-  const groups = useMemo(() => sceneGroups(project), [project]);
-  const foldKey = `narrative-bridge.map-folded.${project.project.id}`;
-  const [folded, setFoldedState] = useState<Set<string>>(() => {
-    try {
-      return new Set(JSON.parse(localStorage.getItem(foldKey) ?? '[]') as string[]);
-    } catch {
-      return new Set();
-    }
-  });
-  const setFolded = (next: Set<string>) => {
-    setFoldedState(next);
-    try {
-      localStorage.setItem(foldKey, JSON.stringify([...next]));
-    } catch {
-      /* this visit only */
-    }
-  };
+  // Groups of passages (conversations, else acts, else scenes; see foldGroups) can be folded into one card. Which are
+  // folded is kept per story, and shared with Review's contents.
+  const { kind: foldKind, groups } = useMemo(() => foldGroups(project), [project]);
+  const [folded, setFolded] = useFolded(project.project.id);
   const [showScenes, setShowScenes] = useState(false);
   const { graph, of } = useMemo(() => foldGraph(fullGraph, groups, folded), [fullGraph, groups, folded]);
   const start = of.get(fullStart) ?? fullStart;
@@ -376,6 +363,7 @@ export function GraphView({
         folded={folded}
         setFolded={setFolded}
         showScenes={showScenes}
+        foldKind={foldKind}
         setShowScenes={setShowScenes}
         zoomBy={zoomBy}
         fit={fit}

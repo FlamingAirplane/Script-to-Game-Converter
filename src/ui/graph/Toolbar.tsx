@@ -1,6 +1,6 @@
 import type { StoryGraph } from '../../core/analyzer';
 import type { Position } from '../../core/layout';
-import type { SceneGroup } from '../../core/scenes';
+import type { FoldKind, SceneGroup } from '../../core/scenes';
 
 /** "Trace the ways to…": lights up every route from the start to one passage. */
 function TraceSelect({ nodes, trace, setTrace }: { nodes: StoryGraph['nodes']; trace: string; setTrace: (id: string) => void }) {
@@ -42,26 +42,32 @@ function ScenesMenu({
   setFolded,
   showScenes,
   setShowScenes,
+  kind,
 }: {
   groups: SceneGroup[];
   folded: Set<string>;
   setFolded: (next: Set<string>) => void;
   showScenes: boolean;
   setShowScenes: (on: boolean) => void;
+  kind: FoldKind;
 }) {
-  if (groups.length < 2) return null;
+  if (groups.length < 2 && kind === 'scene') return null;
+  if (!groups.length) return null;
+  const label = kind === 'conversation' ? 'Fold conversations' : kind === 'act' ? 'Fold groups' : 'Scenes';
+  const one = kind === 'conversation' ? 'a conversation' : kind === 'act' ? 'a group (an act)' : 'a scene';
   return (
     <span className="scenes-menu">
       <button
         className={`btn tiny ${folded.size ? 'ok' : ''}`}
         aria-expanded={showScenes}
         onClick={() => setShowScenes(!showScenes)}
-        title="Fold a scene's passages into one card"
+        title={`Fold ${one}'s passages into one card`}
       >
-        Scenes{folded.size ? ` (${folded.size} folded)` : ''}
+        {label}
+        {folded.size ? ` (${groups.filter((g) => folded.has(g.id)).length} folded)` : ''}
       </button>
       {showScenes && (
-        <div className="scenes-popover card" role="group" aria-label="Fold scenes">
+        <div className="scenes-popover card" role="group" aria-label={`Fold ${label.toLowerCase()}`}>
           <div className="row">
             <button className="btn tiny" onClick={() => setFolded(new Set(groups.filter((g) => g.members.length > 1).map((g) => g.id)))}>
               Fold all
@@ -122,6 +128,7 @@ export function Toolbar({
   folded,
   setFolded,
   showScenes,
+  foldKind,
   setShowScenes,
   zoomBy,
   fit,
@@ -157,6 +164,8 @@ export function Toolbar({
   folded: Set<string>;
   setFolded: (next: Set<string>) => void;
   showScenes: boolean;
+  /** What the passages fold into: conversations, acts or scenes. */
+  foldKind: FoldKind;
   setShowScenes: (on: boolean) => void;
   zoomBy: (factor: number) => void;
   fit: (whole?: boolean) => void;
@@ -243,7 +252,7 @@ export function Toolbar({
           >
             ⋯ Faint straight-on routes
           </button>
-          <ScenesMenu groups={groups} folded={folded} setFolded={setFolded} showScenes={showScenes} setShowScenes={setShowScenes} />
+          <ScenesMenu groups={groups} folded={folded} setFolded={setFolded} showScenes={showScenes} setShowScenes={setShowScenes} kind={foldKind} />
         </>
       )}
       {mode === 'map' && (

@@ -16,7 +16,8 @@ import { ActSetting } from './review/ActSetting';
 import { ConversationSetting } from './review/ConversationSetting';
 import { conversationMap, conversationOf, conversationsOf, passagesByConversation, type Link } from '../core/conversations';
 import { conditionInWords, describeNeed } from '../core/gating';
-import { actOf, passagesByAct } from '../core/acts';
+import { actOf, passagesByAct, startActAt } from '../core/acts';
+import { useFolded } from './useFolded';
 
 /** Whether Passage settings is unfolded: remembered from passage to passage while the app is open. */
 let passageSettingsOpen = false;
@@ -70,6 +71,10 @@ export function ReviewView({
   }, [processed.diagnostics, project.passages]);
 
   const visible = project.passages.filter((p) => !filter || `${p.title} ${p.id}`.toLowerCase().includes(filter.toLowerCase()));
+  // Groups (conversations, else acts) fold here and on the story map alike (see foldGroups and useFolded).
+  const groups = contentsGroups(project, visible);
+  const foldable = groups.flatMap((g) => (g.foldId ? [g.foldId] : []));
+  const [folded, setFolded] = useFolded(project.project.id);
 
   return (
     <div className={`view review-view ${showSource && passage?.source ? 'with-source' : ''}`}>
@@ -101,21 +106,52 @@ export function ReviewView({
         )}
         <input className="input small" placeholder="Filter passages…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter passages" />
         <FindReplace project={project} update={update} onSelect={onSelect} />
-        <h3 className="contents-head">Contents</h3>
-        {contentsGroups(project, visible).map((group) => (
-        <div className={`act-group ${group.conversation ? 'conv-group' : ''}`} key={group.key}>
-        {group.conversation ? (
-          <h4 className="conv-head" title={`Conversation ${group.conversation.id}`}>
-            <span className="conv-head-title">💬 {group.conversation.title}</span>
-            <span className="conv-head-needs">{group.needs ? `needs ${group.needs}` : 'always open'}</span>
-          </h4>
+        <div className="contents-bar">
+          <h3 className="contents-head">Contents</h3>
+          {foldable.length > 1 && (
+            <span className="contents-fold">
+              <button className="link small" onClick={() => setFolded(new Set([...folded, ...foldable]))} disabled={foldable.every((id) => folded.has(id))}>
+                Fold all
+              </button>
+              <button className="link small" onClick={() => setFolded(new Set([...folded].filter((id) => !foldable.includes(id))))} disabled={!foldable.some((id) => folded.has(id))}>
+                Unfold all
+              </button>
+            </span>
+          )}
+        </div>
+        {groups.map((group) => {
+        // A folded group shows only its heading (and the passage being edited, if it's in it); a filter shows everything.
+        const shut = !!group.foldId && folded.has(group.foldId) && !filter;
+        const shown = shut ? group.passages.filter((p) => p.id === selected) : group.passages;
+        const toggle = () => {
+          const next = new Set(folded);
+          if (next.has(group.foldId!)) next.delete(group.foldId!);
+          else next.add(group.foldId!);
+          setFolded(next);
+        };
+        return (
+        <div className={`act-group ${group.conversation ? 'conv-group' : group.foldId ? 'named-group' : ''} ${shut ? 'folded' : ''}`} key={group.key}>
+        {group.foldId ? (
+          <button className="group-head" aria-expanded={!shut} onClick={toggle} title={`${shut ? 'Unfold' : 'Fold'} ${group.conversation ? 'this conversation' : 'this group'} (also on the story map)`}>
+            <span className="group-chevron" aria-hidden>
+              {shut ? '▸' : '▾'}
+            </span>
+            <span className="group-head-text">
+              <span className="conv-head-title">
+                {group.conversation ? '💬 ' : ''}
+                {group.conversation?.title ?? group.title}
+                <span className="group-count"> · {group.passages.length}</span>
+              </span>
+              {group.conversation && <span className="conv-head-needs">{group.needs ? `needs ${group.needs}` : 'always open'}</span>}
+            </span>
+          </button>
         ) : group.title ? (
           <h4 className={`act-head ${group.muted ? 'muted' : ''}`} title={group.hint}>
             {group.title}
           </h4>
         ) : null}
         <ol className="passages">
-          {group.passages.map((p) => {
+          {shown.map((p) => {
             const issues = issuesByPassage.get(p.id);
             const pending = p.choices.filter((c) => c.review === 'pending').length;
             const node = processed.analysis.graph.nodes.find((n) => n.id === p.id);
@@ -161,7 +197,23 @@ export function ReviewView({
           })}
         </ol>
         </div>
-        ))}
+        );
+        })}
+        {!conversationsOf(project).length && passage && actFirst(project, passage) !== passage.id && (
+          <button
+            className="btn small"
+            title="Start a new group at this passage: it and the ones after it (up to the next group) can then be folded, here and on the story map. It's an act: the story plays the same."
+            onClick={() => {
+              const title = prompt('The group’s name:', passage.title);
+              if (title?.trim()) update((d) => void startActAt(d, passage.id, title.trim()));
+            }}
+          >
+            Group from “{passage.title.length > 22 ? `${passage.title.slice(0, 21)}…` : passage.title}”…
+          </button>
+        )}
+        {!groups.some((g) => g.foldId) && project.passages.length > 8 && (
+          <p className="muted small contents-hint">Long list? Pick a passage and use <em>Group from …</em> to fold the passages from there into a named group.</p>
+        )}
         <button
           className="btn small"
           title="Add a scene: after the selected passage, as a new choice in it, or on its own"
@@ -299,22 +351,28 @@ function ConversationBanner({ project, passage, onSelect, onChange }: { project:
   );
 }
 
+/** The first passage of the act a passage is in (a new group can't start where one already does). */
+function actFirst(project: StoryProject, passage: Passage): string | undefined {
+  if (!passage.act) return undefined;
+  return project.passages.find((p) => p.act === passage.act)?.id;
+}
+
 /** The contents list's groups: by conversation when the story has any, else by act (else one group with no heading). */
 function contentsGroups(
   project: StoryProject,
   visible: Passage[],
-): { key: string; title?: string; hint?: string; muted?: boolean; conversation?: Conversation; needs?: string; passages: Passage[] }[] {
+): { key: string; foldId?: string; title?: string; hint?: string; muted?: boolean; conversation?: Conversation; needs?: string; passages: Passage[] }[] {
   if (conversationsOf(project).length) {
     const groups = passagesByConversation(project, visible).filter((g) => g.passages.length);
     return groups.map((g) =>
       g.conversation
-        ? { key: `c:${g.conversation.id}`, conversation: g.conversation, needs: g.conversation.opens.map((c) => describeNeed(c, project)).join(' and '), passages: g.passages }
+        ? { key: `c:${g.conversation.id}`, foldId: g.conversation.id, conversation: g.conversation, needs: g.conversation.opens.map((c) => describeNeed(c, project)).join(' and '), passages: g.passages }
         : { key: 'c:', title: 'Outside conversations', hint: 'An opening, a finale, or passages the conversations lead to', muted: true, passages: g.passages },
     );
   }
   return passagesByAct(project, visible).map((g) => ({
     key: `a:${g.act?.id ?? ''}`,
-    ...(g.act ? { title: g.act.title, hint: `Act ${g.act.id}` } : visible.some((p) => p.act) ? { title: 'Not in an act', muted: true } : {}),
+    ...(g.act ? { foldId: g.act.id, title: g.act.title, hint: `Act ${g.act.id}` } : visible.some((p) => p.act) ? { title: 'Not in an act', muted: true } : {}),
     passages: g.passages,
   }));
 }
