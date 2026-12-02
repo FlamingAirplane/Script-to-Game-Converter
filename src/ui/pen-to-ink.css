@@ -679,3 +679,8 @@ html:not(.writer) .writer-only { display: none !important; }
 /* Playtest in the writer's view: a story with no items, stats or clues has nothing for the side panel to show. */
 .writer .inspector.writer-empty { display: none; }
 .writer .playtest-view:has(.inspector.writer-empty) { grid-template-columns: minmax(0, 1fr); }
+/* The after-conversion banner's buttons wrap on a narrow screen. */
+.import-summary .row { flex-wrap: wrap; }
+/* Playtest's toolbar wraps on a narrow screen, however its buttons are labelled. */
+.stage-head .row { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.pending-banner .row { flex-wrap: wrap; min-width: 0; }
