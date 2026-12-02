@@ -15,12 +15,14 @@ const TABS = ['Import', 'Review', 'Graph', 'Ink', 'Playtest', 'Export'];
 
 const browser = await chromium.launch();
 let total = 0;
+// Both views: the writer's (the default) and the one with the tools for game developers (every tab, the Ink too).
+for (const view of ['writer', 'developer'])
 for (const theme of ['light', 'dark']) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: theme });
-  await page.addInitScript(() => localStorage.setItem('narrative-bridge.dev-tools', 'on')); // every tab, the Ink too
+  await page.addInitScript((on) => localStorage.setItem('narrative-bridge.dev-tools', on ? 'on' : 'off'), view === 'developer');
   await page.goto(pathToFileURL(file).href);
   await page.getByText('New here? Four steps.').waitFor();
-  for (const tab of TABS) {
+  for (const tab of TABS.filter((t) => view === 'developer' || t !== 'Ink')) {
     if (tab === 'Review') {
       await page.getByRole('button', { name: /Import/ }).first().click();
       await page.getByText('The Lighthouse Keeper').first().click();
@@ -40,11 +42,15 @@ for (const theme of ['light', 'dark']) {
     );
     for (const v of result.violations) {
       total += v.nodes.length;
-      console.log(`✗ ${theme} · ${tab} · ${v.id} (${v.impact}) ×${v.nodes.length}: ${v.help}`);
+      console.log(`✗ ${view} · ${theme} · ${tab} · ${v.id} (${v.impact}) ×${v.nodes.length}: ${v.help}`);
       for (const n of v.nodes.slice(0, 3)) console.log(`    ${n.target.join(' ')} — ${n.failureSummary.split('\n').slice(1, 2).join(' ').trim()}`);
     }
   }
-  // The Logbook side panel.
+  // The Logbook side panel (a developer tool).
+  if (view === 'writer') {
+    await page.close();
+    continue;
+  }
   await page.keyboard.press('ControlOrMeta+l');
   await page.getByRole('tab', { name: 'Logbook' }).waitFor();
   await page.waitForTimeout(300);
