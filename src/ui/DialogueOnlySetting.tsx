@@ -33,7 +33,7 @@ export function DialogueOnlySetting({ project, update }: { project: StoryProject
           ? 'This story was imported as Ink and is played as written, so this can’t be changed here.'
           : on
             ? 'Narration, transitions, scene headings and parentheticals are left out of Playtest and every export (the Ink keeps them as comments). Choices, pictures, music and sounds stay.'
-            : 'Leave out narration, transitions, scene headings and parentheticals everywhere the story is played: Playtest, the playable page, Twine, Unity and Unreal.'}
+            : 'Leave out narration, transitions, scene headings and parentheticals everywhere the story is played: in Playtest, on the playable page, and in the game.'}
       </span>
     </div>
   );

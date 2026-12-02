@@ -65,7 +65,7 @@ if (await first.count()) await first.click();
 await shot('playtest');
 
 await chapter('Export');
-await page.getByRole('heading', { name: 'Share without a game engine' }).waitFor();
+await page.getByRole('heading', { name: 'Share your story' }).waitFor();
 await shot('export');
 await page.getByRole('button', { name: /^Build Unity package/ }).click();
 const built = page.getByRole('region', { name: 'The built package' });

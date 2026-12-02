@@ -16,9 +16,9 @@ That's it. It works without an internet connection, and your scripts are never u
 
 - A **Final Draft** script (`.fdx`), or
 - A **Word** document (`.docx`). Screenplays that use Word's screenplay styles keep their scene headings, characters and
-  dialogue; other documents become one passage per heading, or
+  dialogue; other documents become one scene per heading, or
 - A **PDF** (`.pdf`). A screenplay in standard layout keeps its scene headings, characters, dialogue and transitions
-  (page numbers and MORE / CONT'D are tidied away); a novel or story becomes one passage per chapter heading, or
+  (page numbers and MORE / CONT'D are tidied away); a novel or story becomes one scene per chapter heading, or
 - A **Fountain** screenplay (`.fountain`) or a **plain-text** export (`.txt`), or
 - A **Markdown** file (`.md`), or just paste your text in, or
 - A story you started in **Twine** (`.twee`, or the `.html` from *Publish to File*) or **Ink** (`.ink`), to keep working
@@ -29,7 +29,7 @@ Scanned PDFs (pictures of pages) and old `.doc` files can't be read. Export the 
 kept (PDFs excepted), and show in Playtest, the playable story and Unity. In Review they appear as `<i>…</i>`, `<b>…</b>`
 and `<u>…</u>`, which you can type too. Fonts aren't kept; all of your words are.
 
-**Comparing drafts:** in Story settings, *Compare* next to a draft shows what changed since: passages added, removed or
+**Comparing drafts:** in Story settings, *Compare* next to a draft shows what changed since: scenes added, removed or
 renamed, and every line and choice that changed.
 
 ## Hearing your dialogue
@@ -68,19 +68,21 @@ Share → *Add to Home Screen*).
 
 ## Sharing your story
 
-In the **Export** tab, under *Share without a game engine*:
+In the **Export** tab, under *Share your story*:
 
 - **Download playable story** gives you one web page. Anyone can open it on a computer or phone to read and play your
   story, with no installs. Email it, or put it on any website. If you fix something and send a new copy, readers keep
   their place: the page finds where they were in the new version (or the nearest point, if you cut that choice).
-- **Download for Twine** gives you a file to open in [Twine](https://twinery.org) (Library → Import), if you'd like to
-  keep editing the story there. Choose *Story and game logic* to keep choices that need items, or *Story only* for just
-  your passages and the links between them, with nothing added.
+- **Recording script** and **Translation sheet** are spreadsheets of every line, for voice actors and translators.
 
 ## Handing off to a developer
 
-In the **Export** tab, choose Unity or Unreal, click **Build package**, then **Download .zip**. Send that one zip file to whoever is
-building the game. It includes your story, your original script and instructions for them. For Unity it's a package they
+The simplest way: click **Save project** (top right) and send the file to whoever is building the game. They open it in
+Pen to Ink and make the package for their game engine.
+
+To make the package yourself, open **Menu → Tools for game developers** (it adds the parts of Pen to Ink only a developer
+needs). Then in the **Export** tab, choose Unity or Unreal, click **Build package**, then **Download .zip**, and send that
+one zip file to whoever is building the game. It includes your story, your original script and instructions for them. For Unity it's a package they
 add to the game they already have (nothing in their project is replaced); choose *A complete new Unity project* instead to
 try the story on its own.
 
@@ -96,15 +98,17 @@ adjust each line's start and end; it's saved as you go. ✎ beside any recording
 To get any of your files back (scripts, recordings, pictures, portraits), open **Review → Story settings → Files**:
 download one, or **Download all (.zip)**.
 
-To show a picture when a scene begins, open the passage in **Review** and click **+ Add a picture** under *Scene
+To show a picture when a scene begins, open the scene in **Review** and click **+ Add a picture** under *Scene
 picture*, or drop an image there.
 
-To make the player click **Continue** before the rest of a passage appears, open the **Graph**, click the passage, and
-click **+ Continue break** between two of its lines.
+To make the player click **Continue** before the rest of a scene appears, open the scene in **Review** and click
+**+ Pause**, then move it up between the two lines; or on the **Graph**, click the scene and click **+ Continue break**
+between two of its lines.
 
-If your story is part of a game with more than dialogue (exploring, fights, puzzles), add **+ Exit to game** in Review
+If your story is part of a game with more than dialogue (exploring, fights, puzzles), turn on **Menu → Tools for game
+developers** and add **+ Exit to game** in Review
 where the dialogue should stop and the game take over. Name it (the game sees the name) and say what happens; the game
-picks the story up again afterwards, where it left off or at another passage.
+picks the story up again afterwards, where it left off or at another scene.
 
 ## Shortcuts
 
@@ -118,5 +122,5 @@ choices that need an item or value.
 - **Nothing appears.** Try a different browser, and make sure the whole file downloaded (it's about 3 MB).
 - **Reporting a problem:** press ⌘L (Ctrl+L on Windows) to open the **Logbook**, click **download**, and attach
   the file to your report. It records what the app did, never your story's text.
-- **Something in Diagnostics is red.** Click it. It takes you to the scene that needs fixing and explains what to do. Red
+- **Something in Things to check is red.** Click it. It takes you to the scene that needs fixing and explains what to do. Red
   items stop the export; yellow and purple ones are suggestions.

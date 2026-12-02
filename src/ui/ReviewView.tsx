@@ -164,7 +164,7 @@ export function ReviewView({
                     <span className="toc-num">{project.passages.indexOf(p) + 1}</span>
                   </span>
                   <span className="passage-meta">
-                    {selected === p.id && <span className="mono muted small">{p.id}</span>}
+                    {selected === p.id && <span className="mono muted small dev-only">{p.id}</span>}
                     {project.project.startPassage === p.id && (
                       <Badge tone="accent" title="The story starts here">
                         start

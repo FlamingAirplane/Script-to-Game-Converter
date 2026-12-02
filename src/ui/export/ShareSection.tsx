@@ -50,7 +50,7 @@ export function ShareSection({ processed, stale, project, update }: { processed:
   };
   return (
     <>
-      <h2 className="section-title">Share without a game engine</h2>
+      <h2 className="section-title">Share your story</h2>
       <section className="share-grid">
         <div className="card share-card">
           <h2>Playable story</h2>
@@ -155,7 +155,8 @@ export function ShareSection({ processed, stale, project, update }: { processed:
           <h2>Translation sheet</h2>
           <p className="muted small">
             Every line, choice, name and button the player sees, one per row, for translators: add a column per language (for example <code>fr</code> or{' '}
-            <code>de</code>) and fill it in. The Unity and Unreal exports show the story in any language the sheet has.
+            <code>de</code>) and fill it in. <span className="writer-only">Bring the filled-in sheet back here to play the story in that language.</span>
+            <span className="dev-only">The Unity and Unreal exports show the story in any language the sheet has.</span>
           </p>
           <label className="field">
             <span className="muted small">Language columns to start with (optional)</span>
