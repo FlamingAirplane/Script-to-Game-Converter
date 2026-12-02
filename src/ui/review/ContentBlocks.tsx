@@ -19,6 +19,19 @@ const CUE_SUGGESTIONS: [string, string][] = [
   ['stop_ambience', 'Nothing needed'],
 ];
 
+/** What each kind of line is called, in words a writer uses. */
+const BLOCK_NAMES: Record<ContentBlock['type'], string> = {
+  action: 'narration',
+  dialogue: 'dialogue',
+  transition: 'transition',
+  note: 'note',
+  effect: 'change',
+  unsupported: 'kept as is',
+  pause: 'break',
+  exit: 'to game',
+  cue: 'cue',
+};
+
 export function BlockRow({
   block,
   project,
@@ -44,7 +57,7 @@ export function BlockRow({
   return (
     <div className={`block block-${block.type}`}>
       <div className="block-gutter">
-        <span className="block-type">{block.type === 'pause' ? 'break' : block.type === 'exit' ? 'to game' : block.type}</span>
+        <span className="block-type">{BLOCK_NAMES[block.type]}</span>
         {block.source && (
           <button className="link mono small" onClick={() => onFocusLine(block.source!.line)} title="Show in source">
             L{block.source.line}
@@ -83,7 +96,7 @@ export function BlockRow({
               ))}
             </select>
             <select
-              className="input small voice-ext"
+              className="input small voice-ext dev-only"
               value={block.extension ?? ''}
               aria-label="How the voice is heard"
               title="How the voice is heard: on screen, voice-over (V.O.), off screen (O.S.) or off camera (O.C.)"
@@ -100,7 +113,9 @@ export function BlockRow({
               value={block.parenthetical ?? ''}
               onChange={(e) => onChange(touched({ ...block, parenthetical: e.target.value || undefined }))}
             />
+            <span className="dev-only voice-tools">
             <VoiceClip block={block} voice={project.characters.find((c) => c.id === block.speakerId)?.voice} onChange={(audio) => onChange({ ...block, audio })} />
+            </span>
           </div>
         )}
         {'text' in block && block.type !== 'unsupported' && (

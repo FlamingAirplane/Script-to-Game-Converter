@@ -17,6 +17,7 @@ const browser = await chromium.launch();
 let total = 0;
 for (const theme of ['light', 'dark']) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: theme });
+  await page.addInitScript(() => localStorage.setItem('narrative-bridge.dev-tools', 'on')); // every tab, the Ink too
   await page.goto(pathToFileURL(file).href);
   await page.getByText('New here? Four steps.').waitFor();
   for (const tab of TABS) {

@@ -41,6 +41,7 @@ for (const [name, type] of [['WebKit', webkit], ['Chromium', chromium]]) {
   }
   console.log(name);
   const context = await browser.newContext({ acceptDownloads: true });
+  await context.addInitScript(() => localStorage.setItem('narrative-bridge.dev-tools', 'on'));
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

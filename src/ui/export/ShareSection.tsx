@@ -184,7 +184,7 @@ export function ShareSection({ processed, stale, project, update }: { processed:
           </button>
           <TranslationsIn project={project} update={update} />
         </div>
-        <div className="card share-card">
+        <div className="card share-card dev-only">
           <h2>Twine</h2>
           <p className="muted small">
             A Twine project to keep editing the story visually. In Twine 2, choose <em>Library → Import</em> and pick the file.
@@ -212,7 +212,7 @@ export function ShareSection({ processed, stale, project, update }: { processed:
             Download for Twine (.twee)
           </button>
         </div>
-        <div className="card share-card">
+        <div className="card share-card dev-only">
           <h2>Ren’Py</h2>
           <p className="muted small">
             The story as a visual novel for{' '}

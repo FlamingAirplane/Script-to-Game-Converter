@@ -31,6 +31,7 @@ for (const [name, type] of [['WebKit', webkit], ['Chromium', chromium]]) {
   // answer them, so hide them here; the "real files" step covers them with a stand-in file system.
   await page.addInitScript(() => {
     for (const k of ['showSaveFilePicker', 'showOpenFilePicker']) Object.defineProperty(window, k, { value: undefined, configurable: true });
+    localStorage.setItem('narrative-bridge.dev-tools', 'on'); // the full view: these checks cover the tools for game developers too
   });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

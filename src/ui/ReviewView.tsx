@@ -516,7 +516,7 @@ function PassageEditor({
           </span>
         </summary>
         <div className="row wrap passage-settings-row">
-            <label className="id-field">
+            <label className="id-field dev-only">
               <span className="muted small" title="The name choices and the game use for this passage. Changing it updates every choice that leads here.">id (for developers)</span>
               <input
                 className={`input mono small ${idError ? 'invalid' : ''}`}
@@ -665,14 +665,14 @@ function PassageEditor({
             + Continue break
           </button>
           <button
-            className="btn tiny"
+            className="btn tiny dev-only"
             title="The dialogue stops here and the game plays (a fight, exploring, a puzzle) until it resumes the story. Name it so the game knows which exit this is."
             onClick={() => edit((p) => p.content.push({ type: 'exit', name: `exit_${p.content.filter((b) => b.type === 'exit').length + 1}`, origin: 'user_authored' }))}
           >
             + Exit to game
           </button>
           <button
-            className="btn tiny"
+            className="btn tiny dev-only"
             title="A cue for the game here: music, a sound, a camera shake. Readers don’t see it; in Unity it plays without code."
             onClick={() => edit((p) => p.content.push({ type: 'cue', name: 'music', origin: 'user_authored' }))}
           >

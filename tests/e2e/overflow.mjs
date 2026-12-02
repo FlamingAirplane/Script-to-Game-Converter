@@ -16,6 +16,7 @@ const problems = [];
 
 for (const width of WIDTHS) {
   const page = await browser.newPage({ viewport: { width, height: 860 } });
+  await page.addInitScript(() => localStorage.setItem('narrative-bridge.dev-tools', 'on')); // every tab, the Ink too
   await page.goto(pathToFileURL(file).href);
   await page.getByText('New here? Four steps.').waitFor();
   await page.waitForTimeout(400); // let the page-turn animation finish

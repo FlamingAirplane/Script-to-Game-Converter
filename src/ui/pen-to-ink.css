@@ -665,3 +665,13 @@ input[type='checkbox'], input[type='radio'] { width: 16px; height: 16px; }
 .act-group.folded { padding-bottom: 2px; }
 .act-group.folded .passages:empty { display: none; }
 .contents-hint { margin: 2px 2px 0; }
+
+/* The writer's view (devTools.ts): while the tools for game developers are off, the root has the class "writer".
+   .dev-only is left out then, .writer-only is shown only then; and some details nobody but a developer reads go too. */
+.writer .dev-only { display: none !important; }
+html:not(.writer) .writer-only { display: none !important; }
+/* Line numbers and where-it-came-from badges beside each line, and under the passage title. */
+.writer .block-gutter .badge, .writer .block-gutter > .link, .writer .editor-head .badge { display: none; }
+.writer .block-gutter { justify-content: flex-start; }
+.handoff { margin-top: 18px; }
+.handoff p { margin: 6px 0 0; }

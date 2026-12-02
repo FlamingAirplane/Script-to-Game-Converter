@@ -32,7 +32,29 @@ export function Inspector({
 }) {
   return (
     <aside className="inspector">
-      <section>
+      <section className="writer-only">
+        <h3>What the reader has</h3>
+        {(() => {
+          const held = processed.project.items.filter((i) => !i.clue && vars[`has_${i.id}`] === true);
+          return held.length ? (
+            <ul className="journal">
+              {held.map((i) => (
+                <li key={i.id} className="small">
+                  {i.displayName}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted small">{processed.project.items.some((i) => !i.clue) ? 'Nothing yet.' : 'This story has no items.'}</p>
+          );
+        })()}
+        {where && onNewScene && processed.project.passages.some((p) => p.id === where) && (
+          <button className="btn tiny" onClick={() => onNewScene({ from: where })} title="Add a scene after the one being read, or as a new choice in it">
+            + New scene after this one
+          </button>
+        )}
+      </section>
+      <section className="dev-only">
         <h3>Position</h3>
         {where ? (
           <>
@@ -49,7 +71,7 @@ export function Inspector({
           <span className="muted small">{ended ? 'ended' : '—'}</span>
         )}
       </section>
-      <section>
+      <section className="dev-only">
         <h3>State</h3>
         <p className="muted small">Toggle items to simulate the host game's inventory.</p>
         {varNames.length === 0 && <p className="muted small">This story declares no variables.</p>}
@@ -72,7 +94,9 @@ export function Inspector({
       {processed.generated.info.stats.length > 0 && (
         <section>
           <h3>Stats</h3>
-          <p className="muted small">What the player sees (@stat). Change one above to try a check.</p>
+          <p className="muted small">
+            What the player sees as they play.<span className="dev-only"> (@stat) Change one under State to try a check.</span>
+          </p>
           <ul className="vars">
             {processed.generated.info.stats.map((st) => (
               <li key={st.variable}>
@@ -86,7 +110,9 @@ export function Inspector({
       {processed.generated.info.journal.length > 0 && (
         <section>
           <h3>Journal</h3>
-          <p className="muted small">What the player has found out (@learn). Tick one above to pretend they know it.</p>
+          <p className="muted small">
+            What the player has found out so far.<span className="dev-only"> (@learn) Tick one under State to pretend they know it.</span>
+          </p>
           {processed.generated.info.journal.some((j) => vars[j.variable] === true) ? (
             <ul className="journal">
               {processed.generated.info.journal
@@ -102,7 +128,7 @@ export function Inspector({
           )}
         </section>
       )}
-      <section>
+      <section className="dev-only">
         <h3>Save slot</h3>
         <div className="row">
           <button className="btn tiny" onClick={onSave}>
@@ -114,7 +140,9 @@ export function Inspector({
         </div>
         <p className="muted small">Edit the story and try loading: a save from another version replays its choices in the new version, as readers' saves do.</p>
       </section>
-      <SmokeReport processed={processed} onOpen={onOpen} />
+      <div className="dev-only">
+        <SmokeReport processed={processed} onOpen={onOpen} />
+      </div>
     </aside>
   );
 }

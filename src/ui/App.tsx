@@ -15,8 +15,9 @@ import { ProjectsSheet } from './ProjectsSheet';
 import { log } from '../core/log';
 import { Logo, Wordmark } from './Logo';
 import { Loading } from './Loading';
-import { ArrowLeftRight, BookOpen, Code2, FilePlus2, FileUp, FolderOpen, Keyboard, ListChecks, Menu, MessageSquare, Music, Network, Package, Play, Redo2, Save, SaveAll, Undo2 } from 'lucide-react';
+import { ArrowLeftRight, BookOpen, Code2, FilePlus2, FileUp, FolderOpen, Keyboard, ListChecks, Menu, MessageSquare, Music, Network, Package, Play, Redo2, Save, SaveAll, Undo2, Wrench } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { setDevTools, useDevTools } from './devTools';
 import { designSetting, useWord } from './design/design';
 import { getDraft, keepDraft } from './draftStore';
 import { canUseFiles, requestPersistence, type FileHandle } from './platform';
@@ -53,6 +54,8 @@ const TABS: { id: Tab; label: string; key: string; numeral: string; about: strin
   { id: 'export', label: 'Export', key: '6', numeral: 'VI', about: 'Share it as a web page, or package it for Unity or Unreal' },
 ];
 
+const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+
 const STAGES: { state: ConversionState; label: string }[] = [
   { state: 'Parsing', label: 'Parse' },
   { state: 'ReviewRequired', label: 'Review' },
@@ -85,6 +88,14 @@ export function App() {
   const [project, setProject] = useState<StoryProject | null>(initial?.project ?? null);
   const [parseDiagnostics, setParseDiagnostics] = useState<Diagnostic[]>(initial?.parseDiagnostics ?? []);
   const [tab, setTab] = useState<Tab>(initial ? 'review' : 'import');
+  // Writers see a writer's view; the Ink and other developer tools are a switch away in the menu (see devTools.ts).
+  const dev = useDevTools();
+  useEffect(() => {
+    if (!dev && tab === 'ink') setTab('review');
+  }, [dev, tab]);
+  // The chapters shown, numbered in order (without the Ink, the Playtest is IV).
+  const shownTabs = TABS.filter((t) => dev || t.id !== 'ink');
+  const numeralOf = (id: Tab) => NUMERALS[Math.max(0, shownTabs.findIndex((t) => t.id === id))];
   const [soundOn, setSoundOn] = useState(sfx.enabled);
   const [showKeys, setShowKeys] = useState(false);
   const [showProjects, setShowProjects] = useState(false);
@@ -199,7 +210,7 @@ export function App() {
     {
       undo,
       redo,
-      tab: (n) => setTab(TABS[n - 1].id),
+      tab: (n) => (dev || TABS[n - 1].id !== 'ink') && setTab(TABS[n - 1].id),
       save: () => keys.current.save(),
       saveAs: () => keys.current.saveAs(),
       open: () => keys.current.open(),
@@ -318,7 +329,7 @@ export function App() {
   const jump = (d: Diagnostic) => {
     if (!project) return;
     const pid = passageForEntity(project, d.entityId, d.details?.passageId);
-    if (d.stage === 'ink_compilation') setTab('ink');
+    if (d.stage === 'ink_compilation' && dev) setTab('ink');
     else if (pid) open(pid);
     else if (project.items.some((i) => i.id === d.entityId) || project.variables.some((v) => v.id === d.entityId)) open(STORY_SETTINGS);
   };
@@ -434,7 +445,7 @@ export function App() {
           onClick={(e) => {
             // Theme and sounds are switches: the menu stays open so the change can be seen (and made again).
             const b = (e.target as HTMLElement).closest('button');
-            if (b && !b.matches('.theme-toggle, .sound-toggle')) setMenuOpen(false);
+            if (b && !b.matches('.theme-toggle, .sound-toggle, .dev-toggle')) setMenuOpen(false);
           }}
           onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}
         >
@@ -442,6 +453,18 @@ export function App() {
           <Keyboard size={15} aria-hidden /> <span className="tb-word">Shortcuts</span>
         </button>
         <ThemeToggle />
+        <button
+          className={`btn tiny ghost dev-toggle ${dev ? 'on' : 'off'}`}
+          aria-pressed={dev}
+          title={
+            dev
+              ? 'Showing what a game developer needs too: the Ink, ids, Unity and Unreal packages, simulated game state and test runs. Click to hide them again.'
+              : 'Show what a game developer needs too: the Ink, ids, Unity and Unreal packages, simulated game state and test runs. Writers can leave this off.'
+          }
+          onClick={() => setDevTools(!dev)}
+        >
+          <Wrench size={15} aria-hidden /> Tools for game developers: {dev ? 'on' : 'off'}
+        </button>
         <button
           className={`btn tiny ghost sound-toggle ${soundOn ? 'on' : 'off'}`}
           title={soundOn ? 'Book sounds are on (page turns, choices, endings). Click to mute.' : 'Book sounds are off (the default). Click to turn on.'}
@@ -511,9 +534,9 @@ export function App() {
       )}
 
       <nav className="tabs" aria-label="Chapters">
-        {TABS.map((t) => (
+        {shownTabs.map((t) => (
           <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} aria-current={tab === t.id ? 'page' : undefined} disabled={t.id !== 'import' && !processed} onClick={() => setTab(t.id)} aria-keyshortcuts={`Meta+${t.key} Control+${t.key}`} title={t.id !== 'import' && !processed ? `${t.about}. Import a script (or try a sample) first.` : `${t.about}. Shortcut: ${MOD}${IS_MAC ? "" : "+"}${t.key}`}>
-            <span className="tab-num" aria-hidden>{t.numeral}</span>
+            <span className="tab-num" aria-hidden>{numeralOf(t.id)}</span>
             {(() => {
               const Icon = TAB_ICONS[t.id];
               return <Icon size={15} strokeWidth={1.9} aria-hidden />;
@@ -545,7 +568,7 @@ export function App() {
       <div className="workspace" ref={workspace}>
         {/* Silk ribbon bookmark marking the open chapter (decorative). */}
         <div className="ribbon" aria-hidden key={tab}>
-          <span>{TABS.find((t) => t.id === tab)!.numeral}</span>
+          <span>{numeralOf(tab)}</span>
         </div>
         <div className="content" key={`page-${tab}`}>
           <Suspense fallback={<p className="pad"><Loading label="Opening…" elapsed={false} /></p>}>
@@ -624,7 +647,7 @@ export function App() {
           {processed && tab === 'export' && <ExportView processed={processed} stale={stale} onState={setExportState} project={project!} update={update} onReview={() => setTab('review')} />}
           </Suspense>
           {sceneRequest && project && <NewSceneSheet project={project} update={update} request={sceneRequest} onCreated={open} onClose={() => setSceneRequest(null)} />}
-          {(tab === 'import' || tab === 'export') && <footer className="folio">— {TABS.find((t) => t.id === tab)!.numeral.toLowerCase()} —</footer>}
+          {(tab === 'import' || tab === 'export') && <footer className="folio">— {numeralOf(tab).toLowerCase()} —</footer>}
         </div>
         {showDiag && ((processed && tab !== 'import') || panelView === 'log') && (
           <DiagnosticsPanel
