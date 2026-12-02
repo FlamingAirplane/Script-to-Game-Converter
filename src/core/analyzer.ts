@@ -1,6 +1,7 @@
 import { diag, type Diagnostic } from './diagnostics';
 import { cueWantsSound } from './cues';
-import { conversationsOf, LEAVE, withWorld } from './conversations';
+import { conversationMap, conversationsOf, LEAVE, withWorld } from './conversations';
+import { describeNeed } from './gating';
 import {
   cueTag,
   conditionItemIds,
@@ -262,6 +263,41 @@ export function analyze(input: StoryProject): Analysis {
   const endings = passages.filter((p) => p.isEnding || p.divert === 'END' || p.choices.some((c) => isActive(c.review) && c.target === 'END')).map((p) => p.id);
   if (!project.inkPassthrough && !endings.some((e) => reachable.has(e)))
     ds.push(diag('NO_REACHABLE_ENDING', 'warning', STAGE, 'No ending can be reached from the start passage.', { remediation: 'Mark at least one passage as an ending.', exportBlocked: false }));
+
+  // Conversations that can never open, in any order of play (see conversationMap), and a finale that never opens.
+  if (conversationsOf(input).length && !project.inkPassthrough) {
+    const map = conversationMap(input);
+    for (const n of map.nodes.filter((x) => x.round === null)) {
+      const why = n.blockedBy.map((c) => {
+        const links = c.type === 'has_item' ? [c.itemId] : [];
+        const givers = map.nodes.filter((g) => links.length && g.gives.some((l) => l.kind === 'item' && l.id === links[0]));
+        const words = describeNeed(c, input);
+        if (!links.length) return `${words}, which nothing makes true`;
+        if (!givers.length) return `${words}, which nothing gives`;
+        const names = givers.map((g) => (g.id === n.id ? 'this conversation itself' : `“${g.title}”`)).join(' or ');
+        return `${words}, which only ${names} ${givers.length === 1 ? 'gives' : 'give'}`;
+      });
+      ds.push(
+        diag('CONVERSATION_NEVER_OPENS', 'warning', STAGE, `“${n.title}” can never open: it needs ${why.join('; and ') || 'something it never gets'}.`, {
+          entityId: n.id,
+          details: { passageId: n.id },
+          remediation: 'Give what it needs in a conversation that opens before it, or change when it opens.',
+          exportBlocked: false,
+        }),
+      );
+    }
+    const endsOutside = passages.some((p) => !p.hub && !p.conversation && reachable.has(p.id) && endings.includes(p.id));
+    const finales = map.nodes.filter((n) => n.ends);
+    if (!endsOutside && finales.length && finales.every((n) => n.round === null))
+      ds.push(
+        diag('FINALE_NEVER_OPENS', 'warning', STAGE, `No order of conversations reaches an ending: ${finales.map((n) => `“${n.title}”`).join(' and ')} ${finales.length === 1 ? 'ends the story but never opens' : 'end the story but never open'}.`, {
+          entityId: finales[0].id,
+          details: { passageId: finales[0].id },
+          remediation: 'See why it never opens, above.',
+          exportBlocked: false,
+        }),
+      );
+  }
 
   for (const id of usedItems)
     if (items.has(id) && !givenItems.has(id) && passages.some((p) => p.choices.some((c) => isActive(c.review) && c.conditions.some((x) => conditionItemIds(x).has(id)))))

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Story } from 'inkjs/full';
 import { analyze } from '../src/core/analyzer';
-import { conversationsOf, LEAVE, withWorld } from '../src/core/conversations';
+import { conversationMap, conversationsOf, LEAVE, withWorld } from '../src/core/conversations';
 import { buildRenpy } from '../src/core/export/renpy';
 import { buildTwee } from '../src/core/export/twine';
 import { generateInk } from '../src/core/inkgen';
@@ -233,5 +233,46 @@ Who told you?
     project.items[0].clue = true;
     const d = analyze(project).diagnostics.find((x) => x.code === 'ITEM_NEVER_ACQUIRED')!;
     expect(d.message).toContain('Nothing ever tells the player “The code is 42”');
+  });
+});
+
+describe('the conversation map', () => {
+  it('says what links the conversations, and the round each opens in', async () => {
+    const { project } = await build(BAR);
+    const map = conversationMap(project);
+    expect(map.nodes.map((n) => [n.id, n.round, n.ends])).toEqual([
+      ['bartender', 0, false],
+      ['vinnie', 1, false],
+      ['back_room', 2, true],
+    ]);
+    expect(map.edges).toEqual([
+      { from: 'bartender', to: 'vinnie', link: { kind: 'variable', id: 'heard' } },
+      { from: 'vinnie', to: 'back_room', link: { kind: 'item', id: 'card' } },
+    ]);
+    expect(analyze(project).diagnostics.map((d) => d.code)).not.toContain('CONVERSATION_NEVER_OPENS');
+  });
+
+  it('counts what an opening outside the conversations gives', async () => {
+    const { project } = await build('@item badge "Badge"\n@passage intro Intro\nHere.\n@give badge\n-> LEAVE\n@conversation desk The Desk\n@opens {has badge}\nHi.\n@end\n');
+    const map = conversationMap(project);
+    expect(map.opening).toEqual([{ kind: 'item', id: 'badge' }]);
+    expect(map.edges).toEqual([{ from: '', to: 'desk', link: { kind: 'item', id: 'badge' } }]);
+    expect(map.nodes[0].round).toBe(0);
+  });
+
+  it('finds a conversation that needs what only it gives, and the finale that never opens', async () => {
+    const { project } = await build(BAR.replace('@give card', '').replace('@opens {has card}', '@opens {has card}\n@give card'));
+    const d = analyze(project).diagnostics;
+    const never = d.find((x) => x.code === 'CONVERSATION_NEVER_OPENS')!;
+    expect(never.entityId).toBe('back_room');
+    expect(never.message).toBe('“The Back Room” can never open: it needs Member\'s Card, which only this conversation itself gives.');
+    expect(d.find((x) => x.code === 'FINALE_NEVER_OPENS')!.message).toBe('No order of conversations reaches an ending: “The Back Room” ends the story but never opens.');
+  });
+
+  it('finds a chain: one never opens, so what it gives never comes', async () => {
+    const { project } = await build(BAR.replace('@opens {heard}', '@opens {charm >= 99}'));
+    const d = analyze(project).diagnostics.filter((x) => x.code === 'CONVERSATION_NEVER_OPENS');
+    expect(d.map((x) => x.entityId)).toEqual(['vinnie', 'back_room']);
+    expect(d[1].message).toContain('which only “Vinnie” gives');
   });
 });

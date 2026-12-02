@@ -648,6 +648,21 @@ point; after a choice's target it's given when the choice is picked. `{knows bac
 with it, but players see it in a **Journal** instead of an inventory: Playtest's side panel and the playable page's
 *Journal* button list what the reader knows. Story settings → *Items and clues* marks any item as a clue.
 
+### The conversation map, and dead ends
+
+**Graph → Conversations** shows the conversations as cards, in columns by when they can open: first the ones open from
+the start, then the ones what those give opens, and so on. Arrows are labelled with what connects them (*heard*,
+*Member's Card*, a clue's words), and a card says what it needs, what it gives and whether it ends the story. Click one
+to open it in Review.
+
+The same reckoning finds dead ends, in any order of play. It counts everything a conversation can give, whichever choice
+gives it, so a warning is never a false alarm:
+
+- `CONVERSATION_NEVER_OPENS`: *“The Back Room” can never open: it needs Member's Card, which only this conversation
+  itself gives.* (or which nothing gives, or which only another conversation that never opens gives). Those cards stand
+  apart under *Never opens*, with dashed borders.
+- `FINALE_NEVER_OPENS`: *No order of conversations reaches an ending: “The Back Room” ends the story but never opens.*
+
 In Review, **Passage settings → 💬 Conversation** puts a passage in a conversation or starts a new one there, and the
 passage a conversation starts with sets its title and when it's open. *Back to the world* is offered wherever a choice or
 a passage says where it goes. Diagnostics warns when nothing leads back to the world, or a conversation has no passage

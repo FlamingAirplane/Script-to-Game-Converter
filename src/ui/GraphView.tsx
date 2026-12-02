@@ -4,6 +4,7 @@ import { plainKey } from './Shortcuts';
 import type { StoryGraph } from '../core/analyzer';
 import { errorData, log } from '../core/log';
 import { CARD, loopRoutes, storyLayout, type Position } from '../core/layout';
+import { ConversationMap } from './graph/ConversationMap';
 import { foldGraph, sceneGroups, traceRoutes } from '../core/scenes';
 import { StoryOutline } from './StoryOutline';
 import { routeEdges } from '../core/edgeRouting';
@@ -88,7 +89,9 @@ export function GraphView({
   onShowGated: (on: boolean) => void;
 }) {
   // Outline or map, focus on the selected passage, and how strongly straight-on routes are drawn: remembered here.
-  const [mode, setMode] = useRemembered<'map' | 'outline'>('narrative-bridge.map-mode', 'map');
+  const [remembered, setMode] = useRemembered<'map' | 'outline' | 'conversations'>('narrative-bridge.map-mode', 'map');
+  const hasConversations = !!project.conversations?.length;
+  const mode = remembered === 'conversations' && !hasConversations ? 'map' : remembered;
   const [focusMode, setFocusMode] = useRemembered<'on' | 'off'>('narrative-bridge.map-focus', 'on');
   const [straight, setStraight] = useRemembered<'full' | 'faint'>('narrative-bridge.map-straight', 'full');
   // Scenes (passages under one scene heading) can be folded into one card; which are folded is kept per story.
@@ -356,6 +359,7 @@ export function GraphView({
       <Toolbar
         mode={mode}
         setMode={setMode}
+        hasConversations={hasConversations}
         query={query}
         setQuery={setQuery}
         matches={matches}
@@ -384,7 +388,9 @@ export function GraphView({
         showKey={showKey}
         toggleKey={toggleKey}
       />
-      {mode === 'outline' ? (
+      {mode === 'conversations' ? (
+        <ConversationMap project={project} onOpen={onOpen} />
+      ) : mode === 'outline' ? (
         <StoryOutline project={project} onOpen={onOpen} selected={selected} />
       ) : (
         <>
