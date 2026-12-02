@@ -109,6 +109,8 @@ export function buildPlayableHtml(story: ProcessedStory, inkRuntimeJs: string, a
       cueSounds: cueFiles,
       translations,
       gated,
+      // Clues (@learn): the Journal lists the ones the reader has found out.
+      journal: story.generated.info.journal,
     }),
   );
   const clipJson = jsonSafe(JSON.stringify(clips));
@@ -141,10 +143,11 @@ export function buildPlayableHtml(story: ProcessedStory, inkRuntimeJs: string, a
     <p class="colophon">An interactive story. Your progress is saved in this browser.</p>
   </section>
   <section id="reader" class="reader" hidden>
-    <header class="running-head"><span id="rh-title"></span><span class="tools"><select id="language" aria-label="Language" hidden></select><button id="sounds" class="link" aria-pressed="true">Sounds on</button><button id="voice" class="link" aria-pressed="false">Voices off</button><button id="undo" class="link" disabled>Undo</button><button id="restart" class="link">Start over</button><span class="text-size" role="group" aria-label="Text size"><button id="smaller" class="link" aria-label="Smaller text">A−</button><button id="larger" class="link" aria-label="Larger text">A+</button></span><button id="note" class="link" hidden>✎ Note</button><button id="notes" class="link" hidden></button></span></header>
+    <header class="running-head"><span id="rh-title"></span><span class="tools"><select id="language" aria-label="Language" hidden></select><button id="sounds" class="link" aria-pressed="true">Sounds on</button><button id="voice" class="link" aria-pressed="false">Voices off</button><button id="undo" class="link" disabled>Undo</button><button id="restart" class="link">Start over</button><span class="text-size" role="group" aria-label="Text size"><button id="smaller" class="link" aria-label="Smaller text">A−</button><button id="larger" class="link" aria-label="Larger text">A+</button></span><button id="journal" class="link" aria-expanded="false" hidden></button><button id="note" class="link" hidden>✎ Note</button><button id="notes" class="link" hidden></button></span></header>
     <p id="notice" class="notice" role="status" hidden></p>
     <div id="text" class="text" aria-live="polite"></div>
     <form id="note-box" class="note-box" hidden><p class="note-on"></p><textarea id="note-text" rows="3" aria-label="Your note" placeholder="What did you think of this part?"></textarea><span class="note-actions"><button type="submit" class="btn primary">Save note</button><button type="button" id="note-cancel" class="link">Cancel</button></span></form>
+    <section id="journal-box" class="note-box" hidden aria-label="Journal"><h2>Journal</h2><ul id="journal-list"></ul><p id="journal-empty" class="note-help">Nothing yet: what you find out is kept here.</p><span class="note-actions"><button type="button" id="journal-close" class="link">Close</button></span></section>
     <section id="notes-box" class="note-box" hidden aria-label="Your notes"><h2>Your notes</h2><ol id="notes-list"></ol><p class="note-help">Notes stay in this browser until you download them. Send the file to the writer: they can bring your notes into their script.</p><span class="note-actions"><button type="button" id="notes-download" class="btn primary">Download notes for the writer</button><button type="button" id="notes-close" class="link">Close</button></span></section>
     <nav id="choices" class="choices"></nav>
   </section>
@@ -527,7 +530,26 @@ const PLAYER_JS = `
     return e;
   }
 
+  // The Journal: the clues (@learn) the reader knows now.
+  function journal() {
+    if (!meta.journal.length) return;
+    var known = meta.journal.filter(function (j) { return story && story.variablesState.$(j.variable) === true; });
+    $('journal').hidden = false;
+    $('journal').textContent = 'Journal (' + known.length + ')';
+    var list = $('journal-list');
+    list.textContent = '';
+    known.forEach(function (j) { list.appendChild(el('li', '', tr(j.text))); });
+    $('journal-empty').hidden = known.length > 0;
+  }
+  $('journal').onclick = function () {
+    var box = $('journal-box');
+    box.hidden = !box.hidden;
+    $('journal').setAttribute('aria-expanded', String(!box.hidden));
+  };
+  $('journal-close').onclick = function () { $('journal-box').hidden = true; $('journal').setAttribute('aria-expanded', 'false'); };
+
   function render() {
+    journal();
     var box = $('text');
     box.textContent = '';
     syncBackground();

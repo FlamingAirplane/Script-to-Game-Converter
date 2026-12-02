@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import { CONDITION_H, INK_COMPAT_H, INK_H, INK_OBSERVER_H, INVENTORY_H, LOCALIZATION_H, SAVE_STORAGE_H, SETTINGS_H, STORY_DATA_H, TYPES_H } from './unrealRuntime';
 import { COMPONENT_H } from './unrealComponent';
-import { CUE_PLAYER_H, ENTER_DIALOGUE_TRIGGER_H, INVENTORY_COMPONENT_H, TRIGGER_H } from './unrealCues';
+import { CONVERSATION_TRIGGER_H, CUE_PLAYER_H, ENTER_DIALOGUE_TRIGGER_H, INVENTORY_COMPONENT_H, TRIGGER_H } from './unrealCues';
 import { DEMO_H, PANEL_H, WIDGET_H } from './unrealUi';
 import type { ExportFile, ExportResult } from './types';
 
@@ -48,7 +48,7 @@ export function shipsInPluginZip(path: string): boolean {
 
 /** The runtime module's Blueprint-visible types: what a Blueprint saved with an earlier export refers to as /Script/<ProjectName>.<Name>. */
 export function runtimeTypes(): { classes: string[]; structs: string[]; enums: string[] } {
-  const headers = [TYPES_H, COMPONENT_H, CUE_PLAYER_H, ENTER_DIALOGUE_TRIGGER_H, INVENTORY_COMPONENT_H, TRIGGER_H, INVENTORY_H, LOCALIZATION_H, SAVE_STORAGE_H, SETTINGS_H, STORY_DATA_H, DEMO_H, PANEL_H, WIDGET_H, CONDITION_H, INK_H, INK_OBSERVER_H, INK_COMPAT_H];
+  const headers = [TYPES_H, COMPONENT_H, CUE_PLAYER_H, ENTER_DIALOGUE_TRIGGER_H, CONVERSATION_TRIGGER_H, INVENTORY_COMPONENT_H, TRIGGER_H, INVENTORY_H, LOCALIZATION_H, SAVE_STORAGE_H, SETTINGS_H, STORY_DATA_H, DEMO_H, PANEL_H, WIDGET_H, CONDITION_H, INK_H, INK_OBSERVER_H, INK_COMPAT_H];
   // A macro's arguments can hold parentheses of their own: UCLASS(ClassGroup = (NarrativeBridge), meta = (…)).
   const args = String.raw`\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)`;
   const all = (re: RegExp) => headers.flatMap((h) => [...h.matchAll(re)].map((m) => m[1]));

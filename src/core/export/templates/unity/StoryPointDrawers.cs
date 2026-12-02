@@ -23,6 +23,25 @@ namespace __NAMESPACE__.EditorTools
         }
     }
 
+    /// <summary>Lists the story's conversations for a [StoryConversation] string field.</summary>
+    [CustomPropertyDrawer(typeof(StoryConversationAttribute))]
+    public class StoryConversationDrawer : PropertyDrawer
+    {
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
+        {
+            if (property.propertyType != SerializedPropertyType.String) { EditorGUI.PropertyField(position, property, label); return; }
+            var values = new List<string> { "" };
+            var shown = new List<GUIContent> { new GUIContent("(none)") };
+            for (int i = 0; i < StoryInfo.Conversations.Length; i++)
+            {
+                values.Add(StoryInfo.Conversations[i]);
+                var needs = StoryInfo.ConversationNeeds[i];
+                shown.Add(new GUIContent(StoryInfo.ConversationTitles[i] + (needs.Length > 0 ? "  (needs " + needs + ")" : "")));
+            }
+            StoryPointPopup.Draw(position, property, label, values, shown);
+        }
+    }
+
     /// <summary>Lists one passage's lines of dialogue, as they read, for a [StoryLine("passageField")] string field.</summary>
     [CustomPropertyDrawer(typeof(StoryLineAttribute))]
     public class StoryLineDrawer : PropertyDrawer

@@ -503,6 +503,10 @@ export function ImportView({
 @pause                                       Continue break: the player clicks Continue to read on
 @cutscene                                    the passage is a cutscene: only its dialogue, playing by itself
 @act act_one The Storm                       the passages after it are in this act (a bare @act ends it)
+@conversation bartender The Bartender        a conversation the player picks from the world (a bare one ends it)
+@opens {has card}                            the conversation is open only while this holds
+-> LEAVE                                     the conversation ends: back to the world
+@learn back_room "The back room has a game"  the player learns something (Journal); test it with {knows back_room}
 @exit wolf_fight The player fights wolves    exit to the game: the dialogue stops while the game plays
 @cue music calm                              a cue for the game (Ink tag #music:calm)
 ## Heading {#custom_id}                      Markdown heading as a passage`}</pre>

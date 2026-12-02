@@ -57,7 +57,8 @@ export const fountainParser: Parser = {
       }
     }
 
-    const blankBefore = (idx: number) => idx === 0 || lines[idx - 1].trim() === '';
+    // A marker on the line before (@passage, @conversation…) separates like a blank line, so a cue can follow it directly.
+    const blankBefore = (idx: number) => idx === 0 || lines[idx - 1].trim() === '' || isMarkerLine(lines[idx - 1]);
     const blankAfter = (idx: number) => idx + 1 >= lines.length || lines[idx + 1].trim() === '';
     let actionBuf: { text: string[]; line: number } | null = null;
     const flushAction = () => {

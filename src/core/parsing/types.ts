@@ -9,6 +9,10 @@ export type Marker =
   | { type: 'cutscene' }
   /** The passages after it are in this act (no id: in no act). */
   | { type: 'act'; id?: string; title?: string }
+  /** A conversation, starting with a passage of the same id (no id: the passages after it are in none). */
+  | { type: 'conversation'; id?: string; title?: string; /** From Ink: its first knot follows, so it starts no passage itself. */ knotFollows?: true }
+  /** The current conversation (or the one named) is open only while these hold. */
+  | { type: 'opens'; conditions: Condition[]; conversation?: string; /** Read back from a world: the conversation's title. */ title?: string }
   | { type: 'divert'; target: string }
   /** A Continue break: what follows waits for the reader. */
   | { type: 'pause' }
@@ -18,10 +22,12 @@ export type Marker =
   | { type: 'cue'; name: string; value?: string }
   /** The passage's scene heading (Ink #scene tags, Twine scene lines). */
   | { type: 'heading'; text: string }
-  | { type: 'item'; id: string; displayName?: string; consumable: boolean }
+  | { type: 'item'; id: string; displayName?: string; consumable: boolean; clue?: true }
+  /** The player learns something: a clue (an item kept in the Journal), given at this point. */
+  | { type: 'learn'; id: string; text?: string }
   | { type: 'var'; id: string; value: boolean | number | string }
   | { type: 'effect'; effect: Effect }
-  | { type: 'choice'; text: string; target: string; conditions: Condition[]; effects: Effect[]; once: boolean; forced?: boolean; id?: string };
+  | { type: 'choice'; text: string; target: string; conditions: Condition[]; effects: Effect[]; once: boolean; forced?: boolean; id?: string; /** Items its effects give that are clues (@learn). */ learns?: string[] };
 
 export type ParsedBlock = { line: number; endLine?: number; ambiguity?: string; transformed?: boolean } & (
   | { kind: 'title'; key: string; value: string }

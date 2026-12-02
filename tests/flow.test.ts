@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { reviewAll } from '../src/core/adapt';
 import { passageFlow } from '../src/core/flow';
+import { forPlayers } from '../src/core/players';
 import { buildRenpy } from '../src/core/export/renpy';
 import { buildTwee } from '../src/core/export/twine';
 import { processProject } from '../src/core/pipeline';
@@ -69,7 +70,8 @@ describe('every output writes the flow that was decided', () => {
     const ink = story.generated.ink;
     const rpy = buildRenpy(story);
     const twee = buildTwee(story, 'sugarcube');
-    for (const p of project.passages) {
+    // As players get it: LEAVE is the world (see conversations.ts).
+    for (const p of forPlayers(project).passages) {
       const flow = passageFlow(p);
       // Ink: the passage's knot ends in the fallback "+ -> then" (with choices) or "-> then" (without).
       const knot = ink.split(/^=== /m).find((k) => k.startsWith(`${p.id} ===`))!;
@@ -77,6 +79,7 @@ describe('every output writes the flow that was decided', () => {
         .split(/^\/\/ Where a game can start/m)[0]
         .trimEnd()
         .split('\n')
+        .filter((l) => l.trim() && !l.trim().startsWith('//'))
         .pop()!
         .trim();
       if (flow.choices.length) expect(last, `${p.id} in the Ink`).toBe(flow.then ? `+ -> ${flow.then}` : last);

@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- **Conversations in Unity and Unreal.** *Game Is The World* on the story hands back to the game whenever a conversation
+  ends (`WorldReached`), and the panel steps aside; `StartConversation(id)` starts one when it's open, and
+  `OpenConversations`, `ConversationNeeds` and `KnownClues` tell the game who has something to say and what the player
+  knows. A new **Conversation Trigger** starts a character's conversation when the player walks up, and shows an
+  optional "!" only while it's open. A new sample, *Last Call*, shows conversations, a clue and an item working together.
+- **Graph → Conversations, and dead ends.** A new view on the Graph tab lays the conversations out in the order they can
+  open, with arrows labelled by what connects them (an item, a clue, a value) and what each needs and gives. The same
+  reckoning warns about a conversation that can never open in any order of play (*it needs Member's Card, which only
+  this conversation itself gives*) and a finale that never opens.
+- **What the player learns.** `@learn back_room "The back room runs a card game."` gives the player a clue, and
+  `{knows back_room}` tests it, in a choice or a conversation's `@opens`. Clues are items underneath, so every check
+  works on them, but players see them in a **Journal** (Playtest's side panel, and a *Journal* button on the playable
+  page). Story settings marks any item as a clue; Review says "the player learns…" and "knowing…".
+- **Conversations: a story in chunks, connected by what the player finds.** `@conversation bartender The Bartender`
+  starts a conversation the player picks from the world (in a game, by walking up to someone); `@opens {has card}`
+  keeps it closed until the player has what it needs; `-> LEAVE` ends it, back to the world, while `-> END` still ends
+  the story. Pen to Ink adds the world itself: in Playtest, the playable page, Twine and Ren'Py it's a *Where to next?*
+  page listing the open conversations (locked ones show what they need), and the story map draws it as the hub. Review
+  has **💬 Conversation** in Passage settings and *Back to the world* wherever a choice or passage says where it goes.
+  A story without conversations is exactly as before. In Fountain, a character cue can now follow a marker line
+  directly (`@passage` then `GUARD`), and the Ink importer no longer mistakes `has_card` for a visit count when a
+  passage is called `card`.
 - **Review says why a passage goes where it does.** A script flows from one passage to the next, while in Ink and Twine a
   passage that says nowhere to go is an ending. When the conversion applied either rule, the passage now says so under
   "Then" (and the project remembers it, as `flowDefault`), until you set "Then" yourself.

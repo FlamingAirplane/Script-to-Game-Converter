@@ -13,6 +13,8 @@ import { ChoiceEditor } from './review/ChoiceEditor';
 import { StorySettings } from './review/StorySettings';
 import { FindReplace } from './review/FindReplace';
 import { ActSetting } from './review/ActSetting';
+import { ConversationSetting } from './review/ConversationSetting';
+import { conversationOf } from '../core/conversations';
 import { actOf, passagesByAct } from '../core/acts';
 
 /** Whether Passage settings is unfolded: remembered from passage to passage while the app is open. */
@@ -124,6 +126,11 @@ export function ReviewView({
                     {project.project.startPassage === p.id && (
                       <Badge tone="accent" title="The story starts here">
                         start
+                      </Badge>
+                    )}
+                    {project.conversations?.some((c) => c.id === p.id) && (
+                      <Badge tone="accent" title="A conversation starts here: the player can pick it from the world while it's open">
+                        💬 conversation
                       </Badge>
                     )}
                     {node?.isEnding && (
@@ -342,7 +349,7 @@ function PassageEditor({
         <summary>
           <span className="passage-settings-title">Passage settings</span>
           <span className="muted small">
-            {[passage.image ? '🖼 has a picture' : 'picture', actOf(project, passage) ? `🎭 ${actOf(project, passage)!.title}` : 'act', passage.cutscene ? '🎬 plays as a cutscene' : 'cutscene', isStart ? 'the story starts here' : 'start', 'order', 'id', 'delete'].join(' · ')}
+            {[passage.image ? '🖼 has a picture' : 'picture', actOf(project, passage) ? `🎭 ${actOf(project, passage)!.title}` : 'act', conversationOf(project, passage) ? `💬 ${conversationOf(project, passage)!.title}` : 'conversation', passage.cutscene ? '🎬 plays as a cutscene' : 'cutscene', isStart ? 'the story starts here' : 'start', 'order', 'id', 'delete'].join(' · ')}
           </span>
         </summary>
         <div className="row wrap passage-settings-row">
@@ -387,6 +394,8 @@ function PassageEditor({
         <ScenePicture passage={passage} update={update} />
 
         <ActSetting project={project} passage={passage} update={update} />
+
+        <ConversationSetting project={project} passage={passage} update={update} />
 
         <div className="cutscene-setting">
           <label>
@@ -531,7 +540,7 @@ function PassageEditor({
             }
             onReview={(status) => edit((p) => (p.choices[i].review = status))}
             onDelete={() => edit((p) => p.choices.splice(i, 1))}
-            onGo={() => c.target !== 'END' && onSelect(c.target)}
+            onGo={() => c.target !== 'END' && c.target !== 'LEAVE' && onSelect(c.target)}
             onNewTarget={() =>
               onNewScene({
                 title: c.text,
@@ -563,6 +572,7 @@ function PassageEditor({
               }
             >
               <option value="__end">End the story here</option>
+              {(project.conversations?.length || passage.divert === 'LEAVE') && <option value="LEAVE">Back to the world (the conversation ends)</option>}
               <option value="__none">— nothing (player may get stuck) —</option>
               <option value="__new">+ A new scene…</option>
               {project.passages
@@ -574,7 +584,7 @@ function PassageEditor({
                 ))}
             </select>
           </label>
-          {passage.divert && passage.divert !== 'END' && (
+          {passage.divert && passage.divert !== 'END' && passage.divert !== 'LEAVE' && (
             <button className="btn tiny" onClick={() => onSelect(passage.divert!)}>
               Go →
             </button>

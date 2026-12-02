@@ -150,7 +150,7 @@ export function App() {
     if (prevTab.current !== tab) sfx.pageTurn();
     prevTab.current = tab;
   }, [tab]);
-  const [selected, setSelected] = useState<string>(initial?.project.project.startPassage ?? '');
+  const [selected, setSelected] = useState<string>(initial ? firstPassage(initial.project) : '');
   const [showDiag, setShowDiag] = useState(true);
   const [busy, setBusy] = useState(false);
   const [exportState, setExportState] = useState<'Exporting' | 'Succeeded' | 'Failed' | null>(null);
@@ -166,7 +166,7 @@ export function App() {
     onRestore: (s) => {
       setParseDiagnostics(s.parseDiagnostics ?? []);
       setProject(s.project);
-      setSelected(s.project.project.startPassage);
+      setSelected(firstPassage(s.project));
       setTab('review');
     },
   });
@@ -184,7 +184,7 @@ export function App() {
       resetHistory();
       setParseDiagnostics(diagnostics);
       setProject(p);
-      setSelected(p.project.startPassage);
+      setSelected(firstPassage(p));
       setTab('review');
     },
     onScripts: (scripts) => {
@@ -233,7 +233,7 @@ export function App() {
     if (replacing) {
       detach();
     }
-    setSelected(replacing || !project ? d.project.project.startPassage : selected);
+    setSelected(replacing || !project ? firstPassage(d.project) : selected);
     setExportState(null);
     setTab('review');
     appLog.info('Restored a draft', { passages: d.passages, otherStory: !!replacing });
@@ -285,7 +285,7 @@ export function App() {
       setProject(p);
       detach(); // a new story isn't saved anywhere yet
       void requestPersistence();
-      setSelected(p.project.startPassage);
+      setSelected(firstPassage(p));
       setExportState(null);
       setJustImported(true);
       setTab('review');
@@ -301,7 +301,7 @@ export function App() {
     setParseDiagnostics(replaced.parseDiagnostics);
     setProject(replaced.project);
     detach(replaced.file);
-    setSelected(replaced.project.project.startPassage);
+    setSelected(firstPassage(replaced.project));
     setExportState(null);
     setJustImported(false);
     setReplaced(null);
@@ -604,7 +604,7 @@ export function App() {
           {processed && tab === 'graph' && (
             <GraphView
               graph={processed.analysis.graph}
-              start={processed.project.project.startPassage}
+              start={processed.analysis.graph.nodes.find((n) => n.isStart)?.id ?? processed.project.project.startPassage}
               selected={selected}
               onOpen={open}
               onSelect={setSelected}
@@ -740,4 +740,9 @@ function ProjectTitle({ title, onRename }: { title: string; onRename: (title: st
       }}
     />
   );
+}
+
+/** The passage Review opens first: the start, or the first passage when the story starts in the world (see core/conversations.ts). */
+function firstPassage(p: StoryProject): string {
+  return p.passages.some((x) => x.id === p.project.startPassage) ? p.project.startPassage : (p.passages[0]?.id ?? '');
 }

@@ -1,5 +1,7 @@
 import { diag, type Diagnostic } from './diagnostics';
 import { cueWantsSound } from './cues';
+import { conversationMap, conversationsOf, LEAVE, withWorld } from './conversations';
+import { describeNeed } from './gating';
 import {
   cueTag,
   conditionItemIds,
@@ -37,16 +39,24 @@ export interface Analysis {
 const STAGE = 'graph_analysis' as const;
 const VSTAGE = 'story_validation' as const;
 
-export function analyze(project: StoryProject): Analysis {
+export function analyze(input: StoryProject): Analysis {
   const ds: Diagnostic[] = [];
+  // Conversations are checked as players get them: with the world as one more passage (see conversations.ts).
+  const project = withWorld(input);
   const passages = project.passages;
   const byId = new Map<string, Passage>();
   for (const p of passages) {
     if (byId.has(p.id)) ds.push(diag('DUPLICATE_PASSAGE_ID', 'error', VSTAGE, `Two passages use the identifier "${p.id}".`, { entityId: p.id, source: p.source, remediation: 'Rename one of the passages.' }));
     else byId.set(p.id, p);
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(p.id))
+    if (p.id.toUpperCase() === LEAVE)
+      ds.push(diag('INVALID_PASSAGE_ID', 'error', VSTAGE, `"${p.id}" can't be a passage name: LEAVE means "back to the world".`, { entityId: p.id, remediation: 'Rename the passage.' }));
+    else if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(p.id))
       ds.push(diag('INVALID_PASSAGE_ID', 'error', VSTAGE, `"${p.id}" is not a valid Ink identifier.`, { entityId: p.id, remediation: 'Use letters, digits and underscores only.' }));
   }
+
+  for (const c of conversationsOf(input))
+    if (!byId.has(c.id))
+      ds.push(diag('CONVERSATION_NO_START', 'warning', VSTAGE, `The conversation "${c.title}" has no passage called "${c.id}" to start with, so it can't be started.`, { entityId: c.id, remediation: 'Add the passage, or remove the conversation.', exportBlocked: false }));
 
   const start = project.project.startPassage;
   if (!byId.has(start))
@@ -245,12 +255,49 @@ export function analyze(project: StoryProject): Analysis {
     queue.push(...(adj.get(id) ?? []));
   }
   for (const p of passages)
-    if (!reachable.has(p.id) && byId.has(start))
+    if (!reachable.has(p.id) && byId.has(start) && p.hub)
+      ds.push(diag('WORLD_UNREACHABLE', 'warning', STAGE, 'Nothing leads back to the world, so no conversation can be started.', { remediation: 'End a passage with "-> LEAVE" (or point a choice at it), or start the story with a conversation.', exportBlocked: false }));
+    else if (!reachable.has(p.id) && byId.has(start))
       ds.push(diag('UNREACHABLE_PASSAGE', 'warning', STAGE, `No path from the start reaches "${p.title}".`, { entityId: p.id, remediation: 'Add a choice or divert that leads here, or remove it.', exportBlocked: false }));
 
   const endings = passages.filter((p) => p.isEnding || p.divert === 'END' || p.choices.some((c) => isActive(c.review) && c.target === 'END')).map((p) => p.id);
   if (!project.inkPassthrough && !endings.some((e) => reachable.has(e)))
     ds.push(diag('NO_REACHABLE_ENDING', 'warning', STAGE, 'No ending can be reached from the start passage.', { remediation: 'Mark at least one passage as an ending.', exportBlocked: false }));
+
+  // Conversations that can never open, in any order of play (see conversationMap), and a finale that never opens.
+  if (conversationsOf(input).length && !project.inkPassthrough) {
+    const map = conversationMap(input);
+    for (const n of map.nodes.filter((x) => x.round === null)) {
+      const why = n.blockedBy.map((c) => {
+        const links = c.type === 'has_item' ? [c.itemId] : [];
+        const givers = map.nodes.filter((g) => links.length && g.gives.some((l) => l.kind === 'item' && l.id === links[0]));
+        const words = describeNeed(c, input);
+        if (!links.length) return `${words}, which nothing makes true`;
+        if (!givers.length) return `${words}, which nothing gives`;
+        const names = givers.map((g) => (g.id === n.id ? 'this conversation itself' : `“${g.title}”`)).join(' or ');
+        return `${words}, which only ${names} ${givers.length === 1 ? 'gives' : 'give'}`;
+      });
+      ds.push(
+        diag('CONVERSATION_NEVER_OPENS', 'warning', STAGE, `“${n.title}” can never open: it needs ${why.join('; and ') || 'something it never gets'}.`, {
+          entityId: n.id,
+          details: { passageId: n.id },
+          remediation: 'Give what it needs in a conversation that opens before it, or change when it opens.',
+          exportBlocked: false,
+        }),
+      );
+    }
+    const endsOutside = passages.some((p) => !p.hub && !p.conversation && reachable.has(p.id) && endings.includes(p.id));
+    const finales = map.nodes.filter((n) => n.ends);
+    if (!endsOutside && finales.length && finales.every((n) => n.round === null))
+      ds.push(
+        diag('FINALE_NEVER_OPENS', 'warning', STAGE, `No order of conversations reaches an ending: ${finales.map((n) => `“${n.title}”`).join(' and ')} ${finales.length === 1 ? 'ends the story but never opens' : 'end the story but never open'}.`, {
+          entityId: finales[0].id,
+          details: { passageId: finales[0].id },
+          remediation: 'See why it never opens, above.',
+          exportBlocked: false,
+        }),
+      );
+  }
 
   for (const id of usedItems)
     if (items.has(id) && !givenItems.has(id) && passages.some((p) => p.choices.some((c) => isActive(c.review) && c.conditions.some((x) => conditionItemIds(x).has(id)))))
@@ -258,6 +305,8 @@ export function analyze(project: StoryProject): Analysis {
       const giver = pendingGivers.get(id);
       if (giver)
         ds.push(diag('ITEM_GIVEN_ONLY_BY_SUGGESTION', 'review', STAGE, `Only ${giver.label} gives "${id}", and it's still waiting for approval. Until you approve it, the choice that needs "${id}" can't be taken.`, { entityId: giver.entityId, details: { passageId: giver.passageId, itemId: id }, remediation: 'Approve it in the Review tab.', exportBlocked: false }));
+      else if (items.get(id)?.clue)
+        ds.push(diag('ITEM_NEVER_ACQUIRED', 'warning', STAGE, `Nothing ever tells the player “${items.get(id)!.displayName}” (${id}), so what needs it can never happen.`, { entityId: id, remediation: `Let the player learn it somewhere reachable: write "@learn ${id}" in the script (or use "+ Effect" in Review).`, exportBlocked: false }));
       else
         ds.push(diag('ITEM_NEVER_ACQUIRED', 'warning', STAGE, `Item "${id}" gates a choice but nothing ever gives it — that choice can never be taken.`, { entityId: id, remediation: `Give the player "${id}" somewhere reachable: use "+ Effect" in Review to give it (or write "@give ${id}" in the script).`, exportBlocked: false }));
     }

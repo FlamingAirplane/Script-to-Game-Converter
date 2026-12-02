@@ -234,6 +234,7 @@ export function LineToChoice({
               </option>
             ))}
           <option value="END">The end of the story</option>
+          {!!project.conversations?.length && <option value="LEAVE">Back to the world (the conversation ends)</option>}
         </select>
       </label>
       {dest === '__rest' && (

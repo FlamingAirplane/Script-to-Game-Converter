@@ -196,6 +196,10 @@ Cheat sheet (each marker on its own line):
 @pause                                       Continue break: the player clicks Continue to read on
 @cutscene                                    the passage is a cutscene: only its dialogue, playing by itself
 @act act_one The Storm                       the passages after it are in this act (a bare @act ends it)
+@conversation bartender The Bartender        a conversation the player picks from the world (a bare one ends it)
+@opens {has card}                            the conversation is open only while this holds
+-> LEAVE                                     the conversation ends: back to the world
+@learn back_room "The back room has a game"  the player learns something (Journal); test it with {knows back_room}
 @exit wolf_fight The player fights wolves    exit to the game: the dialogue stops while the game plays
 @cue music calm                              a cue for the game (Ink tag #music:calm)
 ## Heading {#custom_id}                      Markdown heading as a passage
@@ -225,7 +229,7 @@ ships in the web app only once it beats the heuristics there.
 
 ## Ink conventions
 
-- Items are Booleans: `VAR has_<item> = false`. Conditions compile from an expression tree (never raw strings).
+- Items are Booleans: `VAR has_<item> = false`. A clue (`@learn`) is an item whose comment ends `(clue)`; its name is what the player learned, listed in `ReaderInfo.journal`. Conditions compile from an expression tree (never raw strings).
 - Dialogue: `NAME: text #speaker:<id>`; a voice-over or off-screen line shows it after the name and adds a tag, `NAME (V.O.): text #speaker:<id> #ext:V.O.` (also `O.S.` and `O.C.`); parentheticals add `#paren:…`; recorded lines add `#audio:<file>`; the first line of a scene carries `#scene:<heading>` and, if the passage has a picture, `#image:<file>` (PNG or JPEG); transitions carry `#transition`. Every line carries a stable `#id:l_…` and every choice one inside its brackets (`[Go on #id:hall_go]`): the id stays through edits, so a reworded choice keeps its translation, its "chosen before" mark and a saved game's place. Readers match by id and fall back to the words for older stories.
 - Every dialogue line is a labelled gather, `- (line_<speaker>_<first words>) NAME: text …`, and gets an entry knot at the
   end of the file, `=== passage__line_… ===` / `-> passage.line_…`, so a game can start the story at that line:
@@ -241,6 +245,14 @@ ships in the web app only once it beats the heuristics there.
   `// @act act_one The Storm` (a bare `// @act` where the passages after it are in no act); the Ink importer reads it back,
   from any Ink. A story without acts has none. Twine passages get an `act:<id>` tag, and the Unity and Unreal `StoryInfo`
   list the acts (`Acts`, `ActTitles`, `PassageActs`, `ActOf(passage)`).
+- Conversations (`@conversation id Title`, or **💬 Conversation** in Review) are a comment before the first knot of each,
+  `// @conversation bartender The Bartender` (a bare `// @conversation` where the passages after it are in none). The
+  world they start from is generated: a knot after `// @world` whose first line, `Where to next? #world`, is followed by
+  one choice per conversation, `+ {opens} [The Bartender #id:world_bartender #conversation:bartender] -> bartender`,
+  offered while it's open; when none is, the story ends. `-> LEAVE` is a divert to it. Readers without a game show the
+  world as choices; `ReaderInfo.world` names its knot and conversations, so a game can show its own world instead. The
+  Ink importer reads all of it back (the world becomes the conversations' conditions again). See
+  [`src/core/conversations.ts`](src/core/conversations.ts).
 - Choices are sticky (`+`) unless marked once-only (`*`). A passage's divert becomes an invisible fallback choice when the passage also has choices, so players never get stuck.
 - An exit to the game (`@exit name note`, or **+ Exit to game** in Review) is a single sticky choice
   `+ [Back to the game: name] // note` followed by a gather `-`: a game (Unity's `NarrativeController`) stops there, raises
@@ -328,6 +340,17 @@ carries a save over, starts at every passage and clicks through the story panel:
 `Unity -batchmode -projectPath <dir> -executeMethod NarrativeBridge.<Story>.EditorTools.NarrativeBridgeEditor.RunSmokeTestBatch`.
 *A complete new Unity project* (or `--unity-project` on the command line) wraps the same package in a project that creates a
 demo scene on first open.
+
+**Conversations in a game.** In a story with conversations (`@conversation`), the game can be the world: tick *Game Is The
+World* on `NarrativeController` (`bGameIsTheWorld` on the Unreal component) and, when a conversation ends with `LEAVE`, the
+dialogue hands back to the game (`WorldReached` / `OnWorldReached`, with the conversation it left) and the story panel steps
+aside, instead of listing the conversations to pick. Start one with `StartConversation(id)` (it refuses a closed one), ask
+`IsConversationOpen`, `ConversationNeeds` and `OpenConversations`, and read the Journal with `KnownClues` (`GetKnownClues`).
+The **Conversation Trigger** component (Unity and Unreal) does it without code: put it on someone, pick their conversation,
+and walking up to them starts it while it's open; its optional *Indicator* (a "!" over their head) shows only then.
+`StoryInfo` lists `WorldKnot`, `Conversations`, `ConversationTitles`, `ConversationNeeds`, `PassageConversations` and the
+Journal (`JournalVariables`, `JournalTexts`); Unreal reads the same from `StoryInfo.json`. The Unity smoke test plays the
+conversations through `StartConversation` with the game as the world.
 
 **Unreal** (built and tested with 5.7; Inkpot documents 5.7 and 5.8): a C++ project with Inkpot enabled and `Scripts/setup_inkpot.sh|ps1` to clone Inkpot at the pinned ref,
 with the same features as the Unity package. A Blueprint-friendly `UNarrativeBridgeComponent` starts at any passage, presents

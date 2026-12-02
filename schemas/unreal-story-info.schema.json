@@ -21,7 +21,8 @@
         "properties": {
           "id": { "type": "string" },
           "title": { "type": "string" },
-          "act": { "type": "string", "description": "The act it is in, or an empty string." }
+          "act": { "type": "string", "description": "The act it is in, or an empty string." },
+          "conversation": { "type": "string", "description": "The conversation it is in, or an empty string (older exports leave it out)." }
         }
       }
     },
@@ -37,6 +38,23 @@
     "itemVariables": { "type": "array", "items": { "type": "string" }, "description": "Ink Booleans named has_<item>." },
     "variables": { "type": "array", "items": { "type": "string" }, "description": "Story variables the game may read and write." },
     "exits": { "type": "array", "items": { "type": "string" } },
+    "world": {
+      "type": "object",
+      "description": "Only when the story has conversations (@conversation): the world's knot, and each conversation (its id is also the passage it starts at) with what opens it, in words.",
+      "required": ["knot", "conversations"],
+      "properties": {
+        "knot": { "type": "string" },
+        "conversations": {
+          "type": "array",
+          "items": { "type": "object", "required": ["id", "title", "opens"], "properties": { "id": { "type": "string" }, "title": { "type": "string" }, "opens": { "type": "array", "items": { "type": "string" } } } }
+        }
+      }
+    },
+    "journal": {
+      "type": "array",
+      "description": "The clues (@learn): each one's Ink variable and what the player learned. Older exports leave it out.",
+      "items": { "type": "object", "required": ["variable", "text"], "properties": { "variable": { "type": "string" }, "text": { "type": "string" } } }
+    },
     "cues": { "type": "array", "items": { "type": "string" } },
     "cueTags": { "type": "array", "items": { "type": "string" }, "description": "Every cue with its value, e.g. \"music:calm\"." },
     "cueSounds": { "type": "array", "items": { "type": "object", "required": ["tag", "file"], "properties": { "tag": { "type": "string" }, "file": { "type": "string" } } } },

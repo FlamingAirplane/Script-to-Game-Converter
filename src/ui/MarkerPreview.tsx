@@ -86,7 +86,7 @@ export function MarkerPreview({ text, fileName }: { text: string; fileName: stri
 
   if (!preview) return null;
   const { project, problems } = preview;
-  const title = (id: string) => (id === 'END' ? 'the end' : (project.passages.find((p) => p.id === id)?.title ?? `“${id}” (not written yet)`));
+  const title = (id: string) => (id === 'END' ? 'the end' : id === 'LEAVE' ? 'back to the world' : (project.passages.find((p) => p.id === id)?.title ?? `“${id}” (not written yet)`));
   const choices = project.passages.reduce((n, p) => n + p.choices.length, 0);
   return (
     <section className="marker-preview" aria-live="polite" aria-label="Story preview">

@@ -78,6 +78,11 @@ export interface Item {
   id: string;
   displayName: string;
   consumable: boolean;
+  /**
+   * Something the player found out rather than picked up (@learn): kept in the Journal, not the inventory. It works
+   * like any item (has_<id> in Ink, `knows id` or `has id` in conditions); its displayName is what they learned.
+   */
+  clue?: true;
   origin: Provenance;
 }
 
@@ -159,7 +164,7 @@ export function cueTag(name: string, value?: string): string {
 export interface Choice {
   id: string;
   text: string;
-  target: string; // passage id, or the literal 'END'
+  target: string; // passage id, or the literal 'END', or 'LEAVE' (back to the world; see conversations.ts)
   conditions: Condition[]; // implicitly AND-ed
   effects: Effect[];
   once: boolean; // '*' (once-only) vs '+' (sticky) in Ink
@@ -183,16 +188,20 @@ export interface Passage {
   cutscene?: boolean;
   /** The act the passage belongs to: an id in StoryProject.acts (absent = in no act; see acts.ts). */
   act?: string;
+  /** The conversation the passage belongs to: an id in StoryProject.conversations (absent = in none; see conversations.ts). */
+  conversation?: string;
+  /** Set only on the world passage that withWorld() derives for playing and checking; never saved. */
+  hub?: true;
   content: ContentBlock[];
   choices: Choice[];
-  divert?: string; // unconditional continuation when there are no choices
+  divert?: string; // unconditional continuation when there are no choices: a passage id, 'END' or 'LEAVE'
   isEnding: boolean;
   /**
    * Set when the conversion, not the source or the writer, decided where this passage goes (see flowNote): a script
    * flows from one passage to the next, while in Ink and Twine a passage that says nowhere to go is an ending.
    * Cleared when the writer sets "Then" themselves.
    */
-  flowDefault?: 'next_passage' | 'last_passage' | 'source_ends';
+  flowDefault?: 'next_passage' | 'last_passage' | 'source_ends' | 'conversation_ends';
   origin: Provenance;
   review: ReviewStatus;
   source?: SourceRef;
@@ -202,6 +211,18 @@ export interface Passage {
 export interface Act {
   id: string;
   title: string;
+}
+
+/**
+ * A conversation: a chunk of the story the player can start from the world (in a game, by walking up to someone),
+ * whenever its `opens` conditions hold. It starts at the passage with the same id, and goes back to the world when it
+ * reaches LEAVE. Passages name theirs in Passage.conversation. See conversations.ts.
+ */
+export interface Conversation {
+  id: string;
+  title: string;
+  /** All must hold for the conversation to be open (none: always open). */
+  opens: Condition[];
 }
 
 export interface StoryProject {
@@ -220,6 +241,8 @@ export interface StoryProject {
   passages: Passage[];
   /** The story's acts, in order (absent or empty = no acts). Passages name theirs in Passage.act. */
   acts?: Act[];
+  /** The story's conversations, in order (absent or empty = none). Passages name theirs in Passage.conversation. */
+  conversations?: Conversation[];
   // When importing Ink, the original Ink is passed through instead of regenerated.
   inkPassthrough?: string;
   /** Passage positions dragged by hand on the story map (UI only; absent = automatic layout). */

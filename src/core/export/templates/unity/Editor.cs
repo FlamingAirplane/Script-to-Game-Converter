@@ -235,6 +235,7 @@ namespace __NAMESPACE__.EditorTools
             var exit = ExitCheck(errors);
             var ui = StoryViewCheck(errors);
             var gates = LockedChoiceCheck(json, errors);
+            var talks = ConversationCheck(errors);
             var cueResult = CueCheck(errors);
             var slots = SaveSlotCheck(errors);
             var translation = TranslationCheck(errors);
@@ -245,7 +246,7 @@ namespace __NAMESPACE__.EditorTools
                 if (!routesOk) errors.Add(routeLog);
                 routeResult = routesOk ? "playthrough routes passed (" + StoryRoutes.All.Length + ")" : "playthrough routes failed";
             }
-            log = "[NarrativeBridge] Smoke test (" + source + "): " + clipsHeard.Count + " voice clip(s), " + picturesSeen.Count + " picture(s) and " + StoryInfo.PortraitSpeakers.Length + " portrait(s) checked" + addressables + ", " + completed + "/" + runs + " playthroughs reached an ending, "  + carry + ", " + startAt + ", " + exit + ", " + ui + ", " + gates + ", " + cueResult + ", " + slots + ", " + translation + ", " + routeResult + ", " + errors.Count + " runtime errors." +
+            log = "[NarrativeBridge] Smoke test (" + source + "): " + clipsHeard.Count + " voice clip(s), " + picturesSeen.Count + " picture(s) and " + StoryInfo.PortraitSpeakers.Length + " portrait(s) checked" + addressables + ", " + completed + "/" + runs + " playthroughs reached an ending, "  + carry + ", " + startAt + ", " + exit + ", " + ui + ", " + gates + ", " + talks + ", " + cueResult + ", " + slots + ", " + translation + ", " + routeResult + ", " + errors.Count + " runtime errors." +
                   (errors.Count > 0 ? "\n" + string.Join("\n", errors) : "");
             return errors.Count == 0 && completed > 0;
         }
@@ -448,6 +449,51 @@ namespace __NAMESPACE__.EditorTools
             errors.Add("This story loads its voice clips and pictures with Addressables, but the Addressables package isn't installed.");
             return " (Addressables missing)";
 #endif
+        }
+
+        /// Conversations, with the game as the world: from the world, each open conversation starts (StartConversation),
+        /// plays until it goes back to the world (WorldReached), and opens what it gives; a closed one refuses to start.
+        static string ConversationCheck(List<string> errors)
+        {
+            if (StoryInfo.Conversations.Length == 0) return "no conversations";
+            var go = new GameObject("NarrativeBridge conversation check");
+            var before = errors.Count;
+            var opened = new HashSet<string>();
+            try
+            {
+                var c = go.AddComponent<NarrativeController>();
+                c.drawDemoUI = false;
+                c.autosave = false;
+                c.gameIsTheWorld = true;
+                c.Storage = new MemoryStorage();
+                var worlds = 0;
+                c.WorldReached += left => worlds++;
+                var rng = new System.Random(7);
+                c.StartStory();
+                if (c.Story == null) { errors.Add("Conversations: the story did not start."); return "conversations failed"; }
+                for (int round = 0; round < 4 * StoryInfo.Conversations.Length + 4 && !c.HasEnded; round++)
+                {
+                    // Walk on in the opening (a story can begin in one line) until the world.
+                    for (int step = 0; step < 200 && !c.IsInWorld && !c.HasEnded && c.Story.currentChoices.Count > 0; step++) c.Choose(0);
+                    if (c.HasEnded) break;
+                    var open = c.OpenConversations;
+                    foreach (var id in StoryInfo.Conversations)
+                        if (!open.Contains(id) && c.StartConversation(id)) { errors.Add("Conversations: " + id + " started while closed."); return "conversations failed"; }
+                    if (open.Count == 0) break;
+                    var pick = open.Find(x => !opened.Contains(x)) ?? open[rng.Next(open.Count)];
+                    if (!c.StartConversation(pick)) { errors.Add("Conversations: " + pick + " is open but didn't start."); break; }
+                    opened.Add(pick);
+                    if (c.IsInWorld && c.Story.currentChoices.Count > 0 && worlds == 0) { errors.Add("Conversations: " + pick + " didn't leave the world."); break; }
+                    // Play it through, choosing at random (seeded, so every run is the same).
+                    for (int step = 0; step < 200 && !c.IsInWorld && !c.HasEnded && c.Story.currentChoices.Count > 0; step++) c.Choose(rng.Next(c.Story.currentChoices.Count));
+                }
+                if (worlds == 0) errors.Add("Conversations: the story never reached the world.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+            return errors.Count == before ? "conversations passed (" + opened.Count + " of " + StoryInfo.Conversations.Length + " opened)" : "conversations failed";
         }
 
         /// Every locked-choice condition names a real passage and real story variables.

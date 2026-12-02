@@ -14,7 +14,22 @@ export const CONTINUE_TEXT = 'Continue';
 export const EXIT_PREFIX = 'Back to the game: ';
 
 /** Tags that are Pen to Ink's own, never cues. */
-export const RESERVED_TAG_NAMES: string[] = ['speaker', 'scene', 'paren', 'ext', 'image', 'audio', 'transition', 'title', 'author', 'choice', 'cutscene', 'id'];
+export const RESERVED_TAG_NAMES: string[] = [
+  'speaker',
+  'scene',
+  'paren',
+  'ext',
+  'image',
+  'audio',
+  'transition',
+  'title',
+  'author',
+  'choice',
+  'cutscene',
+  'id',
+  'world',
+  'conversation',
+];
 
 /** The exit's name when this choice text hands over to the game, else null. */
 export function exitOf(choiceText: string): string | null {
