@@ -298,6 +298,7 @@ export function EffectEditor({ effect, project, onChange }: { effect: Effect; pr
         </select>
       </span>
     );
+  if (effect.type === 'add_var') return <AmountEditor effect={effect} project={project} onChange={onChange} />;
   return (
     <span className="small" title={`In Ink: ${effectToInk(effect).replace(/^~ /, '')}`}>
       {effectInWords(effect, project)}
