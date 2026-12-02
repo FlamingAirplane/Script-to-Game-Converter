@@ -507,6 +507,9 @@ export function ImportView({
 @opens {has card}                            the conversation is open only while this holds
 -> LEAVE                                     the conversation ends: back to the world
 @learn back_room "The back room has a game"  the player learns something (Journal); test it with {knows back_room}
+@stat charm "Charm" = 10                     a number the player sees, noted when it changes
++ [Buy a drink] -> bar @cost money 5         needs money >= 5, and takes 5 off
+@if {seen bartender} … @else … @endif        lines shown only while a condition holds (seen: been there before)
 @exit wolf_fight The player fights wolves    exit to the game: the dialogue stops while the game plays
 @cue music calm                              a cue for the game (Ink tag #music:calm)
 ## Heading {#custom_id}                      Markdown heading as a passage`}</pre>

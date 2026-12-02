@@ -31,6 +31,8 @@ import { CONTINUE_TEXT, conversionMode, cueName, cueTag, EXIT_PREFIX, exitName, 
 //    (a bare "// @conversation" when the passages after it are in none). The world they start from is a knot after
 //    "// @world": its first line carries #world, and each of its choices #conversation:<id>, offered while the
 //    conversation is open; LEAVE is a divert to it. A game can show its own world instead (ReaderInfo.world).
+//  - Lines shown only under conditions (@if, a block's `when`) are an Ink conditional block, "{cond:" … "}", around the
+//    run of lines with the same conditions; dialogue inside one has no label (a game can't start there).
 //  - Every dialogue line is a labelled gather, "- (line_<speaker>_<words>) NAME: text", and gets an entry knot at the
 //    end, "=== passage__line_… ===" "-> passage.line_…", so a game can start the story at that line (see lines.ts).
 //  - Choices are sticky (+) unless marked once-only (*). A passage divert becomes an invisible
@@ -75,6 +77,8 @@ export interface ReaderInfo {
   lines: { path: string; display: string }[];
   /** The Ink variables that mirror inventory items (has_<item>): exactly the ones the Ink declares. */
   itemVariables: string[];
+  /** The stats (@stat): numbers the player sees, with their labels, in order. */
+  stats: { variable: string; label: string }[];
   /** The clues among them (@learn): the Journal shows each one's words while its variable is true. */
   journal: { variable: string; text: string }[];
   /** The story's own variables, as the Ink declares them. */
@@ -124,6 +128,9 @@ export function conditionToInk(c: Condition): string {
       return c.conditions.map(wrap).join(' || ');
     case 'compare':
       return `${c.variableId} ${c.op} ${literal(c.value)}`;
+    case 'seen':
+      // Played as a variable (seen.ts); only a story that skipped that step gets here, where Ink's visit count says the same.
+      return `${c.passageId} > 0`;
   }
 }
 
@@ -185,7 +192,7 @@ export function generateInk(story: StoryProject): GeneratedInk {
   if (items.length) emit('// Inventory: one Boolean per item (the host game may mirror these; see NarrativeController).');
   const itemVariables = items.map((i) => itemVar(i.id));
   for (const i of items) emit(`VAR ${itemVar(i.id)} = false // ${i.displayName.replace(/\n/g, ' ')}${i.clue ? ' (clue)' : i.consumable ? ' (consumable)' : ''}`);
-  for (const v of project.variables) emit(`VAR ${v.id} = ${literal(v.initial)}`);
+  for (const v of project.variables) emit(`VAR ${v.id} = ${literal(v.initial)}${v.stat ? ` // stat: ${v.stat.replace(/\s+/g, ' ')}` : v.seen ? ` // seen: ${v.seen}` : ''}`);
   if (items.length || project.variables.length) emit('');
 
   emit(`-> ${project.project.startPassage}`);
@@ -219,7 +226,20 @@ export function generateInk(story: StoryProject): GeneratedInk {
       firstText = false;
       return `${p.hub ? ' #world' : ''}${p.sceneHeading ? ` #scene:${escapeTagValue(p.sceneHeading)}` : ''}${p.image ? ` #image:${imageFileName(p.image)}` : ''}`;
     };
+    // Lines shown only under conditions (@if): consecutive ones with the same conditions share one conditional block.
+    let shownWhen = '';
+    const closeWhen = () => {
+      if (shownWhen) emit('}', p.id);
+      shownWhen = '';
+    };
     for (const b of p.content) {
+      const w = 'when' in b && b.when?.length ? b.when : undefined;
+      const key = w ? w.map(conditionToInk).join(' && ') : '';
+      if (key !== shownWhen && b.type !== 'note') {
+        closeWhen();
+        if (key) emit(`{${w!.map(wrap).join(' && ')}:`, p.id);
+        shownWhen = key;
+      }
       switch (b.type) {
         case 'action':
           b.text.split('\n').map((s) => s.trim()).filter(Boolean).forEach((para, k) => emit(`${escapeInk(para)}${idTag(b.id, k)}${sceneTag()}`, p.id));
@@ -231,8 +251,9 @@ export function generateInk(story: StoryProject): GeneratedInk {
           const paren = b.parenthetical ? ` #paren:${escapeTagValue(b.parenthetical)}` : '';
           const audio = b.audio ? ` #audio:${audioFileName(b.audio)}` : '';
           const cut = p.cutscene ? ' #cutscene' : '';
-          // A labelled gather, so a game can start the story here (see lines.ts).
-          emit(`- (${labels[lineIndex++]}) ${escapeInk(`${name}${b.extension ? ` (${b.extension})` : ''}: ${b.text}`)} #speaker:${b.speakerId}${ext}${paren}${audio}${cut}${idTag(b.id)}${sceneTag()}`, p.id);
+          // A labelled gather, so a game can start the story here (see lines.ts); a line under a condition has no label.
+          const label = labels[lineIndex++];
+          emit(`${label ? `- (${label}) ` : ''}${escapeInk(`${name}${b.extension ? ` (${b.extension})` : ''}: ${b.text}`)} #speaker:${b.speakerId}${ext}${paren}${audio}${cut}${idTag(b.id)}${sceneTag()}`, p.id);
           break;
         }
         case 'transition':
@@ -269,6 +290,7 @@ export function generateInk(story: StoryProject): GeneratedInk {
           break;
       }
     }
+    closeWhen();
     emitFlow(project, p, emit, gated);
   }
   const entries = lineEntries(project);
@@ -289,8 +311,9 @@ export function generateInk(story: StoryProject): GeneratedInk {
     ...(hub ? { world: worldInfo(project, hub.id) } : {}),
     lines: entries.map((l) => ({ path: l.path, display: l.display })),
     itemVariables,
+    stats: project.variables.filter((v) => v.stat).map((v) => ({ variable: v.id, label: v.stat! })),
     journal: items.filter((i) => i.clue).map((i) => ({ variable: itemVar(i.id), text: i.displayName })),
-    variables: project.variables.map((v) => v.id),
+    variables: project.variables.filter((v) => !v.seen).map((v) => v.id),
     exits: [...exits],
     cues: [...cues],
     cueTags: [...cueTags],
@@ -368,6 +391,7 @@ function passthrough(project: StoryProject): GeneratedInk {
     acts: actsOf(project).map((a) => ({ id: a.id, title: actTitleLine(a.title) })),
     lines: [], // no entry knots were added to the writer's Ink, so a game cannot start at a line
     itemVariables: project.items.map((i) => itemVar(i.id)).filter((v) => ink.includes(`VAR ${v} `)),
+    stats: project.variables.filter((v) => v.stat).map((v) => ({ variable: v.id, label: v.stat! })),
     journal: project.items.filter((i) => i.clue && ink.includes(`VAR ${itemVar(i.id)} `)).map((i) => ({ variable: itemVar(i.id), text: i.displayName })),
     variables: project.variables.map((v) => v.id),
     exits: [...new Set(blocks.flatMap((b) => (b.type === 'exit' ? [exitName(b.name)] : [])))],

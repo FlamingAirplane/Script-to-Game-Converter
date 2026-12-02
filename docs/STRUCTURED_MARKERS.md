@@ -92,6 +92,9 @@ don't start with a digit: `archive_key`, `act2_finale`.
 | `@item id "Display Name" consumable` | Declares an inventory item. |
 | `@var id = value` | Declares a variable: `true`/`false`, a whole number, or `"text"`. |
 | `@give id` / `@take id` | Gives or takes an item at this point in the passage. |
+| `@stat id "Label" = n` | A number the player sees (a stat), noted when it changes. |
+| `… -> id @cost money 5` | A choice that needs `money >= 5`, and takes 5 off when picked. |
+| `@if {condition}` … `@else` … `@endif` | Lines shown only while the condition holds (or, after `@else`, while it doesn't). |
 | `@learn id "What they found out"` | The player learns something: kept in the Journal, tested with `{knows id}`. |
 | `@set id = value` / `@add id n` | Sets a variable, or adds to it (`n` can be negative). |
 | `@pause` | A Continue break: what follows waits for the player. |
@@ -313,6 +316,7 @@ A condition goes in `{…}` before a choice's text.
 | --- | --- |
 | `has gate_key` | the player has the item |
 | `knows back_room` | the player has learned it (`@learn`); the same as `has` |
+| `seen bartender` | the player has been through that passage before (and left it) |
 | `gate_key` | the same, if `gate_key` is an item; if it's a true/false variable, when it's true |
 | `not has lamp` or `!has lamp` | the player doesn't have it |
 | `trust >= 2` | comparing a variable: `==`, `!=`, `>`, `>=`, `<`, `<=` |
@@ -649,6 +653,39 @@ point; after a choice's target it's given when the choice is picked. `{knows bac
 `@opens`. A clue is an item underneath (`VAR has_back_room = false // … (clue)` in Ink), so everything an item does works
 with it, but players see it in a **Journal** instead of an inventory: Playtest's side panel and the playable page's
 *Journal* button list what the reader knows. Story settings → *Items and clues* marks any item as a clue.
+
+### Stats, costs, lines under a condition, and `seen`
+
+```text
+@stat charm "Charm" = 10
+@stat money "Money" = 20
+
+@conversation bartender The Bartender
+@if {seen bartender}
+BARTENDER
+Back again?
+@else
+BARTENDER
+New face.
+@endif
+
++ [Buy a drink] -> drink @cost money 5
++ {charm >= 30} [Ask for a card] -> card
+```
+
+- `@stat charm "Charm" = 10` declares a whole-number variable the player **sees**: the playable page shows *Charm 10 ·
+  Money 20* under its running head and notes each change (*+10 Charm*, *−5 Money*) where it happens, Playtest lists the
+  stats, and Unity and Unreal get them (`StoryInfo.StatVariables`/`StatLabels`, `Stats`, `GetStats`). Story settings →
+  *Variables and stats* gives any whole-number variable a label.
+- `@cost money 5` after a choice's target is short for `{money >= 5}` plus `@add money -5`: shown locked (*needs money at
+  least 5*) until the player can pay.
+- `@if {…}` … `@endif` shows the lines between only while the condition holds; `@else` switches to the lines shown
+  otherwise. Any [condition](#6-conditions) works. In Ink it's a conditional block, `{(charm >= 30):` … `}`; Twine gets
+  `<<if>>`, Ren'Py `if …:`. A game can't start the story at a line inside one.
+- `seen bartender` is true once the player has been through that passage and left it, so inside the passage it's still
+  false the first time: the greeting above says *New face.* the first time and *Back again?* after. It's played as a
+  variable Pen to Ink adds, `VAR seen_bartender = false // seen: bartender`, set as the player leaves the passage, so
+  every game engine and reader can check it like any other.
 
 ### The conversation map, and dead ends
 

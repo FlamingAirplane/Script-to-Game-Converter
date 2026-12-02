@@ -15,6 +15,9 @@ import type { Marker } from './types';
 //   @var <id> = <true|false|number|"text">
 //   @give <item>   @take <item>   @set <var> = <value>   @add <var> <n>
 //   @learn <id> ["What they learned"]  the player learns something (a clue, kept in the Journal); `knows id` tests it
+//   @stat <id> ["Label"] [= n]       a number the player sees (a stat), starting at n (0)
+//   … -> target @cost <var> <n>      a choice that needs var >= n, and takes n off when picked
+//   @if {cond} … [@else …] @endif    lines shown only while the condition holds (or, after @else, while it doesn't)
 //   @pause                           a Continue break: what follows waits for the reader
 //   @exit fight [note]               an exit to the game: the dialogue stops until the game resumes it
 //   * [Choice text] -> target        once-only choice
@@ -22,7 +25,7 @@ import type { Marker } from './types';
 //   + {has key} [Choice text] -> target @forced       while it's open, the only choice in the passage
 //   - [Choice text](#target)         Markdown link form
 
-const KEYWORDS = new Set(['passage', 'start', 'end', 'cutscene', 'act', 'conversation', 'opens', 'learn', 'pause', 'exit', 'cue', 'item', 'var', 'give', 'take', 'set', 'add']);
+const KEYWORDS = new Set(['passage', 'start', 'end', 'cutscene', 'act', 'conversation', 'opens', 'learn', 'stat', 'if', 'else', 'endif', 'pause', 'exit', 'cue', 'item', 'var', 'give', 'take', 'set', 'add']);
 
 export function isMarkerLine(line: string): boolean {
   const t = line.trim();
@@ -50,6 +53,8 @@ export function parseCondition(src: string): Condition {
   if (andParts.length > 1) return { type: 'and', conditions: andParts.map(parseCondition) };
   let m = /^(?:not\s+|!)(.+)$/.exec(s);
   if (m) return { type: 'not', condition: parseCondition(m[1]) };
+  m = /^seen\s+([A-Za-z_]\w*)$/.exec(s);
+  if (m) return { type: 'seen', passageId: m[1] };
   m = /^(?:has|knows)\s+([A-Za-z_]\w*)$/.exec(s);
   if (m) return { type: 'has_item', itemId: m[1] };
   m = /^([A-Za-z_]\w*)\s*(==|!=|>=|<=|>|<)\s*(.+)$/.exec(s);
@@ -81,6 +86,17 @@ function target(t: string): string {
   return t.toUpperCase() === 'LEAVE' ? 'LEAVE' : t;
 }
 
+/** A choice's "@cost money 5": it needs money >= 5, and takes 5 off when picked. */
+function costsOf(rest: string): { conditions: Condition[]; effects: Effect[] } {
+  const out: { conditions: Condition[]; effects: Effect[] } = { conditions: [], effects: [] };
+  for (const x of rest.matchAll(/@cost\s+([A-Za-z_]\w*)\s+(\d+)/g)) {
+    const n = parseInt(x[2], 10);
+    out.conditions.push({ type: 'compare', variableId: x[1], op: '>=', value: n });
+    out.effects.push({ type: 'add_var', variableId: x[1], amount: -n });
+  }
+  return out;
+}
+
 /** The clues a choice's "@learn id" effects give. */
 function learnsOf(rest: string): { learns?: string[] } {
   const ids = [...rest.matchAll(/@learn\s+([A-Za-z_]\w*)/g)].map((x) => x[1]);
@@ -95,7 +111,8 @@ export function parseMarker(line: string): Marker | null {
   m = /^([*+])\s*((?:\{[^}]*\}\s*)*)\[([^\]]+)\]\s*(?:->\s*([A-Za-z_][\w.]*))?(.*)$/.exec(t);
   if (m) {
     const conds = [...m[2].matchAll(/\{([^}]*)\}/g)].map((x) => parseCondition(x[1]));
-    return { type: 'choice', once: m[1] === '*', conditions: conds, text: m[3].trim(), target: m[4] ? target(m[4]) : '', effects: parseEffects(m[5]), ...learnsOf(m[5]), ...(/(?:^|\s)@forced\b/.test(m[5]) ? { forced: true } : {}) };
+    const cost = costsOf(m[5]);
+    return { type: 'choice', once: m[1] === '*', conditions: [...conds, ...cost.conditions], text: m[3].trim(), target: m[4] ? target(m[4]) : '', effects: [...parseEffects(m[5]), ...cost.effects], ...learnsOf(m[5]), ...(/(?:^|\s)@forced\b/.test(m[5]) ? { forced: true } : {}) };
   }
   m = /^[-*]\s+\[([^\]]+)\]\(#([^)]+)\)(.*)$/.exec(t);
   if (m) return { type: 'choice', once: false, conditions: [], text: m[1].trim(), target: m[2].trim(), effects: parseEffects(m[3]), ...learnsOf(m[3]), ...(/(?:^|\s)@forced\b/.test(m[3]) ? { forced: true } : {}) };
@@ -144,6 +161,22 @@ export function parseMarker(line: string): Marker | null {
       // @cue music calm  A cue for the game: a name, and anything after it is its value.
       const p = /^(\S+)\s*(.*)$/.exec(rest.trim());
       return p ? { type: 'cue', name: p[1], ...(p[2].trim() ? { value: p[2].trim() } : {}) } : null;
+    }
+    case 'if': {
+      // @if {knows back_room} {charm >= 20}, or without braces: @if seen vinnie.
+      const r = rest.trim();
+      if (!r) return null;
+      const braced = [...r.matchAll(/\{([^}]*)\}/g)].map((x) => x[1]);
+      return { type: 'if', conditions: (braced.length ? braced : [r]).map(parseCondition) };
+    }
+    case 'else':
+      return { type: 'else' };
+    case 'endif':
+      return { type: 'endif' };
+    case 'stat': {
+      // @stat charm "Charm" = 10: a number the player sees. The label defaults to the id, tidied; the value to 0.
+      const p = /^([A-Za-z_]\w*)\s*(?:"([^"]*)")?\s*(?:=\s*(-?\d+))?\s*$/.exec(rest.trim());
+      return p ? { type: 'var', id: p[1], value: p[3] ? parseInt(p[3], 10) : 0, stat: p[2]?.trim() || p[1].replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) } : null;
     }
     case 'learn': {
       // @learn back_room "The back room runs a card game." The words are what the Journal shows.

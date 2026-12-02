@@ -86,6 +86,7 @@
           "id": { "$ref": "#/$defs/identifier" },
           "type": { "enum": ["bool", "int", "string"] },
           "initial": { "type": ["boolean", "integer", "string"] },
+          "stat": { "type": "string", "description": "A stat the player sees (@stat): its label." },
           "origin": { "$ref": "#/$defs/provenance" }
         }
       }

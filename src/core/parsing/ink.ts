@@ -2,6 +2,7 @@ import { parseValue } from './markers';
 import { parseAssignment, parseConditionExpr } from './expr';
 import type { Condition, Effect } from '../isr';
 import type { Marker, ParsedBlock, Parser } from './types';
+import { mapConditions } from '../seen';
 
 // Ink import. Ink that uses only what the story model can represent becomes an ordinary editable
 // story: knots and stitches are passages, VARs are variables (has_<item> ones are items), text,
@@ -76,6 +77,8 @@ function scan(text: string): { blocks: ParsedBlock[]; unsupported: InkFeature[] 
         worldKnot = /^\s*={2,}\s*([A-Za-z_]\w*)/.exec(lines[k + 1])?.[1] ?? '';
         break;
       }
+  // Variables Pen to Ink made for "seen <passage>", by name.
+  const seenVars = new Map<string, string>();
   const target = (t: string, k: string) => (worldKnot && t === worldKnot ? 'LEAVE' : normaliseTarget(t, k));
   const lossy = (line: number, feature: string, keep?: string) => {
     unsupported.push({ line, feature });
@@ -198,6 +201,19 @@ function scan(text: string): { blocks: ParsedBlock[]; unsupported: InkFeature[] 
       if (labelled && !weaveOpen) t = labelled[1];
     }
 
+    // Lines shown only under conditions, as Pen to Ink writes them (inkgen.ts): "{cond:" … "}" around the lines.
+    if (generated && !choice) {
+      const whenM = /^\{(.+):$/.exec(t);
+      if (whenM) {
+        const c = cond(whenM[1], ln);
+        if (c) blocks.push({ kind: 'marker', marker: { type: 'if', conditions: [c] }, line: ln });
+        continue;
+      }
+      if (t === '}') {
+        blocks.push({ kind: 'marker', marker: { type: 'endif' }, line: ln });
+        continue;
+      }
+    }
     if (/^(INCLUDE|EXTERNAL|LIST)\b/.test(t)) {
       lossy(ln, t.split(/\s/)[0]);
       continue;
@@ -257,11 +273,20 @@ function scan(text: string): { blocks: ParsedBlock[]; unsupported: InkFeature[] 
       const [, , id, valueSrc, note] = varM;
       if (!/^(true|false|-?\d+|"[^"]*")$/.test(valueSrc)) lossy(ln, `variable set to an expression (${id})`);
       const value = parseValue(valueSrc);
+      // A variable Pen to Ink made for "seen <passage>" (seen.ts): read back as that condition, not as a variable.
+      const seenOf = /^seen:\s*([A-Za-z_]\w*)$/.exec(note?.trim() ?? '')?.[1];
+      if (generated && seenOf) {
+        seenVars.set(id, seenOf);
+        continue;
+      }
       if (id.startsWith('has_') && typeof value === 'boolean') {
         const consumable = /\(consumable\)\s*$/.test(note ?? '');
         const clue = /\(clue\)\s*$/.test(note ?? '');
         blocks.push({ kind: 'marker', marker: { type: 'item', id: id.slice(4), displayName: note ? note.replace(/\s*\((?:consumable|clue)\)\s*$/, '').trim() || undefined : undefined, consumable, ...(clue ? { clue: true as const } : {}) }, line: ln });
-      } else blocks.push({ kind: 'marker', marker: { type: 'var', id, value }, line: ln });
+      } else {
+        const stat = /^stat:\s*(.+)$/.exec(note?.trim() ?? '')?.[1];
+        blocks.push({ kind: 'marker', marker: { type: 'var', id, value, ...(stat ? { stat } : {}) }, line: ln });
+      }
       continue;
     }
 
@@ -433,7 +458,24 @@ function scan(text: string): { blocks: ParsedBlock[]; unsupported: InkFeature[] 
     }
   }
   flushUnsupportedNote();
+  if (seenVars.size) unSeen(blocks, seenVars);
   return { blocks, unsupported };
+}
+
+/** Puts "seen <passage>" back where Pen to Ink played it as a variable: in conditions, and without the effects setting it. */
+function unSeen(blocks: ParsedBlock[], vars: Map<string, string>) {
+  const cond = (c: Condition) => mapConditions(c, (x) => (x.type === 'compare' && vars.has(x.variableId) && x.value === true && x.op === '==' ? { type: 'seen', passageId: vars.get(x.variableId)! } : x));
+  const keep = (e: Effect) => !(e.type === 'set_var' && vars.has(e.variableId));
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    const b = blocks[i];
+    if (b.kind !== 'marker') continue;
+    const m = b.marker;
+    if (m.type === 'effect' && !keep(m.effect)) blocks.splice(i, 1);
+    else if (m.type === 'choice') {
+      m.conditions = m.conditions.map(cond);
+      m.effects = m.effects.filter(keep);
+    } else if (m.type === 'opens' || m.type === 'if') m.conditions = m.conditions.map(cond);
+  }
 }
 
 /** Ink features in `text` that the story model can't represent, by line. Empty means fully editable. */

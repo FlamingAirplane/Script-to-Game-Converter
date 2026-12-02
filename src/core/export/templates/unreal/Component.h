@@ -238,6 +238,10 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Pen to Ink")
     bool StartConversation(const FString& Conversation);
 
+    /** The stats (@stat) the player sees: each label (in the current language) and its value now, in story order. */
+    UFUNCTION(BlueprintPure, Category = "Pen to Ink")
+    TMap<FString, int32> GetStats() const;
+
     /** What the player has learned (@learn), as a Journal shows it. */
     UFUNCTION(BlueprintPure, Category = "Pen to Ink")
     TArray<FString> GetKnownClues() const;

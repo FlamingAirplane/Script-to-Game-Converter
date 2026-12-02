@@ -177,7 +177,8 @@ export function targetTitle(project: Pick<StoryProject, 'passages'>, target: str
 
 /** One thing that links conversations: an item (or clue), or a variable. */
 export interface Link {
-  kind: 'item' | 'variable';
+  /** An item or clue, a variable, or a passage the player has to have been through (`seen`). */
+  kind: 'item' | 'variable' | 'passage';
   id: string;
 }
 
@@ -215,6 +216,7 @@ const key = (l: Link) => `${l.kind}:${l.id}`;
 function conditionLinks(c: Condition, out: Link[] = []): Link[] {
   if (c.type === 'has_item') out.push({ kind: 'item', id: c.itemId });
   else if (c.type === 'compare') out.push({ kind: 'variable', id: c.variableId });
+  else if (c.type === 'seen') out.push({ kind: 'passage', id: c.passageId });
   else if (c.type === 'not') conditionLinks(c.condition, out);
   else c.conditions.forEach((x) => conditionLinks(x, out));
   return out;
@@ -239,6 +241,8 @@ interface Possible {
   values: Map<string, Set<boolean | number | string>>;
   /** Variables something adds to: any number is possible. */
   open: Set<string>;
+  /** Passages the player can have been through. */
+  seen: Set<string>;
 }
 
 function addEffects(into: Possible, effects: import('./isr').Effect[]) {
@@ -254,6 +258,8 @@ function couldHold(c: Condition, s: Possible): boolean {
   switch (c.type) {
     case 'has_item':
       return s.items.has(c.itemId);
+    case 'seen':
+      return s.seen.has(c.passageId);
     case 'not':
       return true; // what's taken away isn't followed, so a "not" can always hold
     case 'and':
@@ -294,7 +300,7 @@ export function conversationMap(project: StoryProject): ConversationMap {
   const outside = project.passages.filter((p) => !p.conversation || !inConv.has(p.conversation));
   const gives = (effects: import('./isr').Effect[]): Link[] =>
     unique(effects.flatMap((e): Link[] => (e.type === 'give_item' ? [{ kind: 'item', id: e.itemId }] : e.type === 'take_item' ? [] : [{ kind: 'variable', id: e.variableId }])));
-  const state: Possible = { items: new Set(), values: new Map(project.variables.map((v) => [v.id, new Set([v.initial])])), open: new Set() };
+  const state: Possible = { items: new Set(), values: new Map(project.variables.map((v) => [v.id, new Set([v.initial])])), open: new Set(), seen: new Set(outside.map((p) => p.id)) };
   addEffects(state, effectsOf(outside));
 
   const round = new Map<string, number>();
@@ -302,14 +308,17 @@ export function conversationMap(project: StoryProject): ConversationMap {
     const opening = all.filter((c) => !round.has(c.id) && c.opens.every((x) => couldHold(x, state)));
     if (!opening.length) break;
     for (const c of opening) round.set(c.id, r);
-    for (const c of opening) addEffects(state, effectsOf(inConv.get(c.id)!));
+    for (const c of opening) {
+      addEffects(state, effectsOf(inConv.get(c.id)!));
+      for (const p of inConv.get(c.id)!) state.seen.add(p.id);
+    }
   }
 
   const nodes: ConversationNode[] = all.map((c) => ({
     id: c.id,
     title: c.title,
     round: round.get(c.id) ?? null,
-    gives: gives(effectsOf(inConv.get(c.id)!)),
+    gives: [...gives(effectsOf(inConv.get(c.id)!)), ...inConv.get(c.id)!.map((p): Link => ({ kind: 'passage', id: p.id }))],
     needs: unique(c.opens.flatMap((x) => conditionLinks(x))),
     ends: inConv.get(c.id)!.some((p) => p.isEnding || p.divert === 'END' || p.choices.some((ch) => ch.review === 'approved' && ch.target === 'END')),
     blockedBy: round.has(c.id) ? [] : c.opens.filter((x) => !couldHold(x, state)),

@@ -69,6 +69,8 @@ export function conditionToSugarCube(c: Condition): string {
   switch (c.type) {
     case 'has_item':
       return `$${itemVar(c.itemId)}`;
+    case 'seen':
+      return `$seen_${c.passageId}`; // exports get it as a variable already (seen.ts)
     case 'not':
       return `not ${inner(c.condition, 'not')}`;
     case 'and':
@@ -102,7 +104,9 @@ export function ifidFor(projectId: string): string {
 
 /** Passage positions on Twine's map, from the story map (the writer's arrangement, if they made one). */
 function twinePositions(story: ProcessedStory): Map<string, string> {
-  const auto = storyLayout(story.analysis.graph, story.project.project.startPassage);
+  // The start as the map has it: the world, for a story that starts there (see conversations.ts).
+  const start = story.analysis.graph.nodes.find((n) => n.isStart)?.id ?? story.project.project.startPassage;
+  const auto = storyLayout(story.analysis.graph, start);
   const pos = new Map([...auto].map(([id, p]) => [id, story.project.layout?.[id] ?? p]));
   const xs = [...pos.values()].map((p) => p.x);
   const ys = [...pos.values()].map((p) => p.y);
@@ -234,7 +238,17 @@ function sugarBody(p: Passage, speakers: Map<string, string>, nameOf: (id: strin
     blocks.push(text);
   };
   if (p.sceneHeading) add(`@@.scene;${sugarText(p.sceneHeading)}@@`);
+  // Lines shown only under conditions (@if): consecutive ones with the same conditions share one <<if>>, each on its own line.
+  let shownWhen = '';
   for (const b of p.content) {
+    const w = 'when' in b && b.when?.length ? b.when : undefined;
+    const key = w ? w.map(conditionToSugarCube).join(' and ') : '';
+    if (key !== shownWhen && b.type !== 'note') {
+      // Each on a line of its own (the importer reads them back that way).
+      if (shownWhen) silent.push('<</if>>\\\n');
+      if (key) silent.push(`<<if ${key}>>\\\n`);
+      shownWhen = key;
+    }
     switch (b.type) {
       case 'action':
         for (const para of paragraphs(b.text)) add(sugarText(para));
@@ -259,6 +273,7 @@ function sugarBody(p: Passage, speakers: Map<string, string>, nameOf: (id: strin
         break;
     }
   }
+  if (shownWhen) silent.push('<</if>>\\\n');
   // Effects and notes after the last paragraph sit just above the links.
   flushSilent();
 

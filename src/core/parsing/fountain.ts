@@ -156,7 +156,8 @@ export const fountainParser: Parser = {
         let parenthetical: string | undefined;
         const speech: string[] = [];
         const pendingParens: string[] = [];
-        for (; j < lines.length && lines[j].trim() !== ''; j++) {
+        // The speech runs to a blank line, or to a marker line (@else, @endif, a choice…), which is read as a marker.
+        for (; j < lines.length && lines[j].trim() !== '' && !isMarkerLine(lines[j]); j++) {
           const d = lines[j].trim();
           if (/^\(.*\)$/.test(d)) {
             if (speech.length === 0) parenthetical = d.slice(1, -1).trim();
