@@ -202,17 +202,17 @@ export function ReviewView({
         {!conversationsOf(project).length && passage && actFirst(project, passage) !== passage.id && (
           <button
             className="btn small"
-            title="Start a new group at this passage: it and the ones after it (up to the next group) can then be folded, here and on the story map. It's an act: the story plays the same."
+            title="Start a new group at the passage you're editing: it and the ones after it (up to the next group) can then be folded, here and on the story map. It's an act: the story plays the same."
             onClick={() => {
               const title = prompt('The group’s name:', passage.title);
               if (title?.trim()) update((d) => void startActAt(d, passage.id, title.trim()));
             }}
           >
-            Group from “{passage.title.length > 22 ? `${passage.title.slice(0, 21)}…` : passage.title}”…
+            Group from here…
           </button>
         )}
         {!groups.some((g) => g.foldId) && project.passages.length > 8 && (
-          <p className="muted small contents-hint">Long list? Pick a passage and use <em>Group from …</em> to fold the passages from there into a named group.</p>
+          <p className="muted small contents-hint">Long list? Pick a passage and use <em>Group from here</em> to fold the passages from there into a named group.</p>
         )}
         <button
           className="btn small"
