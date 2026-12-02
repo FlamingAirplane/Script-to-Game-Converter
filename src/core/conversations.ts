@@ -1,0 +1,168 @@
+import { actTitleFromId } from './acts';
+import type { Choice, Condition, Conversation, Passage, StoryProject } from './isr';
+
+// Conversations: a story made of chunks instead of one line. Each conversation is a group of passages the player can
+// start from "the world" (in a game, by walking up to someone) whenever its `opens` conditions hold. What connects
+// them is what the player picks up on the way: items, values, and what they learn. A conversation ends with LEAVE,
+// which goes back to the world; "-> END" still ends the whole story (the finale).
+//
+// Written in a script as
+//   @conversation bartender The Bartender   starts a conversation, and its first passage (the id is both)
+//   @opens {has card}                        the conversation is open only while this holds
+//   -> LEAVE                                 back to the world (a choice can lead there too)
+//   @conversation                            the passages after it are in no conversation
+//
+// The world itself is never stored: withWorld() derives it, as one more passage, wherever the story is played or
+// checked (the Ink, the exports, the story map, the playthroughs). Its choices are the conversations, offered while they
+// are open; when none is, the story ends. Everything that reads passages and choices then handles conversations
+// without knowing about them. In Ink the world is a knot whose first line carries #world and whose choices carry
+// #conversation:<id>, so a game can show its own world instead (see inkgen.ts).
+
+/** The target that leaves a conversation, back to the world. */
+export const LEAVE = 'LEAVE';
+/** The world's title, and the line it shows above the conversations. */
+export const WORLD_TITLE = 'The World';
+export const WORLD_LINE = 'Where to next?';
+
+/** The story's conversations, in order: the ones it lists, then any a passage names that it doesn't (titled from their id). */
+export function conversationsOf(project: Pick<StoryProject, 'conversations' | 'passages'>): Conversation[] {
+  const out = [...(project.conversations ?? [])];
+  const known = new Set(out.map((c) => c.id));
+  for (const p of project.passages)
+    if (p.conversation && !known.has(p.conversation)) {
+      known.add(p.conversation);
+      out.push({ id: p.conversation, title: actTitleFromId(p.conversation), opens: [] });
+    }
+  return out;
+}
+
+/** The conversation a passage is in, or undefined. */
+export function conversationOf(project: Pick<StoryProject, 'conversations' | 'passages'>, passage: Pick<Passage, 'conversation'>): Conversation | undefined {
+  return passage.conversation ? conversationsOf(project).find((c) => c.id === passage.conversation) : undefined;
+}
+
+/** Whether the story has a world: it has conversations, or something leaves to it. */
+export function usesWorld(project: Pick<StoryProject, 'conversations' | 'passages' | 'project'>): boolean {
+  if (conversationsOf(project).length) return true;
+  if (project.project.startPassage === LEAVE) return true;
+  return project.passages.some((p) => p.divert === LEAVE || p.choices.some((c) => c.target === LEAVE));
+}
+
+/** The world passage's id: "world", or "world_2"… when the story has a passage of that name. */
+export function worldId(project: Pick<StoryProject, 'passages'>): string {
+  const taken = new Set(project.passages.map((p) => p.id));
+  let id = 'world';
+  for (let n = 2; taken.has(id); n++) id = `world_${n}`;
+  return id;
+}
+
+/** The world's choice for a conversation: its id, so readers and the Ink agree on it. */
+export function worldChoiceId(world: string, conversation: string): string {
+  return `${world}_${conversation}`;
+}
+
+/** Conversations that can be started: their first passage exists. */
+function startable(project: Pick<StoryProject, 'conversations' | 'passages'>): Conversation[] {
+  const ids = new Set(project.passages.map((p) => p.id));
+  return conversationsOf(project).filter((c) => ids.has(c.id));
+}
+
+/**
+ * The story with its world added as a passage and every LEAVE pointing at it: what players get and the checks look at.
+ * Unchanged for a story without conversations.
+ */
+export function withWorld(project: StoryProject): StoryProject {
+  if (!usesWorld(project) || project.passages.some((p) => p.hub)) return project;
+  const world = worldId(project);
+  const to = (t: string) => (t === LEAVE ? world : t);
+  const choices: Choice[] = startable(project).map((c) => ({
+    id: worldChoiceId(world, c.id),
+    text: c.title,
+    target: c.id,
+    conditions: c.opens,
+    effects: [],
+    once: false,
+    origin: 'generated',
+    review: 'approved',
+  }));
+  const hub: Passage = {
+    id: world,
+    title: WORLD_TITLE,
+    content: [{ type: 'action', text: WORLD_LINE, origin: 'generated' }],
+    choices,
+    // When no conversation is open, the story is over. (Only reachable when every conversation has a condition.)
+    ...(choices.every((c) => c.conditions.length) ? { divert: 'END' } : {}),
+    isEnding: false,
+    origin: 'generated',
+    review: 'approved',
+    hub: true,
+  };
+  const passages = project.passages.map((p) =>
+    p.divert === LEAVE || p.choices.some((c) => c.target === LEAVE)
+      ? { ...p, ...(p.divert ? { divert: to(p.divert) } : {}), choices: p.choices.map((c) => (c.target === LEAVE ? { ...c, target: world } : c)) }
+      : p,
+  );
+  return { ...project, project: { ...project.project, startPassage: to(project.project.startPassage) }, passages: [...passages, hub] };
+}
+
+/** The passages in each conversation, in story order, with the passages in none (if any) first under `null`. */
+export function passagesByConversation<P extends Pick<Passage, 'conversation'>>(
+  project: Pick<StoryProject, 'conversations' | 'passages'>,
+  passages: P[],
+): { conversation: Conversation | null; passages: P[] }[] {
+  const all = conversationsOf(project);
+  const ids = new Set(all.map((c) => c.id));
+  const groups: { conversation: Conversation | null; passages: P[] }[] = [];
+  const none = passages.filter((p) => !p.conversation || !ids.has(p.conversation));
+  if (none.length) groups.push({ conversation: null, passages: none });
+  for (const c of all) groups.push({ conversation: c, passages: passages.filter((p) => p.conversation === c.id) });
+  return groups;
+}
+
+// Editing conversations (Review). Each changes the project in place, like the other editing operations (see
+// ui/projectOps.ts). A conversation's id is its first passage's id, so a conversation is always made from a passage.
+
+/** Makes the passage the start of a new conversation with this title (the conversation takes the passage's id). */
+export function startConversation(project: StoryProject, passageId: string, title: string) {
+  const p = project.passages.find((x) => x.id === passageId);
+  if (!p) return;
+  const all = conversationsOf(project).filter((c) => c.id !== passageId);
+  project.conversations = [...all, { id: passageId, title: title.replace(/\s+/g, ' ').trim() || p.title, opens: [] }];
+  p.conversation = passageId;
+}
+
+/** Puts a passage in a conversation (undefined: in none). */
+export function setPassageConversation(project: StoryProject, passageId: string, conversationId: string | undefined) {
+  const p = project.passages.find((x) => x.id === passageId);
+  if (!p) return;
+  if (!conversationId) delete p.conversation;
+  else {
+    if (!project.conversations?.some((c) => c.id === conversationId)) project.conversations = conversationsOf(project);
+    p.conversation = conversationId;
+  }
+}
+
+/** Gives a conversation a new title (its id stays, so the game's references to it keep working). */
+export function renameConversation(project: StoryProject, conversationId: string, title: string) {
+  project.conversations = conversationsOf(project).map((c) => (c.id === conversationId ? { ...c, title } : c));
+}
+
+/** Changes what a conversation needs to be open. */
+export function setOpens(project: StoryProject, conversationId: string, opens: Condition[]) {
+  project.conversations = conversationsOf(project).map((c) => (c.id === conversationId ? { ...c, opens } : c));
+}
+
+/** Removes a conversation: its passages are in none (and LEAVE still goes to the world, if any is left). */
+export function removeConversation(project: StoryProject, conversationId: string) {
+  for (const p of project.passages) if (p.conversation === conversationId) delete p.conversation;
+  const left = conversationsOf(project).filter((c) => c.id !== conversationId);
+  if (left.length) project.conversations = left;
+  else delete project.conversations;
+}
+
+/** How a target reads for writers: "back to the world" for LEAVE, "the end" for END, else the passage's title. */
+export function targetTitle(project: Pick<StoryProject, 'passages'>, target: string): string {
+  if (target === LEAVE) return 'back to the world';
+  if (target === 'END') return 'the end';
+  return project.passages.find((p) => p.id === target)?.title ?? target;
+}

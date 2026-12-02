@@ -7,6 +7,9 @@ import type { Marker } from './types';
 //   @end                             mark the current passage as an ending
 //   @cutscene                        the current passage is a cutscene: only its dialogue, playing by itself
 //   @act <id> [Title words]          the passages after it are in this act (a bare @act: in no act)
+//   @conversation <id> [Title words] starts a conversation and its first passage (a bare @conversation: in none)
+//   @opens {condition}               the current conversation is open only while this holds
+//   -> LEAVE                         end the conversation: back to the world (see conversations.ts)
 //   -> <target>                      unconditional divert
 //   @item <id> ["Display Name"] [consumable]
 //   @var <id> = <true|false|number|"text">
@@ -18,7 +21,7 @@ import type { Marker } from './types';
 //   + {has key} [Choice text] -> target @forced       while it's open, the only choice in the passage
 //   - [Choice text](#target)         Markdown link form
 
-const KEYWORDS = new Set(['passage', 'start', 'end', 'cutscene', 'act', 'pause', 'exit', 'cue', 'item', 'var', 'give', 'take', 'set', 'add']);
+const KEYWORDS = new Set(['passage', 'start', 'end', 'cutscene', 'act', 'conversation', 'opens', 'pause', 'exit', 'cue', 'item', 'var', 'give', 'take', 'set', 'add']);
 
 export function isMarkerLine(line: string): boolean {
   const t = line.trim();
@@ -72,15 +75,20 @@ function parseEffects(rest: string): Effect[] {
   return effects;
 }
 
+/** A divert or choice target as written: LEAVE in any case is the world (see conversations.ts). */
+function target(t: string): string {
+  return t.toUpperCase() === 'LEAVE' ? 'LEAVE' : t;
+}
+
 export function parseMarker(line: string): Marker | null {
   const t = line.trim();
   let m = /^->\s*([A-Za-z_][\w.]*)\s*$/.exec(t);
-  if (m) return m[1].toUpperCase() === 'END' ? { type: 'end' } : { type: 'divert', target: m[1] };
+  if (m) return m[1].toUpperCase() === 'END' ? { type: 'end' } : { type: 'divert', target: target(m[1]) };
 
   m = /^([*+])\s*((?:\{[^}]*\}\s*)*)\[([^\]]+)\]\s*(?:->\s*([A-Za-z_][\w.]*))?(.*)$/.exec(t);
   if (m) {
     const conds = [...m[2].matchAll(/\{([^}]*)\}/g)].map((x) => parseCondition(x[1]));
-    return { type: 'choice', once: m[1] === '*', conditions: conds, text: m[3].trim(), target: m[4] ?? '', effects: parseEffects(m[5]), ...(/(?:^|\s)@forced\b/.test(m[5]) ? { forced: true } : {}) };
+    return { type: 'choice', once: m[1] === '*', conditions: conds, text: m[3].trim(), target: m[4] ? target(m[4]) : '', effects: parseEffects(m[5]), ...(/(?:^|\s)@forced\b/.test(m[5]) ? { forced: true } : {}) };
   }
   m = /^[-*]\s+\[([^\]]+)\]\(#([^)]+)\)(.*)$/.exec(t);
   if (m) return { type: 'choice', once: false, conditions: [], text: m[1].trim(), target: m[2].trim(), effects: parseEffects(m[3]), ...(/(?:^|\s)@forced\b/.test(m[3]) ? { forced: true } : {}) };
@@ -104,6 +112,19 @@ export function parseMarker(line: string): Marker | null {
       if (!rest.trim()) return { type: 'act' };
       const p = /^([A-Za-z_]\w*)\s*(.*)$/.exec(rest.trim());
       return p ? { type: 'act', id: p[1], ...(p[2].trim() ? { title: p[2].trim() } : {}) } : null;
+    }
+    case 'conversation': {
+      // @conversation bartender The Bartender: a conversation, starting with a passage of the same id. A bare one ends it.
+      if (!rest.trim()) return { type: 'conversation' };
+      const p = /^([A-Za-z_]\w*)\s*(.*)$/.exec(rest.trim());
+      return p ? { type: 'conversation', id: p[1], ...(p[2].trim() ? { title: p[2].trim() } : {}) } : null;
+    }
+    case 'opens': {
+      // @opens {has card} {trust >= 2}, or without braces: @opens knows back_room.
+      const r = rest.trim();
+      if (!r) return null;
+      const braced = [...r.matchAll(/\{([^}]*)\}/g)].map((x) => x[1]);
+      return { type: 'opens', conditions: (braced.length ? braced : [r]).map(parseCondition) };
     }
     case 'pause':
       return { type: 'pause' };

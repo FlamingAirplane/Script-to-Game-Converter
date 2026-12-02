@@ -24,6 +24,7 @@ Contents
 8. [A worked example](#8-a-worked-example)
 9. [What the exports do with markers](#9-what-the-exports-do-with-markers)
 10. [Mistakes the app catches](#10-mistakes-the-app-catches)
+11. [Conversations: a story in chunks](#11-conversations-a-story-in-chunks)
 
 ## 1. From script to game
 
@@ -94,6 +95,9 @@ don't start with a digit: `archive_key`, `act2_finale`.
 | `@set id = value` / `@add id n` | Sets a variable, or adds to it (`n` can be negative). |
 | `@pause` | A Continue break: what follows waits for the player. |
 | `@cutscene` | This passage is a cutscene: only its dialogue, playing by itself. |
+| `@conversation id Optional Title` | Starts a conversation, and its first passage (same id). A bare `@conversation` ends it. |
+| `@opens {condition}` | The conversation is offered only while the condition is true. |
+| `-> LEAVE` | Ends the conversation: back to the world, where the player picks the next one. |
 | `@exit name Note for the game` | An exit to the game: the dialogue stops until the game resumes it. |
 | `@cue name value` | A cue for the game, such as music or a screen shake (an Ink tag `#name:value`). |
 | `## Heading {#id}` | Markdown only: a heading that becomes a passage with the id you choose. |
@@ -544,3 +548,91 @@ the line it came from:
 
 A misspelt marker (say `@pasage`) isn't recognised, so it's kept as ordinary text and shows up in Review and Playtest where
 you'll spot it.
+
+## 11. Conversations: a story in chunks
+
+Not every story is one line. In a game where the player walks around and talks to people, the story is a set of
+**conversations**, each its own chunk, and what connects them is what the player finds on the way: an item, a value, a
+fact someone let slip. One conversation opens the next, and they add up to something bigger.
+
+```fountain
+@item card "Member's Card"
+@var heard = false
+
+@conversation bartender The Bartender
+BARTENDER
+New face. Looking for work?
+
+* [Ask about the back room] -> rumor
++ [Leave] -> LEAVE
+
+@passage rumor
+@set heard
+BARTENDER
+Members only. Talk to Vinnie.
+
+@conversation vinnie Vinnie
+@opens {heard}
+VINNIE
+Who told you about that?
+
++ [Ask for a card] -> card
++ [Leave] -> LEAVE
+
+@passage card
+@give card
+VINNIE
+Fine. Here.
+
+@conversation back_room The Back Room
+@opens {has card}
+DEALER
+Sit down.
+
+@end
+```
+
+- `@conversation bartender The Bartender` starts a conversation and its first passage, both called `bartender`. The
+  title is what the player picks it by. The `@passage`s after it are part of it, until the next `@conversation` (a bare
+  `@conversation` ends it: the passages after it are in none).
+- `@opens {…}` takes the same [conditions](#6-conditions) as a choice. Without it, a conversation is always open.
+- `-> LEAVE` ends the conversation, back to the world (a choice can lead there too: `+ [Leave] -> LEAVE`). A passage
+  that says nowhere to go goes on to the next passage of its conversation, and the last one goes back to the world.
+- `-> END` and `@end` still end the whole story: that's the finale.
+
+**The world.** Pen to Ink adds the place conversations are picked from. A story that begins with a conversation begins
+there; a story can also begin in one line (an opening passage, then `-> LEAVE`) and open up. In Playtest, the playable
+page, Twine and Ren'Py the world is a *Where to next?* page with one choice per open conversation (Playtest shows the
+locked ones and what they need); when none is open, the story ends. In a game, the game is the world: the player
+walks up to someone instead.
+
+```mermaid
+flowchart LR
+    W(["The World"]) --> B["The Bartender"]
+    W -. "heard" .-> V["Vinnie"]
+    W -. "has card" .-> R["The Back Room"]
+    B -->|"LEAVE"| W
+    V -->|"LEAVE"| W
+    R --> E(["END"])
+```
+
+In Ink each conversation is marked with a comment before its first knot, `// @conversation bartender The Bartender`, and
+the world is a knot after `// @world`:
+
+```ink
+// @world
+=== world ===
+Where to next? #world
++ [The Bartender #id:world_bartender #conversation:bartender]
+    -> bartender
++ {(heard == true)} [Vinnie #id:world_vinnie #conversation:vinnie]
+    -> vinnie
++ {has_card} [The Back Room #id:world_back_room #conversation:back_room]
+    -> back_room
+```
+
+In Review, **Passage settings → 💬 Conversation** puts a passage in a conversation or starts a new one there, and the
+passage a conversation starts with sets its title and when it's open. *Back to the world* is offered wherever a choice or
+a passage says where it goes. Diagnostics warns when nothing leads back to the world, or a conversation has no passage
+to start with.
+

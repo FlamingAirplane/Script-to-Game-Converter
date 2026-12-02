@@ -34,6 +34,7 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
         <label className="field">
           <span className="muted small">Start passage</span>
           <select className="input" value={project.project.startPassage} onChange={(e) => update((d) => (d.project.startPassage = e.target.value))}>
+            {(project.conversations?.length || project.project.startPassage === 'LEAVE') && <option value="LEAVE">The world (the player picks a conversation)</option>}
             {project.passages.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.title} ({p.id})

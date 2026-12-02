@@ -255,7 +255,11 @@ export function GraphView({
       cancelAnimationFrame(frame);
     };
   }, []);
+  // The world (see core/conversations.ts) is on the map but isn't a passage to edit.
+  const editable = (id: string) => project.passages.some((p) => p.id === id);
+  const openPassage = (id: string) => editable(id) && onOpen(id);
   const inspect = (id: string) => {
+    if (!editable(id)) return;
     // The panel narrows the map: keep the view where it is rather than refitting under the reader's hand.
     moved.current = true;
     onSelect(id);
@@ -432,7 +436,7 @@ export function GraphView({
                     dragging={dragging}
                     setHover={setHover}
                     unfold={unfold}
-                    onOpen={onOpen}
+                    onOpen={openPassage}
                     inspect={inspect}
                   />
                 </g>

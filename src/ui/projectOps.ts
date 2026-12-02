@@ -10,7 +10,11 @@ export function renamePassage(p: StoryProject, from: string, to: string): string
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(to)) return 'Use letters, digits and underscores; do not start with a digit.';
   if (p.passages.some((x) => x.id === to)) return `"${to}" is already used.`;
   if (['END', 'DONE'].includes(to.toUpperCase())) return 'That name is reserved by Ink.';
+  if (to.toUpperCase() === 'LEAVE') return 'LEAVE means “back to the world”, so a passage can’t be called that.';
+  // A conversation's id is its first passage's id: they're renamed together.
+  if (p.conversations?.some((c) => c.id === from)) p.conversations = p.conversations.map((c) => (c.id === from ? { ...c, id: to } : c));
   for (const ps of p.passages) {
+    if (ps.conversation === from) ps.conversation = to;
     if (ps.id === from) ps.id = to;
     if (ps.divert === from) ps.divert = to;
     for (const c of ps.choices) if (c.target === from) c.target = to;
@@ -31,6 +35,9 @@ export function addPassage(p: StoryProject, afterId?: string): Passage {
   // A passage added after one in an act is in that act too.
   const act = idx >= 0 ? p.passages[idx].act : undefined;
   if (act) passage.act = act;
+  // …and in its conversation.
+  const conversation = idx >= 0 ? p.passages[idx].conversation : undefined;
+  if (conversation) passage.conversation = conversation;
   if (idx >= 0) p.passages.splice(idx + 1, 0, passage);
   else p.passages.push(passage);
   return passage;
@@ -103,7 +110,7 @@ export function lineToChoice(
   if (!canBecomeChoice(block)) return { error: 'Only a line of narration or dialogue can become a choice.' };
   const label = text.replace(/\s+/g, ' ').trim();
   if (!label) return { error: 'Give the choice some words for the player to click.' };
-  if (to.kind === 'existing' && to.target !== 'END' && !p.passages.some((x) => x.id === to.target)) return { error: 'That passage no longer exists.' };
+  if (to.kind === 'existing' && to.target !== 'END' && to.target !== 'LEAVE' && !p.passages.some((x) => x.id === to.target)) return { error: 'That passage no longer exists.' };
 
   let target = to.kind === 'existing' ? to.target : '';
   let newPassageId: string | undefined;
@@ -344,10 +351,10 @@ export function addScene(p: StoryProject, s: NewScene): Passage | string {
   const from = s.from ? p.passages.find((x) => x.id === s.from) : undefined;
   if (s.link !== 'none' && !from) return 'Choose the passage it comes after.';
   if (s.link === 'continue' && from && !goesStraightOn(from)) return `“${from.title}” ends with choices, so add the scene as a new choice instead.`;
-  if (s.then && s.then !== 'END' && !p.passages.some((x) => x.id === s.then)) return 'The passage it goes to next doesn’t exist.';
+  if (s.then && s.then !== 'END' && s.then !== 'LEAVE' && !p.passages.some((x) => x.id === s.then)) return 'The passage it goes to next doesn’t exist.';
   const taken = new Set(p.passages.map((x) => x.id));
   if (s.id !== undefined) {
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(s.id) || ['END', 'DONE'].includes(s.id.toUpperCase())) return `“${s.id}” can’t be a passage name: use letters, digits and underscores.`;
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(s.id) || ['END', 'DONE', 'LEAVE'].includes(s.id.toUpperCase())) return `“${s.id}” can’t be a passage name: use letters, digits and underscores.`;
     if (taken.has(s.id)) return `There’s already a passage called “${s.id}”.`;
   }
   const retargetPassage = s.retarget ? p.passages.find((x) => x.id === s.retarget!.passageId) : undefined;

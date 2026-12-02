@@ -29,16 +29,17 @@ export function ChoiceEditor({
         <input className="input choice-text" value={choice.text} onChange={(e) => onChange((c) => (c.text = e.target.value))} aria-label="Choice text" />
         <span className="muted">→</span>
         <select className="input small target" aria-label="Where this choice leads" value={choice.target} onChange={(e) => (e.target.value === '__new' ? onNewTarget() : onChange((c) => (c.target = e.target.value)))}>
-          {!project.passages.some((p) => p.id === choice.target) && choice.target !== 'END' && <option value={choice.target}>⚠ {choice.target || '(none)'}</option>}
+          {!project.passages.some((p) => p.id === choice.target) && choice.target !== 'END' && choice.target !== 'LEAVE' && <option value={choice.target}>⚠ {choice.target || '(none)'}</option>}
           {project.passages.map((p) => (
             <option key={p.id} value={p.id}>
               {p.title}
             </option>
           ))}
           <option value="END">— End —</option>
+          {(project.conversations?.length || choice.target === 'LEAVE') && <option value="LEAVE">— Back to the world —</option>}
           <option value="__new">+ A new scene…</option>
         </select>
-        <button className="icon" title="Open the scene this leads to" aria-label="Open the scene this leads to" disabled={choice.target === 'END'} onClick={onGo}>
+        <button className="icon" title="Open the scene this leads to" aria-label="Open the scene this leads to" disabled={choice.target === 'END' || choice.target === 'LEAVE'} onClick={onGo}>
           <ArrowUpRight size={15} aria-hidden />
         </button>
       </div>
@@ -109,7 +110,7 @@ export function ChoiceEditor({
   );
 }
 
-function AddCondition({ project, onAdd }: { project: StoryProject; onAdd: (c: Condition) => void }) {
+export function AddCondition({ project, onAdd, label = 'Add a condition: show this choice only when…' }: { project: StoryProject; onAdd: (c: Condition) => void; label?: string }) {
   const options = [
     ...project.items.flatMap((i) => [
       { label: `the player has ${i.displayName}`, cond: { type: 'has_item', itemId: i.id } as Condition },
@@ -122,7 +123,7 @@ function AddCondition({ project, onAdd }: { project: StoryProject; onAdd: (c: Co
   ];
   if (!options.length) return null;
   return (
-    <select className="input tiny-select" aria-label="Add a condition: show this choice only when…" value="" onChange={(e) => e.target.value && onAdd(options[+e.target.value].cond)}>
+    <select className="input tiny-select" aria-label={label} value="" onChange={(e) => e.target.value && onAdd(options[+e.target.value].cond)}>
       <option value="">+ condition</option>
       {options.map((o, i) => (
         <option key={i} value={i}>
