@@ -171,7 +171,10 @@ export function buildTwee(story: ProcessedStory, kind: TwineKind = 'sugarcube'):
   const actIds = new Set(actsOf(project).map((a) => a.id));
   for (const p of project.passages)
     parts.get(p.id)!.forEach((part, k) => {
-      const tagList = [...(!plain && part.isEnding ? ['ending'] : []), ...(p.act && actIds.has(p.act) ? [`act:${p.act}`] : [])];
+      // Conversations (see conversations.ts): their passages are tagged conversation:<id>, the one each starts at also
+      // conversation-start, and the world world, so the Twine importer can bring them back.
+      const convTags = p.hub ? ['world'] : p.conversation ? [`conversation:${p.conversation}`, ...(p.conversation === p.id && k === 0 ? ['conversation-start'] : [])] : [];
+      const tagList = [...(!plain && part.isEnding ? ['ending'] : []), ...(p.act && actIds.has(p.act) ? [`act:${p.act}`] : []), ...convTags];
       const tags = tagList.length ? ` [${tagList.join(' ')}]` : '';
       const [x, y] = (positions.get(p.id) ?? '100,100').split(',').map(Number);
       out.push(`:: ${nameOf(part.id)}${tags} {"position":"${x},${y + k * 130}"}`);

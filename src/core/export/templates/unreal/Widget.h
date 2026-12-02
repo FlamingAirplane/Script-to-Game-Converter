@@ -156,6 +156,8 @@ private:
     UFUNCTION() void HandleContinue();
     UFUNCTION() void HandleEnded();
     UFUNCTION() void HandleExit(const FString& ExitName);
+    UFUNCTION() void HandleWorld(const FString& Left);
+    UFUNCTION() void HandleConversation(const FString& Conversation);
     UFUNCTION() void HandleResumed();
     UFUNCTION() void HandleRestarted();
     UFUNCTION() void HandleStatus(const FString& Message);

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Story } from 'inkjs/full';
 import { analyze } from '../src/core/analyzer';
 import { conversationMap, conversationsOf, LEAVE, withWorld } from '../src/core/conversations';
+import { ADAPTERS } from '../src/core/export';
 import { buildRenpy } from '../src/core/export/renpy';
 import { buildTwee } from '../src/core/export/twine';
 import { generateInk } from '../src/core/inkgen';
@@ -274,5 +275,37 @@ describe('the conversation map', () => {
     const d = analyze(project).diagnostics.filter((x) => x.code === 'CONVERSATION_NEVER_OPENS');
     expect(d.map((x) => x.entityId)).toEqual(['vinnie', 'back_room']);
     expect(d[1].message).toContain('which only “Vinnie” gives');
+  });
+});
+
+describe('conversations in the engines', () => {
+  it('gives Unity the world, the conversations, the Journal and a Conversation Trigger', async () => {
+    const { project } = await build(BAR.replace('@set heard', '@set heard\n@learn tip "Vinnie hands out the cards."'));
+    const story = processProject(project);
+    const unity = await ADAPTERS.unity.export(story, { engine: 'unity', projectName: 'Bar', engineVersion: '6000.0', integrationRef: 'v1.2.3', includeDemo: false });
+    const u = (end: string) => String(unity.files.find((f) => f.path.endsWith(end))!.content);
+    const info = u('StoryInfo.cs');
+    expect(info).toContain('public const string WorldKnot = "world";');
+    expect(info).toContain('public static readonly string[] Conversations = { "bartender", "vinnie", "back_room" };');
+    expect(info).toContain('public static readonly string[] ConversationNeeds = { "", "heard is yes", "Member\'s Card" };');
+    expect(info).toContain('public static readonly string[] PassageConversations = { "bartender", "bartender", "vinnie", "vinnie", "back_room", "" };');
+    expect(info).toContain('public static readonly string[] JournalTexts = { "Vinnie hands out the cards." };');
+    expect(u('NarrativeController.cs')).toContain('public bool StartConversation(string conversation)');
+    expect(u('NarrativeConversationTrigger.cs')).toContain('[StoryConversation, Tooltip(');
+    expect(u('StoryPointDrawers.cs')).toContain('[CustomPropertyDrawer(typeof(StoryConversationAttribute))]');
+  });
+
+  it('gives Unreal the world, the conversations and the Journal in StoryInfo.json, and a Conversation Trigger', async () => {
+    const { project } = await build(BAR);
+    const story = processProject(project);
+    const unreal = await ADAPTERS.unreal.export(story, { engine: 'unreal', projectName: 'Bar', engineVersion: '5.7', integrationRef: 'v1.2.3', includeDemo: false });
+    const r = (end: string) => String(unreal.files.find((f) => f.path.endsWith(end))!.content);
+    const data = JSON.parse(r('StoryInfo.json'));
+    expect(data.world.knot).toBe('world');
+    expect(data.world.conversations.map((c: { id: string }) => c.id)).toEqual(['bartender', 'vinnie', 'back_room']);
+    expect(data.passages.find((p: { id: string }) => p.id === 'card').conversation).toBe('vinnie');
+    expect(data.reservedTags).toEqual(expect.arrayContaining(['world', 'conversation']));
+    expect(r('NarrativeConversationTrigger.h')).toContain('UNarrativeConversationTriggerComponent : public UActorComponent');
+    expect(r('NarrativeBridgeComponent.h')).toContain('bool StartConversation(const FString& Conversation);');
   });
 });

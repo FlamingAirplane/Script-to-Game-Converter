@@ -10,7 +10,7 @@ import { audioFileName } from '../audio';
 import { translationSheet } from './translations';
 import {normaliseUnityTheme, unityThemeJson, panelThemeOf } from './unityTheme';
 import { SETTINGS_CS, THEME_CS, VIEW_CS } from './unityUi';
-import { ADDRESSABLES_SETUP_CS, CONTROLLER_CS, CUE_PLAYER_CS, DEBUGGER_CS, EDITOR_CS, GATED_CHOICE_CS, INVENTORY_CS, LOCALIZATION_CS, LOCALIZATION_TABLES_CS, PLAY_TESTS_CS, ROUTES_RUNNER_CS, ROUTE_TESTS_CS, SAVE_STORAGE_CS, TMP_SETUP_CS } from './templates.generated';
+import { ADDRESSABLES_SETUP_CS, CONTROLLER_CS, CONVERSATION_TRIGGER_CS, CUE_PLAYER_CS, DEBUGGER_CS, EDITOR_CS, GATED_CHOICE_CS, INVENTORY_CS, LOCALIZATION_CS, LOCALIZATION_TABLES_CS, PLAY_TESTS_CS, ROUTES_RUNNER_CS, ROUTE_TESTS_CS, SAVE_STORAGE_CS, TMP_SETUP_CS } from './templates.generated';
 import {
   editorAsmdef,
   ENTER_DIALOGUE_TRIGGER_CS,
@@ -91,6 +91,7 @@ export const unityAdapter: EngineAdapter = {
       { path: `${pkg}Runtime/NarrativeLocalization.cs`, content: cs(LOCALIZATION_CS) },
       { path: `${pkg}Runtime/NarrativeCuePlayer.cs`, content: cs(CUE_PLAYER_CS) },
       { path: `${pkg}Runtime/NarrativeEnterDialogueTrigger.cs`, content: cs(ENTER_DIALOGUE_TRIGGER_CS) },
+      { path: `${pkg}Runtime/NarrativeConversationTrigger.cs`, content: cs(CONVERSATION_TRIGGER_CS) },
       { path: `${pkg}Runtime/NarrativeController.cs`, content: cs(CONTROLLER_CS) },
       { path: `${pkg}Runtime/NarrativeTheme.cs`, content: cs(THEME_CS) },
       { path: `${pkg}Runtime/NarrativeView.cs`, content: cs(VIEW_CS) },

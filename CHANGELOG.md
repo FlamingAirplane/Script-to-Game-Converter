@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Conversations in Unity and Unreal.** *Game Is The World* on the story hands back to the game whenever a conversation
+  ends (`WorldReached`), and the panel steps aside; `StartConversation(id)` starts one when it's open, and
+  `OpenConversations`, `ConversationNeeds` and `KnownClues` tell the game who has something to say and what the player
+  knows. A new **Conversation Trigger** starts a character's conversation when the player walks up, and shows an
+  optional "!" only while it's open. A new sample, *Last Call*, shows conversations, a clue and an item working together.
 - **Graph → Conversations, and dead ends.** A new view on the Graph tab lays the conversations out in the order they can
   open, with arrows labelled by what connects them (an item, a clue, a value) and what each needs and gives. The same
   reckoning warns about a conversation that can never open in any order of play (*it needs Member's Card, which only

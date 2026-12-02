@@ -7,7 +7,7 @@ import type { EngineAdapter, ExportFile, ExportOptions, ExportResult } from './t
 import { finalize } from './unity';
 import {normaliseUnityTheme, panelThemeOf } from './unityTheme';
 import { COMPONENT_CPP, COMPONENT_H } from './unrealComponent';
-import { CUE_PLAYER_CPP, CUE_PLAYER_H, ENTER_DIALOGUE_TRIGGER_CPP, ENTER_DIALOGUE_TRIGGER_H, INVENTORY_COMPONENT_H, TRIGGER_CPP, TRIGGER_H } from './unrealCues';
+import { CONVERSATION_TRIGGER_CPP, CONVERSATION_TRIGGER_H, CUE_PLAYER_CPP, CUE_PLAYER_H, ENTER_DIALOGUE_TRIGGER_CPP, ENTER_DIALOGUE_TRIGGER_H, INVENTORY_COMPONENT_H, TRIGGER_CPP, TRIGGER_H } from './unrealCues';
 import { EDITOR_INK_IMPORT_CPP, EDITOR_INK_IMPORT_H, EDITOR_MODULE_CPP, EDITOR_STORY_DATA_TESTS_CPP, EDITOR_TESTS_CPP, editorBuildCs, keySamples } from './unrealEditor';
 import { CONDITION_H, fillUnreal, INK_COMPAT_CPP, INK_COMPAT_H, INK_CPP, INK_H, INK_OBSERVER_H, INVENTORY_H, LOCALIZATION_CPP, LOCALIZATION_H, SAVE_STORAGE_H, SETTINGS_CPP, SETTINGS_H, STORY_DATA_CPP, STORY_DATA_H, TYPES_H } from './unrealRuntime';
 import { conditionChecks, storyInfoData } from './unrealStoryData';
@@ -113,6 +113,8 @@ export const unrealAdapter: EngineAdapter = {
       { path: `${src}NarrativeStoryTrigger.cpp`, content: fill(TRIGGER_CPP) },
       { path: `${src}NarrativeEnterDialogueTrigger.h`, content: fill(ENTER_DIALOGUE_TRIGGER_H) },
       { path: `${src}NarrativeEnterDialogueTrigger.cpp`, content: fill(ENTER_DIALOGUE_TRIGGER_CPP) },
+      { path: `${src}NarrativeConversationTrigger.h`, content: fill(CONVERSATION_TRIGGER_H) },
+      { path: `${src}NarrativeConversationTrigger.cpp`, content: fill(CONVERSATION_TRIGGER_CPP) },
       { path: `${src}NarrativeSimpleInventory.h`, content: fill(INVENTORY_COMPONENT_H) },
       // The look comes only from Content/NarrativeBridge/Data/Theme.json; these defaults are the same for every story.
       { path: `${src}NarrativeTheme.h`, content: fill(themeH(normaliseUnityTheme(undefined))) },

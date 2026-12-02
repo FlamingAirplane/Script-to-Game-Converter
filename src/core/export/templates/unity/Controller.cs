@@ -49,6 +49,9 @@ namespace __NAMESPACE__
         [Tooltip("Optional translation sheet (a CSV like the package's Translations.csv, with a column per language). Empty: the package's. See NarrativeLocalization.")]
         public TextAsset translations;
 
+        [Tooltip("For a story with conversations: the game is the world. When a conversation ends (LEAVE), the dialogue hands back to the game (WorldReached) instead of listing the conversations to pick; start one with StartConversation(id) or a Conversation Trigger. Off: the story panel lists them, as Playtest does.")]
+        public bool gameIsTheWorld;
+
         [Header("Saves")]
         [Tooltip("Save slots the story panel's Save and Load offer. 0 keeps the single quick save (SaveToPrefs).")]
         [Range(0, 9)] public int saveSlots = 3;
@@ -77,6 +80,10 @@ namespace __NAMESPACE__
         public TextEvent onExit = new TextEvent();
         [Tooltip("The game resumed the dialogue after an exit.")]
         public UnityEvent onResume = new UnityEvent();
+        [Tooltip("A conversation ended and the story is back in the world: the conversation it left (empty at the start).")]
+        public TextEvent onWorld = new TextEvent();
+        [Tooltip("A conversation started: its id (one of StoryInfo.Conversations).")]
+        public TextEvent onConversationStarted = new TextEvent();
 
         public struct Line
         {
@@ -129,6 +136,14 @@ namespace __NAMESPACE__
         public event Action<string> ExitReached;
         /// <summary>The game resumed the dialogue after an exit.</summary>
         public event Action Resumed;
+        /// <summary>
+        /// The story is back in the world (StoryInfo.WorldKnot): a conversation ended with LEAVE, or a story that begins
+        /// in the world started. Gives the conversation it left ("" when none). With gameIsTheWorld the dialogue waits
+        /// here for StartConversation(id); otherwise the conversations are offered as choices too.
+        /// </summary>
+        public event Action<string> WorldReached;
+        /// <summary>A conversation started (StartConversation, or its choice in the world): its id.</summary>
+        public event Action<string> ConversationStarted;
 
         public Story Story { get; private set; }
         public bool HasEnded { get; private set; }
@@ -145,6 +160,83 @@ namespace __NAMESPACE__
 
         /// <summary>The dialogue has handed over to the game and waits for Resume() or ResumeAt(passage).</summary>
         public bool IsAtExit => CurrentExit != null;
+
+        /// <summary>The story is in the world, between conversations (see StoryInfo.WorldKnot).</summary>
+        public bool IsInWorld => Story != null && StoryInfo.WorldKnot.Length > 0 && Story.currentChoices.Count > 0 && KnotOf(Story.currentChoices[0].sourcePath) == StoryInfo.WorldKnot;
+
+        /// <summary>The conversation the reader is in (one of StoryInfo.Conversations), or "" outside one.</summary>
+        public string CurrentConversation => IsInWorld ? "" : StoryInfo.ConversationOf(CurrentPassage ?? "");
+
+        /// <summary>
+        /// Whether a conversation is open now: what its @opens needs holds (an item, a clue, a value). A conversation
+        /// with no conditions is always open.
+        /// </summary>
+        public bool IsConversationOpen(string conversation)
+        {
+            var i = Array.IndexOf(StoryInfo.Conversations, conversation);
+            if (i < 0) return false;
+            foreach (var g in StoryInfo.GatedChoices)
+                if (g.Passage == StoryInfo.WorldKnot && g.Text == StoryInfo.ConversationTitles[i]) return Story != null && g.Missing(ReadVariable).Length == 0;
+            return true;
+        }
+
+        /// <summary>What a conversation still needs, in plain words (empty when it's open), e.g. for a hint over someone's head.</summary>
+        public string[] ConversationNeeds(string conversation)
+        {
+            var i = Array.IndexOf(StoryInfo.Conversations, conversation);
+            if (i < 0 || Story == null) return new string[0];
+            foreach (var g in StoryInfo.GatedChoices)
+                if (g.Passage == StoryInfo.WorldKnot && g.Text == StoryInfo.ConversationTitles[i]) return g.Missing(ReadVariable);
+            return new string[0];
+        }
+
+        /// <summary>The conversations open now, in story order.</summary>
+        public List<string> OpenConversations
+        {
+            get
+            {
+                var open = new List<string>();
+                foreach (var c in StoryInfo.Conversations) if (IsConversationOpen(c)) open.Add(c);
+                return open;
+            }
+        }
+
+        /// <summary>
+        /// Starts a conversation (one of StoryInfo.Conversations), e.g. when the player walks up to someone: from the
+        /// world it's picked like its choice; from anywhere else the page starts afresh there, keeping what the story
+        /// knows. Starts the story first if it hasn't started. Returns false when it isn't open.
+        /// </summary>
+        public bool StartConversation(string conversation)
+        {
+            if (Array.IndexOf(StoryInfo.Conversations, conversation) < 0) { ReportError("There is no conversation called " + conversation + "."); return false; }
+            if (Story == null) StartStory();
+            if (Story == null || !IsConversationOpen(conversation)) return false;
+            if (IsInWorld)
+                for (int i = 0; i < Story.currentChoices.Count; i++)
+                    if (Story.currentChoices[i].tags != null && Story.currentChoices[i].tags.Contains("conversation:" + conversation))
+                    {
+                        Choose(i);
+                        ConversationStarted?.Invoke(conversation);
+                        onConversationStarted.Invoke(conversation);
+                        return true;
+                    }
+            EnterAt(conversation);
+            ConversationStarted?.Invoke(conversation);
+            onConversationStarted.Invoke(conversation);
+            return true;
+        }
+
+        /// <summary>What the player has learned (@learn), as the Journal shows it, in story order.</summary>
+        public List<string> KnownClues
+        {
+            get
+            {
+                var known = new List<string>();
+                for (int i = 0; i < StoryInfo.JournalVariables.Length; i++)
+                    if (ReadVariable(StoryInfo.JournalVariables[i]) is bool b && b) known.Add(NarrativeLocalization.Translate(StoryInfo.JournalTexts[i]));
+                return known;
+            }
+        }
 
         /// <summary>The passage (ink knot, one of StoryInfo.Passages) the reader is in, or null before the story starts.</summary>
         public string CurrentPassage
@@ -528,6 +620,7 @@ namespace __NAMESPACE__
 
         void Advance()
         {
+            var leaving = CurrentConversation;
             SyncFromAuthority();
             while (Story.canContinue)
             {
@@ -549,6 +642,13 @@ namespace __NAMESPACE__
                     if (!IsStoryTag(t)) { TagFound?.Invoke(t); onTag.Invoke(t); }
             }
             AutosaveIfNewPassage();
+            if (IsInWorld)
+            {
+                WorldReached?.Invoke(leaving);
+                onWorld.Invoke(leaving);
+                // The game is the world: the dialogue waits for StartConversation instead of offering them.
+                if (gameIsTheWorld) return;
+            }
             if (IsAtExit) { ExitReached?.Invoke(CurrentExit); onExit.Invoke(CurrentExit); }
             else if (IsWaitingForContinue) { ContinueShown?.Invoke(); onContinue.Invoke(); }
             else if (Story.currentChoices.Count > 0) { ChoicesShown?.Invoke(Story.currentChoices); onChoices.Invoke(); }
@@ -571,7 +671,7 @@ namespace __NAMESPACE__
         }
 
         static bool IsStoryTag(string t) =>
-            t == "transition" || t == "cutscene" || t.StartsWith("speaker:") || t.StartsWith("scene:") || t.StartsWith("paren:") || t.StartsWith("ext:") || t.StartsWith("image:") || t.StartsWith("audio:") || t.StartsWith("id:");
+            t == "transition" || t == "cutscene" || t == "world" || t.StartsWith("conversation:") || t.StartsWith("speaker:") || t.StartsWith("scene:") || t.StartsWith("paren:") || t.StartsWith("ext:") || t.StartsWith("image:") || t.StartsWith("audio:") || t.StartsWith("id:");
 
         // ---- Voice clips: lines tagged #audio:<file> play in order --------------------------
 
@@ -1140,7 +1240,8 @@ namespace __NAMESPACE__
                 else GUILayout.Label(l.Text, style);
             }
             GUILayout.EndScrollView();
-            if (Story != null)
+            if (Story != null && gameIsTheWorld && IsInWorld) GUILayout.Label("<i>Back in the world: walk up to someone (StartConversation).</i>", style);
+            else if (Story != null)
             {
                 for (int i = 0; i < Story.currentChoices.Count; i++)
                     if (GUILayout.Button(Story.currentChoices[i].text, GUILayout.Height(32))) { Choose(i); scroll.y = float.MaxValue; }
