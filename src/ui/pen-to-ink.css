@@ -684,3 +684,13 @@ html:not(.writer) .writer-only { display: none !important; }
 /* Playtest's toolbar wraps on a narrow screen, however its buttons are labelled. */
 .stage-head .row { flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .pending-banner .row { flex-wrap: wrap; min-width: 0; }
+
+/* The writer's view reads a little larger: in the page and the side panel (the top bar stays as it is, to fit on one
+   line), notes and small buttons at 14px rather than 12.5–13px, and buttons at least 32px tall, easier to read and to hit
+   for someone who doesn't live at a computer. */
+.writer .content .small, .writer .diagnostics .small { font-size: 14px; }
+.writer .content .btn.tiny, .writer .content .btn.small, .writer .diagnostics .btn.tiny, .writer .diagnostics .btn.small { font-size: 14px; min-height: 32px; }
+.writer .content .tiny-select, .writer .content .input.small { font-size: 14px; }
+.writer .content .chip { font-size: 13.5px; }
+/* A story replaced by another: its "Bring … back" and "Dismiss" buttons wrap on a narrow screen. */
+.new-note .row { flex-wrap: wrap; min-width: 0; }

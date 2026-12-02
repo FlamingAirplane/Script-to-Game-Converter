@@ -500,9 +500,9 @@ export function ImportView({
             seconds more.
           </li>
           <li>
-            <strong>Words used here:</strong> a <em>passage</em> is one page or scene of the story; <em>Ink</em> is the scripting language games read;{' '}
-            <em>Fountain</em> is a plain-text screenplay format; <em>Things to check</em> are the notes about anything worth a look; <em>markers</em> like{' '}
-            <code>@passage</code> are tags you type into the script to plan passages and branches yourself.
+            <strong>Words used here:</strong> a <em>scene</em> is one page of the story; <em>Fountain</em> is a plain-text screenplay format;{' '}
+            <em>Things to check</em> are the notes about anything worth a look; the <em>notes you can add to your script</em>, like{' '}
+            <code>+ [Open the door] -&gt; vault</code>, set out the choices and branches yourself.<span className="dev-only"> (Developers call them markers; <em>Ink</em> is the scripting language games read.)</span>
           </li>
         </ul>
       </details>

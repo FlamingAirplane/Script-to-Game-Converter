@@ -87,7 +87,8 @@ export function ReviewView({
         <button className={`story-entry ${selected === STORY_SETTINGS ? 'active' : ''}`} onClick={() => select(STORY_SETTINGS)}>
           <strong>Story settings</strong>
           <span className="muted small">
-            {project.characters.length} characters · {project.items.length} items · {project.variables.length} variables
+            {count(project.characters.length, 'character')} · {count(project.items.length, 'item')}
+            <span className="dev-only"> · {count(project.variables.length, 'variable')}</span>
           </span>
         </button>
         {pendingTotal > 0 && (
@@ -256,19 +257,19 @@ export function ReviewView({
         <details className="review-key small">
           <summary>What do the labels mean?</summary>
           <dl>
-            <dt>source</dt>
-            <dd>Taken word for word from your script.</dd>
-            <dt>from your script</dt>
-            <dd>From your script, reshaped to fit a game (a line became a choice, say).</dd>
-            <dt>generated</dt>
-            <dd>Suggested by Pen to Ink; not in your script.</dd>
-            <dt>edited</dt>
-            <dd>You added or changed it here.</dd>
+            <dt className="dev-only">source</dt>
+            <dd className="dev-only">Taken word for word from your script.</dd>
+            <dt className="dev-only">from your script</dt>
+            <dd className="dev-only">From your script, reshaped to fit a game (a line became a choice, say).</dd>
+            <dt className="dev-only">generated</dt>
+            <dd className="dev-only">Suggested by Pen to Ink; not in your script.</dd>
+            <dt className="dev-only">edited</dt>
+            <dd className="dev-only">You added or changed it here.</dd>
             <dt>pending</dt>
             <dd>A suggestion waiting for your OK. It’s left out of Playtest and the export until you approve it.</dd>
             <dt>condition (if …)</dt>
             <dd>The choice only appears when this is true, e.g. the player has the key.</dd>
-            <dt>effect</dt>
+            <dt>change (then …)</dt>
             <dd>What happens when the choice is picked, e.g. the player gets or loses an item.</dd>
             <dt>once only</dt>
             <dd>The choice disappears after it has been picked once.</dd>
@@ -353,6 +354,11 @@ function ConversationBanner({ project, passage, onSelect, onChange }: { project:
 }
 
 /** The first passage of the act a passage is in (a new group can't start where one already does). */
+/** "1 item", "2 items". */
+function count(n: number, one: string): string {
+  return `${n} ${one}${n === 1 ? '' : 's'}`;
+}
+
 function actFirst(project: StoryProject, passage: Passage): string | undefined {
   if (!passage.act) return undefined;
   return project.passages.find((p) => p.act === passage.act)?.id;
