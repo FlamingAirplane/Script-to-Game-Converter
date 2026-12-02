@@ -59,6 +59,8 @@ export function conditionToPython(c: Condition): string {
   switch (c.type) {
     case 'has_item':
       return itemVar(c.itemId);
+    case 'seen':
+      return `seen_${c.passageId}`; // exports get it as a variable already (seen.ts)
     case 'not':
       return `not ${inner(c.condition, 'not')}`;
     case 'and':
@@ -146,7 +148,26 @@ function passageLines(p: Passage, speakers: Map<string, string>): string[] {
   const wait = (text: string) => (p.cutscene ? `{w=${cutsceneSeconds(text).toFixed(1)}}{nw}` : '');
   const say = (who: string | null, text: string) => lines.push(`    ${who ? `${who} ` : ''}"${renpyText(text)}${wait(text)}"`);
   if (p.sceneHeading) say(null, `\u0000b\u0001${p.sceneHeading}\u0000/b\u0001`);
+  // Lines shown only under conditions (@if): consecutive ones with the same conditions go under one "if …:".
+  let shownWhen = '';
+  let from = 0;
+  const closeWhen = () => {
+    if (!shownWhen) return;
+    for (let k = from; k < lines.length; k++) lines[k] = `    ${lines[k]}`;
+    if (lines.length === from) lines.push('        pass');
+    shownWhen = '';
+  };
   for (const b of p.content) {
+    const w = 'when' in b && b.when?.length ? b.when : undefined;
+    const key = w ? w.map(conditionToPython).join(' and ') : '';
+    if (key !== shownWhen && b.type !== 'note') {
+      closeWhen();
+      if (key) {
+        lines.push(`    if ${key}:`);
+        from = lines.length;
+      }
+      shownWhen = key;
+    }
     switch (b.type) {
       case 'action':
         for (const para of b.text.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean)) say(null, para);
@@ -181,6 +202,7 @@ function passageLines(p: Passage, speakers: Map<string, string>): string[] {
     }
   }
 
+  closeWhen();
   // The same flow as the Ink (flow.ts): a forced choice keeps the others out while it applies.
   const flow = passageFlow(p);
   const choices = flow.choices.map((f) => ({ ...f.choice, conditions: f.conditions }));

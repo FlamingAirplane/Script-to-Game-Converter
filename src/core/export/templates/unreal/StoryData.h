@@ -16,6 +16,8 @@ struct FNarrativeStoryPassage { FString Id; FString Title; FString Act; FString 
 struct FNarrativeStoryConversation { FString Id; FString Title; FString Needs; };
 /** A clue (@learn): its Ink variable, and what the player learned, for a Journal. */
 struct FNarrativeStoryClue { FString Variable; FString Text; };
+/** A stat (@stat): its Ink variable, and the label the player sees. */
+struct FNarrativeStoryStat { FString Variable; FString Label; };
 struct FNarrativeStoryAct { FString Id; FString Title; };
 struct FNarrativeStoryLine { FString Path; FString Text; };
 struct FNarrativeStoryCueSound { FString Tag; FString File; };
@@ -62,6 +64,7 @@ struct __API__ FNarrativeStoryInfo
     FString WorldKnot;
     TArray<FNarrativeStoryConversation> Conversations;
     TArray<FNarrativeStoryClue> Journal;
+    TArray<FNarrativeStoryStat> Stats;
 
     /** Reads StoryInfo.json's text. False, with Error filled, when it isn't valid or is from a newer Pen to Ink. */
     static bool Parse(const FString& Json, FNarrativeStoryInfo& Out, FString& Error);

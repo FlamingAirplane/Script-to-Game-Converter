@@ -177,13 +177,18 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
         }
       />
 
-      <h3>Variables</h3>
+      <h3>Variables and stats</h3>
+      <p className="muted small">
+        A <em>stat</em> (<code>@stat</code>) is a number the player sees, with its label: players show it, and note each change (“+10 Charm”). Give a whole-number
+        variable a label to make it one.
+      </p>
       <table className="table">
         <thead>
           <tr>
             <th>id</th>
             <th>Type</th>
             <th>Initial</th>
+            <th>Stat label</th>
             <th />
           </tr>
         </thead>
@@ -200,6 +205,17 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
                     className="input small"
                     value={String(v.initial)}
                     onChange={(e) => update((d) => (d.variables[i].initial = v.type === 'int' ? parseInt(e.target.value || '0', 10) || 0 : e.target.value))}
+                  />
+                )}
+              </td>
+              <td>
+                {v.type === 'int' && (
+                  <input
+                    className="input small"
+                    placeholder="(hidden)"
+                    aria-label={`${v.id}: the label players see (empty: not shown)`}
+                    value={v.stat ?? ''}
+                    onChange={(e) => update((d) => (e.target.value.trim() ? (d.variables[i].stat = e.target.value) : delete d.variables[i].stat), `settings:variables.stat:${i}`)}
                   />
                 )}
               </td>

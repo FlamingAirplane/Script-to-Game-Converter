@@ -226,6 +226,18 @@ namespace __NAMESPACE__
             return true;
         }
 
+        /// <summary>The stats (@stat) the player sees: each label (in the current language) and its value now, in story order.</summary>
+        public List<KeyValuePair<string, int>> Stats
+        {
+            get
+            {
+                var stats = new List<KeyValuePair<string, int>>();
+                for (int i = 0; i < StoryInfo.StatVariables.Length; i++)
+                    stats.Add(new KeyValuePair<string, int>(NarrativeLocalization.Translate(StoryInfo.StatLabels[i]), ReadVariable(StoryInfo.StatVariables[i]) is int n ? n : 0));
+                return stats;
+            }
+        }
+
         /// <summary>What the player has learned (@learn), as the Journal shows it, in story order.</summary>
         public List<string> KnownClues
         {

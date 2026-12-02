@@ -91,6 +91,10 @@ export interface Variable {
   id: string;
   type: VariableType;
   initial: boolean | number | string;
+  /** A stat the player sees (@stat): its label ("Charm"). Players show it with its value, and note each change. */
+  stat?: string;
+  /** Generated for a `seen` condition: the passage it says the player has been through (see seen.ts). Never saved. */
+  seen?: string;
   origin: Provenance;
 }
 
@@ -98,6 +102,8 @@ export interface Variable {
 export type CompareOp = '==' | '!=' | '>' | '>=' | '<' | '<=';
 export type Condition =
   | { type: 'has_item'; itemId: string }
+  /** The player has been through the passage before (and left it). Played as a generated variable; see seen.ts. */
+  | { type: 'seen'; passageId: string }
   | { type: 'not'; condition: Condition }
   | { type: 'compare'; variableId: string; op: CompareOp; value: boolean | number | string }
   | { type: 'and'; conditions: Condition[] }
@@ -109,12 +115,18 @@ export type Effect =
   | { type: 'set_var'; variableId: string; value: boolean | number | string }
   | { type: 'add_var'; variableId: string; amount: number };
 
+/**
+ * Lines shown only while conditions hold (@if … @else … @endif in a script): `when` on a dialogue, action, transition or
+ * effect block. All must hold. In Ink, consecutive blocks with the same conditions become one conditional block.
+ */
+export type When = { when?: Condition[] };
+
 export type ContentBlock =
-  | { type: 'dialogue'; /** A stable id (see ids.ts), written into the Ink as #id:… so readers can tell lines apart even when their words change. */ id?: string; speakerId: string; text: string; parenthetical?: string; /** How the voice is heard: V.O. (voice-over), O.S. (off screen) or O.C. (off camera). */ extension?: string; audio?: AudioRef; origin: Provenance; source?: SourceRef }
-  | { type: 'action'; id?: string; text: string; origin: Provenance; source?: SourceRef }
-  | { type: 'transition'; id?: string; text: string; origin: Provenance; source?: SourceRef }
+  | ({ type: 'dialogue'; /** A stable id (see ids.ts), written into the Ink as #id:… so readers can tell lines apart even when their words change. */ id?: string; speakerId: string; text: string; parenthetical?: string; /** How the voice is heard: V.O. (voice-over), O.S. (off screen) or O.C. (off camera). */ extension?: string; audio?: AudioRef; origin: Provenance; source?: SourceRef } & When)
+  | ({ type: 'action'; id?: string; text: string; origin: Provenance; source?: SourceRef } & When)
+  | ({ type: 'transition'; id?: string; text: string; origin: Provenance; source?: SourceRef } & When)
   | { type: 'note'; text: string; origin: Provenance; source?: SourceRef } // preserved, emitted as Ink comment
-  | { type: 'effect'; effect: Effect; origin: Provenance; review?: ReviewStatus; source?: SourceRef }
+  | ({ type: 'effect'; effect: Effect; origin: Provenance; review?: ReviewStatus; source?: SourceRef } & When)
   | { type: 'unsupported'; text: string; reason: string; origin: Provenance; source?: SourceRef }
   /** A Continue break: what follows appears only once the reader chooses Continue. */
   | { type: 'pause'; origin: Provenance; source?: SourceRef }

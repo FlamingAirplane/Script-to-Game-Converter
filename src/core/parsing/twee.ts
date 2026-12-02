@@ -355,6 +355,24 @@ function passageBlocks(p: TweePassage, idOf: (name: string) => string, opts: { c
       headingDone = true;
       continue;
     }
+    // Lines shown only under conditions (@if), as Pen to Ink's Twine export writes them: <<if cond>>, <<else>> and
+    // <</if>> each on a line of its own around the lines.
+    if ((m = /^<<if\s+((?:(?!>>).)+)>>$/.exec(t))) {
+      flush();
+      const c = conditionFrom(m[1], i);
+      if (c) out.push({ kind: 'marker', marker: { type: 'if', conditions: c.conds }, line: ln });
+      continue;
+    }
+    if (/^<<else>>$/.test(t)) {
+      flush();
+      out.push({ kind: 'marker', marker: { type: 'else' }, line: ln });
+      continue;
+    }
+    if (/^<<\/if>>$/.test(t)) {
+      flush();
+      out.push({ kind: 'marker', marker: { type: 'endif' }, line: ln });
+      continue;
+    }
     // Conditional links: <<if cond>>[[…]]<</if>> (SugarCube) or (if: cond)[ [[…]] ] (Harlowe).
     if ((m = /^<<if\s+(.+?)>>\s*(\[\[[\s\S]*\]\])\s*<<\/if>>$/.exec(t) ?? /^\(if:\s*(.+?)\)\s*\[\s*(\[\[[\s\S]*\]\])\s*\]$/.exec(t))) {
       flush();

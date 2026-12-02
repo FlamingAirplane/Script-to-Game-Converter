@@ -9,6 +9,9 @@ export function conditionHolds(c: Condition, read: (name: string) => unknown): b
   switch (c.type) {
     case 'has_item':
       return read(itemVar(c.itemId)) === true;
+    case 'seen':
+      // Played as the variable seen_<passage> (seen.ts); readers get conditions after that, so this is a fallback.
+      return read(`seen_${c.passageId}`) === true;
     case 'not':
       return !conditionHolds(c.condition, read);
     case 'and':
@@ -37,6 +40,11 @@ export function conditionHolds(c: Condition, read: (name: string) => unknown): b
   return false;
 }
 
+/** A passage's title, for words about it ("seen"). */
+function passageTitle(project: StoryProject, id: string): string {
+  return project.passages.find((p) => p.id === id)?.title ?? id;
+}
+
 /** How an item is named in words: its name, or for a clue (@learn) what was learned, in quotes. */
 function itemWords(project: StoryProject, id: string): { name: string; clue: boolean } {
   const it = project.items.find((i) => i.id === id);
@@ -51,6 +59,8 @@ export function describeCondition(c: Condition, project: StoryProject): string {
   switch (c.type) {
     case 'has_item':
       return item(c.itemId);
+    case 'seen':
+      return `having been to “${passageTitle(project, c.passageId)}”`;
     case 'not':
       if (c.condition.type === 'has_item' && itemWords(project, c.condition.itemId).clue) return `not knowing ${itemWords(project, c.condition.itemId).name}`;
       return c.condition.type === 'has_item' ? `no ${item(c.condition.itemId)}` : `not ${part(c.condition)}`;
@@ -82,6 +92,8 @@ export function conditionInWords(c: Condition, project: StoryProject): string {
   const item = (id: string) => project.items.find((i) => i.id === id)?.displayName ?? id;
   const part = (x: Condition) => (x.type === 'and' || x.type === 'or' ? `(${conditionInWords(x, project)})` : conditionInWords(x, project));
   switch (c.type) {
+    case 'seen':
+      return `the player has been to “${passageTitle(project, c.passageId)}”`;
     case 'has_item':
       return itemWords(project, c.itemId).clue ? `the player knows ${itemWords(project, c.itemId).name}` : `the player has ${item(c.itemId)}`;
     case 'not':

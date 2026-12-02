@@ -144,7 +144,7 @@ export function compareProjects(before: StoryProject, after: StoryProject): Stor
   const names = (p: StoryProject) => new Set(p.characters.map((c) => c.displayName));
   const bn = names(before);
   const an = names(after);
-  const start = (p: StoryProject) => p.passages.find((x) => x.id === p.project.startPassage)?.title ?? p.project.startPassage;
+  const start = (p: StoryProject) => (p.project.startPassage === 'LEAVE' ? 'the world' : (p.passages.find((x) => x.id === p.project.startPassage)?.title ?? p.project.startPassage));
   return {
     passages,
     unchanged,

@@ -309,3 +309,108 @@ describe('conversations in the engines', () => {
     expect(r('NarrativeBridgeComponent.h')).toContain('bool StartConversation(const FString& Conversation);');
   });
 });
+
+describe('stats, costs, lines under a condition, and seen', () => {
+  const SCRIPT = `@stat charm "Charm" = 10
+@item card "Card"
+
+@conversation bartender The Bartender
+
+@if {seen bartender}
+BARTENDER
+Back again?
+@else
+BARTENDER
+New face.
+@endif
+
+@if {charm >= 20}
+BARTENDER
+Looking sharp tonight.
+@endif
+
++ [Buy a drink] -> LEAVE @cost charm 5
++ [Flirt] -> LEAVE @add charm 15
++ {charm >= 30} [Ask for a card] -> card
+
+@passage card
+@give card
+BARTENDER
+Here.
+@end
+`;
+
+  it('reads @stat, @cost, @if/@else/@endif and seen', async () => {
+    const { project, diagnostics } = await build(SCRIPT);
+    expect(diagnostics.filter((d) => d.severity === 'warning' || d.severity === 'error')).toEqual([]);
+    expect(project.variables).toEqual([{ id: 'charm', type: 'int', initial: 10, stat: 'Charm', origin: 'source' }]);
+    const bar = project.passages[0];
+    expect(bar.choices[0].conditions).toEqual([{ type: 'compare', variableId: 'charm', op: '>=', value: 5 }]);
+    expect(bar.choices[0].effects).toEqual([{ type: 'add_var', variableId: 'charm', amount: -5 }]);
+    const lines = bar.content.flatMap((b) => (b.type === 'dialogue' ? [[b.text, b.when]] : []));
+    expect(lines).toEqual([
+      ['Back again?', [{ type: 'seen', passageId: 'bartender' }]],
+      ['New face.', [{ type: 'not', condition: { type: 'seen', passageId: 'bartender' } }]],
+      ['Looking sharp tonight.', [{ type: 'compare', variableId: 'charm', op: '>=', value: 20 }]],
+    ]);
+  });
+
+  it('plays seen as a variable set on leaving, and lines under conditions as Ink conditional blocks', async () => {
+    const { project } = await build(SCRIPT);
+    const { ink, info } = generateInk(project);
+    expect(ink).toContain('VAR charm = 10 // stat: Charm');
+    expect(ink).toContain('VAR seen_bartender = false // seen: bartender');
+    expect(ink).toContain('{(seen_bartender == true):\nBARTENDER: Back again? #speaker:bartender');
+    expect(ink).toContain('{(not (seen_bartender == true)):\nBARTENDER: New face.');
+    expect(ink).toMatch(/\[Flirt #id:[\w-]+\]\n {4}~ charm \+= 15\n {4}~ seen_bartender = true\n {4}-> world/);
+    expect(info.stats).toEqual([{ variable: 'charm', label: 'Charm' }]);
+    expect(info.variables).toEqual(['charm']); // the generated one isn't the game's to change
+    expect(info.lines.map((l) => l.path)).toEqual(['card.line_bartender_here']); // no start at a line under a condition
+    const r = processProject(project, [], { smokeRuns: 30 });
+    expect(r.compile.ok).toBe(true);
+    const story = new Story(r.compile.json!);
+    const said: string[] = [];
+    const pick = (t: string) => story.ChooseChoiceIndex(story.currentChoices.findIndex((c) => c.text === t));
+    const read = () => {
+      while (story.canContinue) said.push(story.Continue()!.trim());
+    };
+    read();
+    pick('The Bartender');
+    read();
+    pick('Flirt');
+    read();
+    pick('The Bartender');
+    read();
+    expect(said.filter((l) => l.startsWith('BARTENDER'))).toEqual(['BARTENDER: New face.', 'BARTENDER: Back again?', 'BARTENDER: Looking sharp tonight.']);
+  });
+
+  it('comes back from its own Ink and Twine with the same conditions', async () => {
+    const { project } = await build(SCRIPT);
+    const again = (await build(generateInk(project).ink, 'x.ink')).project;
+    const logic = (p: typeof project) => p.passages.map((x) => [x.content.map((b) => ('when' in b ? (b.when ?? null) : null)), x.choices.map((c) => [c.conditions, c.effects])]);
+    expect(logic(again)).toEqual(logic(project));
+    expect(again.variables).toEqual(project.variables);
+    const twee = buildTwee(processProject(project));
+    expect(twee).toContain('<<if $seen_bartender is true>>\\');
+    const back = (await build(twee, 'x.twee')).project;
+    const lines = (p: typeof project) => p.passages[0].content.flatMap((b) => (b.type === 'dialogue' ? [b.text] : []));
+    expect(lines(back)).toEqual(lines(project));
+    expect(back.passages[0].content.filter((b) => 'when' in b && b.when).length).toBe(3);
+  });
+
+  it('finds a seen of a passage that does not exist', async () => {
+    const { project } = await build('@passage a A\n@if {seen nowhere}\nHi.\n@endif\n@end\n');
+    expect(analyze(project).diagnostics.map((d) => d.code)).toContain('SEEN_UNKNOWN_PASSAGE');
+  });
+
+  it('gives Unity and Unreal the stats', async () => {
+    const { project } = await build(SCRIPT);
+    const story = processProject(project);
+    const unity = await ADAPTERS.unity.export(story, { engine: 'unity', projectName: 'Bar', engineVersion: '6000.0', integrationRef: 'v1.2.3', includeDemo: false });
+    const info = String(unity.files.find((f) => f.path.endsWith('StoryInfo.cs'))!.content);
+    expect(info).toContain('public static readonly string[] StatVariables = { "charm" };');
+    expect(info).toContain('public static readonly string[] StatLabels = { "Charm" };');
+    const unreal = await ADAPTERS.unreal.export(story, { engine: 'unreal', projectName: 'Bar', engineVersion: '5.7', integrationRef: 'v1.2.3', includeDemo: false });
+    expect(JSON.parse(String(unreal.files.find((f) => f.path.endsWith('StoryInfo.json'))!.content)).stats).toEqual([{ variable: 'charm', label: 'Charm' }]);
+  });
+});

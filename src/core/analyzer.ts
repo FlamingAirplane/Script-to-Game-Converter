@@ -2,6 +2,7 @@ import { diag, type Diagnostic } from './diagnostics';
 import { cueWantsSound } from './cues';
 import { conversationMap, conversationsOf, LEAVE, withWorld } from './conversations';
 import { describeNeed } from './gating';
+import { walkConditions } from './seen';
 import {
   cueTag,
   conditionItemIds,
@@ -71,6 +72,10 @@ export function analyze(input: StoryProject): Analysis {
   const pendingGivers = new Map<string, { label: string; entityId: string; passageId: string }>();
 
   const checkCondition = (c: Condition, entityId: string) => {
+    walkConditions(c, (x) => {
+      if (x.type === 'seen' && !byId.has(x.passageId))
+        ds.push(diag('SEEN_UNKNOWN_PASSAGE', 'error', VSTAGE, `A condition asks whether the player has seen "${x.passageId}", but there is no such passage.`, { entityId, remediation: 'Use the id of an existing passage.' }));
+    });
     for (const id of conditionItemIds(c)) {
       usedItems.add(id);
       if (!items.has(id))
@@ -106,6 +111,7 @@ export function analyze(input: StoryProject): Analysis {
   const edges: GraphEdge[] = [];
   for (const p of passages) {
     for (const b of p.content) {
+      if ('when' in b && b.when) b.when.forEach((x) => checkCondition(x, p.id));
       if (b.type !== 'effect') continue;
       const active = !b.review || isActive(b.review);
       checkEffect(b.effect, p.id, active);
