@@ -42,4 +42,12 @@ describe('how the conversion decided where a passage goes', () => {
     expect(a).toMatchObject({ isEnding: false, divert: project.passages[1].id });
     expect(flowNote(a)).toBeNull();
   });
+
+  it('says a conversation\'s last passage goes back to the world', async () => {
+    const { project } = await build('@conversation a A\nHi.\n@passage a2 A2\nStill A.\n@conversation b B\nBye.\n@end\n', 's.fountain');
+    const [a, a2] = project.passages;
+    expect([a.divert, a.flowDefault]).toEqual(['a2', 'next_passage']);
+    expect([a2.divert, a2.flowDefault]).toEqual(['LEAVE', 'conversation_ends']);
+    expect(flowNote(a2)).toContain('Goes back to the world');
+  });
 });
