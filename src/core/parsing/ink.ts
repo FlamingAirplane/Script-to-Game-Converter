@@ -259,7 +259,8 @@ function scan(text: string): { blocks: ParsedBlock[]; unsupported: InkFeature[] 
       const value = parseValue(valueSrc);
       if (id.startsWith('has_') && typeof value === 'boolean') {
         const consumable = /\(consumable\)\s*$/.test(note ?? '');
-        blocks.push({ kind: 'marker', marker: { type: 'item', id: id.slice(4), displayName: note ? note.replace(/\s*\(consumable\)\s*$/, '').trim() || undefined : undefined, consumable }, line: ln });
+        const clue = /\(clue\)\s*$/.test(note ?? '');
+        blocks.push({ kind: 'marker', marker: { type: 'item', id: id.slice(4), displayName: note ? note.replace(/\s*\((?:consumable|clue)\)\s*$/, '').trim() || undefined : undefined, consumable, ...(clue ? { clue: true as const } : {}) }, line: ln });
       } else blocks.push({ kind: 'marker', marker: { type: 'var', id, value }, line: ln });
       continue;
     }

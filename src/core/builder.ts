@@ -247,6 +247,9 @@ function assemble(
   // Conversations (@conversation): the one the passages started from here on are in, and every one by id, in order.
   let conversation: string | undefined;
   const conversations = new Map<string, Conversation>();
+  // Clues (@learn): the ones whose words were given, and the ones a choice teaches.
+  const learnedText = new Set<string>();
+  const learnedByChoice = new Set<string>();
 
   const origin = (b: ParsedBlock): Provenance => (b.transformed ? 'transformed' : 'source');
   const src = (doc: SourceDocument, b: ParsedBlock) => ({ documentId: doc.id, line: b.line, endLine: b.endLine });
@@ -412,8 +415,19 @@ function assemble(
             p.divert = m.target;
             return null;
           case 'item':
-            items.set(m.id, { id: m.id, displayName: m.displayName ?? titleCase(m.id.replace(/_/g, ' ')), consumable: m.consumable, origin: 'source' });
+            items.set(m.id, { id: m.id, displayName: m.displayName ?? titleCase(m.id.replace(/_/g, ' ')), consumable: m.consumable, ...(m.clue ? { clue: true as const } : {}), origin: 'source' });
             return null;
+          case 'learn': {
+            // Declares the clue (the first words given name it) and gives it here.
+            const known = items.get(m.id);
+            if (!known) items.set(m.id, { id: m.id, displayName: m.text ?? titleCase(m.id.replace(/_/g, ' ')), consumable: false, clue: true, origin: 'source' });
+            else {
+              known.clue = true;
+              if (m.text && !learnedText.has(m.id)) known.displayName = m.text;
+            }
+            if (m.text) learnedText.add(m.id);
+            return { type: 'effect', effect: { type: 'give_item', itemId: m.id }, origin: 'source', review: 'approved', source: s };
+          }
           case 'var':
             variables.set(m.id, { id: m.id, type: typeof m.value === 'boolean' ? 'bool' : typeof m.value === 'number' ? 'int' : 'string', initial: m.value, origin: 'source' });
             return null;
@@ -435,6 +449,7 @@ function assemble(
               source: s,
             };
             p.choices.push(choice);
+            m.learns?.forEach((id) => learnedByChoice.add(id));
             return null;
           }
           case 'opens': {
@@ -540,6 +555,10 @@ function assemble(
       if (e.type === 'give_item' || e.type === 'take_item') declareItem(e.itemId, `passage "${p.id}"`);
       else declareVar(e, `passage "${p.id}"`);
     }
+  }
+  for (const id of learnedByChoice) {
+    const it = items.get(id);
+    if (it) it.clue = true;
   }
   // Resolve bare identifiers in conditions now that items and variables are known.
   const resolveCond = (c: Condition): Condition => {

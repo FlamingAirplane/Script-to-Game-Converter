@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **What the player learns.** `@learn back_room "The back room runs a card game."` gives the player a clue, and
+  `{knows back_room}` tests it, in a choice or a conversation's `@opens`. Clues are items underneath, so every check
+  works on them, but players see them in a **Journal** (Playtest's side panel, and a *Journal* button on the playable
+  page). Story settings marks any item as a clue; Review says "the player learns…" and "knowing…".
 - **Conversations: a story in chunks, connected by what the player finds.** `@conversation bartender The Bartender`
   starts a conversation the player picks from the world (in a game, by walking up to someone); `@opens {has card}`
   keeps it closed until the player has what it needs; `-> LEAVE` ends it, back to the world, while `-> END` still ends

@@ -92,6 +92,7 @@ don't start with a digit: `archive_key`, `act2_finale`.
 | `@item id "Display Name" consumable` | Declares an inventory item. |
 | `@var id = value` | Declares a variable: `true`/`false`, a whole number, or `"text"`. |
 | `@give id` / `@take id` | Gives or takes an item at this point in the passage. |
+| `@learn id "What they found out"` | The player learns something: kept in the Journal, tested with `{knows id}`. |
 | `@set id = value` / `@add id n` | Sets a variable, or adds to it (`n` can be negative). |
 | `@pause` | A Continue break: what follows waits for the player. |
 | `@cutscene` | This passage is a cutscene: only its dialogue, playing by itself. |
@@ -311,6 +312,7 @@ A condition goes in `{…}` before a choice's text.
 | Write | True when |
 | --- | --- |
 | `has gate_key` | the player has the item |
+| `knows back_room` | the player has learned it (`@learn`); the same as `has` |
 | `gate_key` | the same, if `gate_key` is an item; if it's a true/false variable, when it's true |
 | `not has lamp` or `!has lamp` | the player doesn't have it |
 | `trust >= 2` | comparing a variable: `==`, `!=`, `>`, `>=`, `<`, `<=` |
@@ -630,6 +632,21 @@ Where to next? #world
 + {has_card} [The Back Room #id:world_back_room #conversation:back_room]
     -> back_room
 ```
+
+### `@learn`: what the player finds out
+
+What connects conversations is often not an object but a piece of information: a name, a rumour, a password.
+
+```text
+@learn back_room "The back room runs a card game, members only."
++ [Ask who to see] -> LEAVE @learn vinnie_name
+```
+
+`@learn` on a line of its own declares the clue (the words in quotes are what the player learned) and gives it at that
+point; after a choice's target it's given when the choice is picked. `{knows back_room}` tests it, in a choice or an
+`@opens`. A clue is an item underneath (`VAR has_back_room = false // … (clue)` in Ink), so everything an item does works
+with it, but players see it in a **Journal** instead of an inventory: Playtest's side panel and the playable page's
+*Journal* button list what the reader knows. Story settings → *Items and clues* marks any item as a clue.
 
 In Review, **Passage settings → 💬 Conversation** puts a passage in a conversation or starts a new one there, and the
 passage a conversation starts with sets its title and when it's open. *Back to the world* is offered wherever a choice or

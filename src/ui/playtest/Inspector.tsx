@@ -69,6 +69,25 @@ export function Inspector({
         </ul>
         {notice && <p className="muted small">{notice}</p>}
       </section>
+      {processed.generated.info.journal.length > 0 && (
+        <section>
+          <h3>Journal</h3>
+          <p className="muted small">What the player has found out (@learn). Tick one above to pretend they know it.</p>
+          {processed.generated.info.journal.some((j) => vars[j.variable] === true) ? (
+            <ul className="journal">
+              {processed.generated.info.journal
+                .filter((j) => vars[j.variable] === true)
+                .map((j) => (
+                  <li key={j.variable} className="small">
+                    {j.text}
+                  </li>
+                ))}
+            </ul>
+          ) : (
+            <p className="muted small">Nothing yet.</p>
+          )}
+        </section>
+      )}
       <section>
         <h3>Save slot</h3>
         <div className="row">

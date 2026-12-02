@@ -74,7 +74,7 @@
       "items": {
         "type": "object",
         "required": ["id", "displayName", "consumable", "origin"],
-        "properties": { "id": { "$ref": "#/$defs/identifier" }, "displayName": { "type": "string" }, "consumable": { "type": "boolean" }, "origin": { "$ref": "#/$defs/provenance" } }
+        "properties": { "id": { "$ref": "#/$defs/identifier" }, "displayName": { "type": "string" }, "consumable": { "type": "boolean" }, "clue": { "const": true, "description": "Something the player found out (@learn): kept in the Journal; displayName is what they learned." }, "origin": { "$ref": "#/$defs/provenance" } }
       }
     },
     "variables": {
