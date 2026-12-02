@@ -31,7 +31,8 @@ export const REMIND_LATER_MS = 30 * 60_000;
 /** Whether to remind the writer that this project is only in the browser: unsaved work for a while, and no recent copy. */
 export function saveReminderDue(o: { unsaved: boolean; unsavedSince: number; remindLater: number; copyAt?: number; now?: number }): boolean {
   const now = o.now ?? Date.now();
-  return o.unsaved && now - o.unsavedSince > REMIND_AFTER_MS && now > o.remindLater && (o.copyAt === undefined || now - o.copyAt > COPY_FRESH_MS);
+  // (unsavedSince is 0 for the moment before it's noted: not yet "unsaved for a while".)
+  return o.unsaved && o.unsavedSince > 0 && now - o.unsavedSince > REMIND_AFTER_MS && now > o.remindLater && (o.copyAt === undefined || now - o.copyAt > COPY_FRESH_MS);
 }
 
 type OpenedFrom = 'file' | 'cloud' | 'link';
@@ -66,9 +67,12 @@ export function useProjectFiles({
 
   // Since when the project has had work that isn't in a saved copy; the reminder waits a few minutes.
   const unsaved = !!project && project !== copy?.project && project !== baseline.current;
+  // Noted after render (reading the clock while rendering would make renders unpredictable).
   const unsavedSince = useRef(0);
-  if (!unsaved) unsavedSince.current = 0;
-  else if (!unsavedSince.current) unsavedSince.current = Date.now();
+  useEffect(() => {
+    if (!unsaved) unsavedSince.current = 0;
+    else if (!unsavedSince.current) unsavedSince.current = Date.now();
+  }, [unsaved]);
   const [, tick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => tick((n) => n + 1), 60_000); // keeps "saved 5 min ago" current

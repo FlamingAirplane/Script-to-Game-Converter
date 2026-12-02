@@ -202,6 +202,8 @@ export function PlaytestView({
     new RegExp(`^VAR ${n} `, 'm').test(processed.generated.ink),
   );
 
+  // The names, as one value: the list itself is new every render.
+  const varKey = varNames.join();
   const readVars = useCallback(() => {
     const s = story.current;
     if (!s) return;
@@ -209,7 +211,7 @@ export function PlaytestView({
     for (const n of varNames) out[n] = s.variablesState.$(n);
     setVars(out);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [varNames.join()]);
+  }, [varKey]);
 
   const advance = useCallback(
     (prefix: Line[], overrides: Segment['overrides'] = {}) => {

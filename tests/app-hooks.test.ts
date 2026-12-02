@@ -95,6 +95,7 @@ describe('the reminder to save a copy', () => {
     expect(saveReminderDue({ ...base, copyAt: now - 1000 })).toBe(false); // saved a moment ago
     expect(saveReminderDue({ ...base, copyAt: now - COPY_FRESH_MS - 1 })).toBe(true);
     expect(saveReminderDue({ ...base, remindLater: now + 1000 })).toBe(false); // "Later" was pressed
+    expect(saveReminderDue({ ...base, unsavedSince: 0 })).toBe(false); // not noted yet
   });
 
   it('says how long ago in plain words', () => {
