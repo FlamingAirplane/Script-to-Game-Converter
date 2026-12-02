@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Review, reorganised.** In a story with conversations, the contents list is grouped under each conversation, with
+  what opens it, and a conversation's passages start with a banner saying what opens it, what it gives and whether it
+  ends the story (*Change…* opens its settings). Choices are compact: the choice and where it goes on one line (long
+  text wraps instead of being cut off), its conditions and effects on a quieter line below; the `+`/`*` marker toggles
+  once only, and *forced* appears only once a choice has a condition. On phones the editor uses the full width, the
+  Contents button stays at the top, and a choice takes about a third of the height it did. Also: ids show only for the
+  selected passage, *Show source* is hidden where the source can't be shown, the label key moved below the editor, and
+  a fallback that can never be needed says so instead of warning the player may get stuck.
 - **Stats, costs, lines under a condition, and `seen`.** `@stat charm "Charm" = 10` is a number the player sees: the
   playable page shows the stats under its running head and notes each change (*+10 Charm*), Playtest lists them, and
   Unity and Unreal get them. `@cost money 5` on a choice needs the money and takes it. `@if {…}` … `@else` … `@endif`

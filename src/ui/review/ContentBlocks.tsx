@@ -276,7 +276,22 @@ export function LineToChoice({
   );
 }
 
-function AutoText({ value, onChange, serif, label }: { value: string; onChange: (v: string) => void; serif?: boolean; label: string }) {
+/** A text field that grows to fit its words. `singleLine`: Enter doesn't add a line break (a choice's text, say), but long words still wrap. */
+export function AutoText({
+  value,
+  onChange,
+  serif,
+  label,
+  className,
+  singleLine,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  serif?: boolean;
+  label: string;
+  className?: string;
+  singleLine?: boolean;
+}) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const fit = () => {
     const el = ref.current;
@@ -304,5 +319,15 @@ function AutoText({ value, onChange, serif, label }: { value: string; onChange: 
       ro.disconnect();
     };
   }, []);
-  return <textarea ref={ref} rows={1} aria-label={label} className={`autotext ${serif ? 'serif' : 'mono small'}`} value={value} onChange={(e) => onChange(e.target.value)} />;
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      aria-label={label}
+      className={className ?? `autotext ${serif ? 'serif' : 'mono small'}`}
+      value={value}
+      onChange={(e) => onChange(singleLine ? e.target.value.replace(/\s*\n\s*/g, ' ') : e.target.value)}
+      onKeyDown={singleLine ? (e) => e.key === 'Enter' && e.preventDefault() : undefined}
+    />
+  );
 }

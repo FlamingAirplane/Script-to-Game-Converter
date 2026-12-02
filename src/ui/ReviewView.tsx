@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { reviewAll } from '../core/adapt';
-import { type Passage, type StoryProject } from '../core/isr';
+import { type Conversation, type Passage, type StoryProject } from '../core/isr';
 import type { ProcessedStory } from '../core/pipeline';
 import { Badge, ProvenanceBadge, SeverityIcon } from './common';
 import { friendly } from './friendly';
@@ -14,7 +14,8 @@ import { StorySettings } from './review/StorySettings';
 import { FindReplace } from './review/FindReplace';
 import { ActSetting } from './review/ActSetting';
 import { ConversationSetting } from './review/ConversationSetting';
-import { conversationOf } from '../core/conversations';
+import { conversationMap, conversationOf, conversationsOf, passagesByConversation, type Link } from '../core/conversations';
+import { conditionInWords, describeNeed } from '../core/gating';
 import { actOf, passagesByAct } from '../core/acts';
 
 /** Whether Passage settings is unfolded: remembered from passage to passage while the app is open. */
@@ -101,14 +102,18 @@ export function ReviewView({
         <input className="input small" placeholder="Filter passages…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter passages" />
         <FindReplace project={project} update={update} onSelect={onSelect} />
         <h3 className="contents-head">Contents</h3>
-        {passagesByAct(project, visible).map((group) => (
-        <div className="act-group" key={group.act?.id ?? ''}>
-        {group.act && (
-          <h4 className="act-head" title={`Act ${group.act.id}`}>
-            {group.act.title}
+        {contentsGroups(project, visible).map((group) => (
+        <div className={`act-group ${group.conversation ? 'conv-group' : ''}`} key={group.key}>
+        {group.conversation ? (
+          <h4 className="conv-head" title={`Conversation ${group.conversation.id}`}>
+            <span className="conv-head-title">💬 {group.conversation.title}</span>
+            <span className="conv-head-needs">{group.needs ? `needs ${group.needs}` : 'always open'}</span>
           </h4>
-        )}
-        {!group.act && visible.some((p) => p.act) && <h4 className="act-head muted">Not in an act</h4>}
+        ) : group.title ? (
+          <h4 className={`act-head ${group.muted ? 'muted' : ''}`} title={group.hint}>
+            {group.title}
+          </h4>
+        ) : null}
         <ol className="passages">
           {group.passages.map((p) => {
             const issues = issuesByPassage.get(p.id);
@@ -122,15 +127,15 @@ export function ReviewView({
                     <span className="toc-num">{project.passages.indexOf(p) + 1}</span>
                   </span>
                   <span className="passage-meta">
-                    <span className="mono muted small">{p.id}</span>
+                    {selected === p.id && <span className="mono muted small">{p.id}</span>}
                     {project.project.startPassage === p.id && (
                       <Badge tone="accent" title="The story starts here">
                         start
                       </Badge>
                     )}
                     {project.conversations?.some((c) => c.id === p.id) && (
-                      <Badge tone="accent" title="A conversation starts here: the player can pick it from the world while it's open">
-                        💬 conversation
+                      <Badge tone="accent" title="The conversation starts here: the player picks it from the world while it's open">
+                        starts here
                       </Badge>
                     )}
                     {node?.isEnding && (
@@ -173,6 +178,28 @@ export function ReviewView({
         <button className="btn small contents-open" aria-expanded={contentsOpen} aria-controls="contents-drawer" onClick={() => setContentsOpen(true)}>
           ☰ Contents · {selected === STORY_SETTINGS ? 'Story settings' : passage ? `${project.passages.indexOf(passage) + 1} of ${project.passages.length}: ${passage.title}` : `${project.passages.length} passages`}
         </button>
+        {selected === STORY_SETTINGS ? (
+          <StorySettings project={project} update={update} onKeepDraft={onKeepDraft} onRestoreDraft={onRestoreDraft} />
+        ) : passage ? (
+          <PassageEditor
+            key={passage.id}
+            passage={passage}
+            processed={processed}
+            update={update}
+            onSelect={onSelect}
+            onFocusLine={(l) => {
+              setFocusLine(l);
+              setShowSource(true);
+            }}
+            showSource={showSource}
+            toggleSource={() => setShowSource(!showSource)}
+            dialogueOnly={dialogueOnly}
+            onDialogueOnly={onDialogueOnly}
+            onNewScene={onNewScene}
+          />
+        ) : (
+          <p className="muted">Select a passage.</p>
+        )}
         <details className="review-key small">
           <summary>What do the labels mean?</summary>
           <dl>
@@ -196,33 +223,100 @@ export function ReviewView({
             <dd>Once its condition is true (e.g. the player has the key), it’s the only choice here: the player has to take it.</dd>
           </dl>
         </details>
-        {selected === STORY_SETTINGS ? (
-          <StorySettings project={project} update={update} onKeepDraft={onKeepDraft} onRestoreDraft={onRestoreDraft} />
-        ) : passage ? (
-          <PassageEditor
-            key={passage.id}
-            passage={passage}
-            processed={processed}
-            update={update}
-            onSelect={onSelect}
-            onFocusLine={(l) => {
-              setFocusLine(l);
-              setShowSource(true);
-            }}
-            showSource={showSource}
-            toggleSource={() => setShowSource(!showSource)}
-            dialogueOnly={dialogueOnly}
-            onDialogueOnly={onDialogueOnly}
-            onNewScene={onNewScene}
-          />
-        ) : (
-          <p className="muted">Select a passage.</p>
-        )}
       </main>
 
       {showSource && passage?.source && <SourcePane project={project} passage={passage} focusLine={focusLine} />}
     </div>
   );
+}
+
+/**
+ * At the top of a passage in a conversation: which one, what opens it and what it gives, so the passage's place in the
+ * story is clear without opening Passage settings (where it's changed).
+ */
+function ConversationBanner({ project, passage, onSelect, onChange }: { project: StoryProject; passage: Passage; onSelect: (id: string) => void; onChange: () => void }) {
+  const conv = conversationOf(project, passage);
+  const node = useMemo(() => (conv ? conversationMap(project).nodes.find((n) => n.id === conv.id) : undefined), [project, conv]);
+  if (!conv) return null;
+  const starts = conv.id === passage.id;
+  const name = (l: Link) => {
+    if (l.kind === 'variable') return project.variables.find((v) => v.id === l.id)?.stat ?? l.id;
+    const it = project.items.find((i) => i.id === l.id);
+    return it?.clue ? `“${it.displayName}”` : (it?.displayName ?? l.id);
+  };
+  const gives = (node?.gives ?? []).filter((l) => l.kind !== 'passage');
+  return (
+    <section className="conv-banner" aria-label={`Conversation: ${conv.title}`}>
+      <div className="conv-banner-head">
+        <span className="conv-banner-title">
+          💬 <strong>{conv.title}</strong>
+          <span className="muted small">{starts ? ' · starts here' : ' · a passage of this conversation'}</span>
+        </span>
+        <span className="spacer" />
+        {!starts && (
+          <button className="btn tiny" onClick={() => onSelect(conv.id)}>
+            Go to its start
+          </button>
+        )}
+        <button className="btn tiny" onClick={onChange}>
+          Change…
+        </button>
+      </div>
+      <dl className="conv-banner-facts">
+        <dt>Opens</dt>
+        <dd>
+          {conv.opens.length ? (
+            conv.opens.map((c, i) => (
+              <span key={i} className="chip cond">
+                {conditionInWords(c, project)}
+              </span>
+            ))
+          ) : (
+            <span className="muted">always</span>
+          )}
+          {node?.round === null && <span className="chip warn-chip">can never open: see Diagnostics</span>}
+        </dd>
+        {gives.length > 0 && (
+          <>
+            <dt>Gives</dt>
+            <dd>
+              {gives.map((l) => (
+                <span key={`${l.kind}:${l.id}`} className="chip effect">
+                  {name(l)}
+                </span>
+              ))}
+            </dd>
+          </>
+        )}
+        {node?.ends && (
+          <>
+            <dt>Ends</dt>
+            <dd className="muted">the story (a finale)</dd>
+          </>
+        )}
+      </dl>
+    </section>
+  );
+}
+
+/** The contents list's groups: by conversation when the story has any, else by act (else one group with no heading). */
+function contentsGroups(
+  project: StoryProject,
+  visible: Passage[],
+): { key: string; title?: string; hint?: string; muted?: boolean; conversation?: Conversation; needs?: string; passages: Passage[] }[] {
+  if (conversationsOf(project).length) {
+    const groups = passagesByConversation(project, visible).filter((g) => g.passages.length);
+    return groups.map((g) =>
+      g.conversation
+        ? { key: `c:${g.conversation.id}`, conversation: g.conversation, needs: g.conversation.opens.map((c) => describeNeed(c, project)).join(' and '), passages: g.passages }
+        : { key: 'c:', title: 'Outside conversations', hint: 'An opening, a finale, or passages the conversations lead to', muted: true, passages: g.passages },
+    );
+  }
+  return passagesByAct(project, visible).map((g) => ({
+    key: `a:${g.act?.id ?? ''}`,
+    ...(g.act ? { title: g.act.title, hint: `Act ${g.act.id}` } : visible.some((p) => p.act) ? { title: 'Not in an act', muted: true } : {}),
+    passages: g.passages,
+  }));
 }
 
 function SourcePane({ project, passage, focusLine }: { project: StoryProject; passage: Passage; focusLine?: number }) {
@@ -319,7 +413,7 @@ function PassageEditor({
             {dialogueOnly ? 'dialogue only' : 'all content'}
           </button>
           {passage.source && (
-            <button className="btn tiny" onClick={toggleSource}>
+            <button className="btn tiny source-toggle" onClick={toggleSource}>
               {showSource ? 'Hide source' : 'Show source'}
             </button>
           )}
@@ -336,6 +430,17 @@ function PassageEditor({
           ))}
         </ul>
       )}
+
+      <ConversationBanner
+        project={project}
+        passage={passage}
+        onSelect={onSelect}
+        onChange={() => {
+          passageSettingsOpen = true;
+          setSettingsOpen(true);
+          requestAnimationFrame(() => document.querySelector('.conversation-setting')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+        }}
+      />
 
       {/* Everything about the passage that isn't its words: folded away, so the story text comes first. */}
       <details
@@ -573,7 +678,7 @@ function PassageEditor({
             >
               <option value="__end">End the story here</option>
               {(project.conversations?.length || passage.divert === 'LEAVE') && <option value="LEAVE">Back to the world (the conversation ends)</option>}
-              <option value="__none">— nothing (player may get stuck) —</option>
+              <option value="__none">{activeChoices.some((c) => !c.conditions.length && !c.once) ? '— nothing (not needed: a choice is always open) —' : '— nothing (player may get stuck) —'}</option>
               <option value="__new">+ A new scene…</option>
               {project.passages
                 .filter((p) => p.id !== pid)
