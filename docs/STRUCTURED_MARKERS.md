@@ -24,6 +24,7 @@ Contents
 8. [A worked example](#8-a-worked-example)
 9. [What the exports do with markers](#9-what-the-exports-do-with-markers)
 10. [Mistakes the app catches](#10-mistakes-the-app-catches)
+11. [Conversations: a story in chunks](#11-conversations-a-story-in-chunks)
 
 ## 1. From script to game
 
@@ -91,9 +92,16 @@ don't start with a digit: `archive_key`, `act2_finale`.
 | `@item id "Display Name" consumable` | Declares an inventory item. |
 | `@var id = value` | Declares a variable: `true`/`false`, a whole number, or `"text"`. |
 | `@give id` / `@take id` | Gives or takes an item at this point in the passage. |
+| `@stat id "Label" = n` | A number the player sees (a stat), noted when it changes. |
+| `… -> id @cost money 5` | A choice that needs `money >= 5`, and takes 5 off when picked. |
+| `@if {condition}` … `@else` … `@endif` | Lines shown only while the condition holds (or, after `@else`, while it doesn't). |
+| `@learn id "What they found out"` | The player learns something: kept in the Journal, tested with `{knows id}`. |
 | `@set id = value` / `@add id n` | Sets a variable, or adds to it (`n` can be negative). |
 | `@pause` | A Continue break: what follows waits for the player. |
 | `@cutscene` | This passage is a cutscene: only its dialogue, playing by itself. |
+| `@conversation id Optional Title` | Starts a conversation, and its first passage (same id). A bare `@conversation` ends it. |
+| `@opens {condition}` | The conversation is offered only while the condition is true. |
+| `-> LEAVE` | Ends the conversation: back to the world, where the player picks the next one. |
 | `@exit name Note for the game` | An exit to the game: the dialogue stops until the game resumes it. |
 | `@cue name value` | A cue for the game, such as music or a screen shake (an Ink tag `#name:value`). |
 | `## Heading {#id}` | Markdown only: a heading that becomes a passage with the id you choose. |
@@ -307,6 +315,8 @@ A condition goes in `{…}` before a choice's text.
 | Write | True when |
 | --- | --- |
 | `has gate_key` | the player has the item |
+| `knows back_room` | the player has learned it (`@learn`); the same as `has` |
+| `seen bartender` | the player has been through that passage before (and left it) |
 | `gate_key` | the same, if `gate_key` is an item; if it's a true/false variable, when it's true |
 | `not has lamp` or `!has lamp` | the player doesn't have it |
 | `trust >= 2` | comparing a variable: `==`, `!=`, `>`, `>=`, `<`, `<=` |
@@ -523,6 +533,8 @@ for dialogue; the markers are the same.
 | `@cutscene` | Lines one at a time, with Skip | Lines appear one after another (`<<timed>>`) | Story panel plays it by itself | Story panel plays it by itself |
 | `@exit` | *Resume* button | A Continue link with a note (Twine has no game) | `ExitReached(name)`, `Resume()`, `ResumeAt()` | `Resume`, `ResumeAt` |
 | `@cue` | Plays the attached sound | Not used | `NarrativeCuePlayer`, `TagFound` | Cue player |
+| `@conversation`, `@opens`, `LEAVE` | A *Where to next?* page, locked ones shown | A world passage of links, `conversation:<id>` tags | `StartConversation`, `WorldReached`, Conversation Trigger | `StartConversation`, `OnWorldReached`, Conversation Trigger |
+| `@learn` | Journal | `$has_<id>` like an item | `KnownClues` | `GetKnownClues` |
 | `@act` | Not shown (the story plays the same) | An `act:<id>` tag on each passage | `StoryInfo.Acts`, `ActTitles`, `PassageActs`, `ActOf(passage)` | `NarrativeBridgeStoryInfo::Acts`, `ActTitles`, `PassageActs`, `ActOf` |
 
 See [Engine exports](../README.md#engine-exports) in the README for the packages themselves, and
@@ -544,3 +556,154 @@ the line it came from:
 
 A misspelt marker (say `@pasage`) isn't recognised, so it's kept as ordinary text and shows up in Review and Playtest where
 you'll spot it.
+
+## 11. Conversations: a story in chunks
+
+Not every story is one line. In a game where the player walks around and talks to people, the story is a set of
+**conversations**, each its own chunk, and what connects them is what the player finds on the way: an item, a value, a
+fact someone let slip. One conversation opens the next, and they add up to something bigger.
+
+```fountain
+@item card "Member's Card"
+@var heard = false
+
+@conversation bartender The Bartender
+BARTENDER
+New face. Looking for work?
+
+* [Ask about the back room] -> rumor
++ [Leave] -> LEAVE
+
+@passage rumor
+@set heard
+BARTENDER
+Members only. Talk to Vinnie.
+
+@conversation vinnie Vinnie
+@opens {heard}
+VINNIE
+Who told you about that?
+
++ [Ask for a card] -> card
++ [Leave] -> LEAVE
+
+@passage card
+@give card
+VINNIE
+Fine. Here.
+
+@conversation back_room The Back Room
+@opens {has card}
+DEALER
+Sit down.
+
+@end
+```
+
+- `@conversation bartender The Bartender` starts a conversation and its first passage, both called `bartender`. The
+  title is what the player picks it by. The `@passage`s after it are part of it, until the next `@conversation` (a bare
+  `@conversation` ends it: the passages after it are in none).
+- `@opens {…}` takes the same [conditions](#6-conditions) as a choice. Without it, a conversation is always open.
+- `-> LEAVE` ends the conversation, back to the world (a choice can lead there too: `+ [Leave] -> LEAVE`). A passage
+  that says nowhere to go goes on to the next passage of its conversation, and the last one goes back to the world.
+- `-> END` and `@end` still end the whole story: that's the finale.
+
+**The world.** Pen to Ink adds the place conversations are picked from. A story that begins with a conversation begins
+there; a story can also begin in one line (an opening passage, then `-> LEAVE`) and open up. In Playtest, the playable
+page, Twine and Ren'Py the world is a *Where to next?* page with one choice per open conversation (Playtest shows the
+locked ones and what they need); when none is open, the story ends. In a game, the game is the world: the player
+walks up to someone instead.
+
+```mermaid
+flowchart LR
+    W(["The World"]) --> B["The Bartender"]
+    W -. "heard" .-> V["Vinnie"]
+    W -. "has card" .-> R["The Back Room"]
+    B -->|"LEAVE"| W
+    V -->|"LEAVE"| W
+    R --> E(["END"])
+```
+
+In Ink each conversation is marked with a comment before its first knot, `// @conversation bartender The Bartender`, and
+the world is a knot after `// @world`:
+
+```ink
+// @world
+=== world ===
+Where to next? #world
++ [The Bartender #id:world_bartender #conversation:bartender]
+    -> bartender
++ {(heard == true)} [Vinnie #id:world_vinnie #conversation:vinnie]
+    -> vinnie
++ {has_card} [The Back Room #id:world_back_room #conversation:back_room]
+    -> back_room
+```
+
+### `@learn`: what the player finds out
+
+What connects conversations is often not an object but a piece of information: a name, a rumour, a password.
+
+```text
+@learn back_room "The back room runs a card game, members only."
++ [Ask who to see] -> LEAVE @learn vinnie_name
+```
+
+`@learn` on a line of its own declares the clue (the words in quotes are what the player learned) and gives it at that
+point; after a choice's target it's given when the choice is picked. `{knows back_room}` tests it, in a choice or an
+`@opens`. A clue is an item underneath (`VAR has_back_room = false // … (clue)` in Ink), so everything an item does works
+with it, but players see it in a **Journal** instead of an inventory: Playtest's side panel and the playable page's
+*Journal* button list what the reader knows. Story settings → *Items and clues* marks any item as a clue.
+
+### Stats, costs, lines under a condition, and `seen`
+
+```text
+@stat charm "Charm" = 10
+@stat money "Money" = 20
+
+@conversation bartender The Bartender
+@if {seen bartender}
+BARTENDER
+Back again?
+@else
+BARTENDER
+New face.
+@endif
+
++ [Buy a drink] -> drink @cost money 5
++ {charm >= 30} [Ask for a card] -> card
+```
+
+- `@stat charm "Charm" = 10` declares a whole-number variable the player **sees**: the playable page shows *Charm 10 ·
+  Money 20* under its running head and notes each change (*+10 Charm*, *−5 Money*) where it happens, Playtest lists the
+  stats, and Unity and Unreal get them (`StoryInfo.StatVariables`/`StatLabels`, `Stats`, `GetStats`). Story settings →
+  *Variables and stats* gives any whole-number variable a label.
+- `@cost money 5` after a choice's target is short for `{money >= 5}` plus `@add money -5`: shown locked (*needs money at
+  least 5*) until the player can pay.
+- `@if {…}` … `@endif` shows the lines between only while the condition holds; `@else` switches to the lines shown
+  otherwise. Any [condition](#6-conditions) works. In Ink it's a conditional block, `{(charm >= 30):` … `}`; Twine gets
+  `<<if>>`, Ren'Py `if …:`. A game can't start the story at a line inside one.
+- `seen bartender` is true once the player has been through that passage and left it, so inside the passage it's still
+  false the first time: the greeting above says *New face.* the first time and *Back again?* after. It's played as a
+  variable Pen to Ink adds, `VAR seen_bartender = false // seen: bartender`, set as the player leaves the passage, so
+  every game engine and reader can check it like any other.
+
+### The conversation map, and dead ends
+
+**Graph → Conversations** shows the conversations as cards, in columns by when they can open: first the ones open from
+the start, then the ones what those give opens, and so on. Arrows are labelled with what connects them (*heard*,
+*Member's Card*, a clue's words), and a card says what it needs, what it gives and whether it ends the story. Click one
+to open it in Review.
+
+The same reckoning finds dead ends, in any order of play. It counts everything a conversation can give, whichever choice
+gives it, so a warning is never a false alarm:
+
+- `CONVERSATION_NEVER_OPENS`: *“The Back Room” can never open: it needs Member's Card, which only this conversation
+  itself gives.* (or which nothing gives, or which only another conversation that never opens gives). Those cards stand
+  apart under *Never opens*, with dashed borders.
+- `FINALE_NEVER_OPENS`: *No order of conversations reaches an ending: “The Back Room” ends the story but never opens.*
+
+In Review, **Passage settings → 💬 Conversation** puts a passage in a conversation or starts a new one there, and the
+passage a conversation starts with sets its title and when it's open. *Back to the world* is offered wherever a choice or
+a passage says where it goes. Diagnostics warns when nothing leads back to the world, or a conversation has no passage
+to start with.
+

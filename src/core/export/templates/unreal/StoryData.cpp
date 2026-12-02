@@ -108,7 +108,7 @@ bool FNarrativeStoryInfo::Parse(const FString& Text, FNarrativeStoryInfo& Out, F
     const FString Language = Str(Root, TEXT("sourceLanguage"));
     if (!Language.IsEmpty()) Out.SourceLanguage = Language;
     Out.SaveFolder = Str(Root, TEXT("saveFolder"));
-    for (const TSharedPtr<FJsonObject>& O : Objects(Root, TEXT("passages"))) Out.Passages.Add({ Str(O, TEXT("id")), Str(O, TEXT("title")), Str(O, TEXT("act")) });
+    for (const TSharedPtr<FJsonObject>& O : Objects(Root, TEXT("passages"))) Out.Passages.Add({ Str(O, TEXT("id")), Str(O, TEXT("title")), Str(O, TEXT("act")), Str(O, TEXT("conversation")) });
     for (const TSharedPtr<FJsonObject>& O : Objects(Root, TEXT("acts"))) Out.Acts.Add({ Str(O, TEXT("id")), Str(O, TEXT("title")) });
     for (const TSharedPtr<FJsonObject>& O : Objects(Root, TEXT("lines"))) Out.Lines.Add({ Str(O, TEXT("path")), Str(O, TEXT("text")) });
     Out.ItemVariables = Strings(Root, TEXT("itemVariables"));
@@ -119,6 +119,15 @@ bool FNarrativeStoryInfo::Parse(const FString& Text, FNarrativeStoryInfo& Out, F
     for (const TSharedPtr<FJsonObject>& O : Objects(Root, TEXT("cueSounds"))) Out.CueSounds.Add({ Str(O, TEXT("tag")), Str(O, TEXT("file")) });
     for (const TSharedPtr<FJsonObject>& O : Objects(Root, TEXT("portraits"))) Out.Portraits.Add({ Str(O, TEXT("speaker")), Str(O, TEXT("file")) });
     Out.ReservedTags = Strings(Root, TEXT("reservedTags"));
+    const TSharedPtr<FJsonObject>* World = nullptr;
+    if (Root->TryGetObjectField(TEXT("world"), World) && World && World->IsValid())
+    {
+        Out.WorldKnot = Str(*World, TEXT("knot"));
+        for (const TSharedPtr<FJsonObject>& O : Objects(*World, TEXT("conversations")))
+            Out.Conversations.Add({ Str(O, TEXT("id")), Str(O, TEXT("title")), FString::Join(Strings(O, TEXT("opens")), TEXT(", ")) });
+    }
+    for (const TSharedPtr<FJsonObject>& O : Objects(Root, TEXT("journal"))) Out.Journal.Add({ Str(O, TEXT("variable")), Str(O, TEXT("text")) });
+    for (const TSharedPtr<FJsonObject>& O : Objects(Root, TEXT("stats"))) Out.Stats.Add({ Str(O, TEXT("variable")), Str(O, TEXT("label")) });
     for (const TSharedPtr<FJsonObject>& O : Objects(Root, TEXT("gatedChoices")))
     {
         FNarrativeStoryGatedChoice G;

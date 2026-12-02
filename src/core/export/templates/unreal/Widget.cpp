@@ -175,6 +175,8 @@ void UNarrativeStoryWidget::Bind(bool bOn)
         Story->OnEnded.AddUniqueDynamic(this, &UNarrativeStoryWidget::HandleEnded);
         Story->OnExit.AddUniqueDynamic(this, &UNarrativeStoryWidget::HandleExit);
         Story->OnResumed.AddUniqueDynamic(this, &UNarrativeStoryWidget::HandleResumed);
+        Story->OnWorldReached.AddUniqueDynamic(this, &UNarrativeStoryWidget::HandleWorld);
+        Story->OnConversationStarted.AddUniqueDynamic(this, &UNarrativeStoryWidget::HandleConversation);
         Story->OnRestarted.AddUniqueDynamic(this, &UNarrativeStoryWidget::HandleRestarted);
         Story->OnStatusChanged.AddUniqueDynamic(this, &UNarrativeStoryWidget::HandleStatus);
     }
@@ -186,6 +188,8 @@ void UNarrativeStoryWidget::Bind(bool bOn)
         Story->OnEnded.RemoveAll(this);
         Story->OnExit.RemoveAll(this);
         Story->OnResumed.RemoveAll(this);
+        Story->OnWorldReached.RemoveAll(this);
+        Story->OnConversationStarted.RemoveAll(this);
         Story->OnRestarted.RemoveAll(this);
         Story->OnStatusChanged.RemoveAll(this);
     }
@@ -449,7 +453,7 @@ void UNarrativeStoryWidget::Redraw()
         if ((Theme.Transcript == TEXT("line") && !All[i].bIsChoice) || (Theme.Transcript == TEXT("scene") && !All[i].Scene.IsEmpty())) { First = i; break; }
     for (int32 i = First; i < All.Num(); ++i) ShowLine(All[i], false);
     if (!Story->IsStarted()) return;
-    Prompt = Story->IsAtExit() ? EPrompt::Exit : Story->IsWaitingForContinue() ? EPrompt::Continue : Story->HasEnded() ? EPrompt::Ended : EPrompt::Choices;
+    Prompt = Story->IsAtExit() || (Story->bGameIsTheWorld && Story->IsInWorld()) ? EPrompt::Exit : Story->IsWaitingForContinue() ? EPrompt::Continue : Story->HasEnded() ? EPrompt::Ended : EPrompt::Choices;
     ShowPrompt();
 }
 
@@ -627,6 +631,14 @@ void UNarrativeStoryWidget::HandleChoices(const TArray<FString>& InChoices) { Pr
 void UNarrativeStoryWidget::HandleContinue() { Prompt = EPrompt::Continue; bPromptShown = false; }
 void UNarrativeStoryWidget::HandleEnded() { Prompt = EPrompt::Ended; bPromptShown = false; }
 void UNarrativeStoryWidget::HandleExit(const FString& ExitName) { Prompt = EPrompt::Exit; bPromptShown = false; }
+
+// Back in the world: when the game is the world, the panel steps aside (as at an exit) until a conversation starts.
+void UNarrativeStoryWidget::HandleWorld(const FString& Left)
+{
+    if (Story && Story->bGameIsTheWorld) HandleExit(Left);
+}
+
+void UNarrativeStoryWidget::HandleConversation(const FString& Conversation) { HandleResumed(); }
 
 void UNarrativeStoryWidget::HandleResumed()
 {

@@ -57,7 +57,8 @@ export const fountainParser: Parser = {
       }
     }
 
-    const blankBefore = (idx: number) => idx === 0 || lines[idx - 1].trim() === '';
+    // A marker on the line before (@passage, @conversation…) separates like a blank line, so a cue can follow it directly.
+    const blankBefore = (idx: number) => idx === 0 || lines[idx - 1].trim() === '' || isMarkerLine(lines[idx - 1]);
     const blankAfter = (idx: number) => idx + 1 >= lines.length || lines[idx + 1].trim() === '';
     let actionBuf: { text: string[]; line: number } | null = null;
     const flushAction = () => {
@@ -155,7 +156,8 @@ export const fountainParser: Parser = {
         let parenthetical: string | undefined;
         const speech: string[] = [];
         const pendingParens: string[] = [];
-        for (; j < lines.length && lines[j].trim() !== ''; j++) {
+        // The speech runs to a blank line, or to a marker line (@else, @endif, a choice…), which is read as a marker.
+        for (; j < lines.length && lines[j].trim() !== '' && !isMarkerLine(lines[j]); j++) {
           const d = lines[j].trim();
           if (/^\(.*\)$/.test(d)) {
             if (speech.length === 0) parenthetical = d.slice(1, -1).trim();

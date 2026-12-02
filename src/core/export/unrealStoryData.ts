@@ -24,7 +24,13 @@ export interface StoryInfoData {
   sourceLanguage: string;
   /** Save slots go in Saved/SaveGames/NarrativeBridge/<this>/. */
   saveFolder: string;
-  passages: { id: string; title: string; act: string }[];
+  passages: { id: string; title: string; act: string; conversation: string }[];
+  /** When the story has conversations: the world's knot, and each conversation with what opens it, in words. */
+  world?: { knot: string; conversations: { id: string; title: string; opens: string[] }[] };
+  /** The clues (@learn): each one's Ink variable and what the player learned. */
+  journal: { variable: string; text: string }[];
+  /** The stats (@stat): each one's Ink variable and the label the player sees. */
+  stats: { variable: string; label: string }[];
   acts: { id: string; title: string }[];
   lines: { path: string; text: string }[];
   itemVariables: string[];
@@ -69,6 +75,9 @@ export function storyInfoData(story: ProcessedStory, saveFolder: string): StoryI
     cueSounds: [...cueSounds(story.project)].map(([tag, ref]) => ({ tag, file: audioFileName(ref) })),
     portraits: Object.entries(portraitFiles(story.project)).map(([speaker, file]) => ({ speaker, file })),
     reservedTags: [...RESERVED_TAGS],
+    ...(info.world ? { world: info.world } : {}),
+    journal: info.journal,
+    stats: info.stats,
     // From the pass that wrote the Ink (generateInk's ReaderInfo), not from the model again.
     gatedChoices: story.generated.info.gated
       .filter((g) => knots.has(g.passage))
@@ -94,6 +103,7 @@ function scenarios(c: Condition): Map<string, StoryValue[]> {
     if (x.type === 'has_item') add(itemVar(x.itemId), true, false);
     else if (x.type === 'not') walk(x.condition);
     else if (x.type === 'and' || x.type === 'or') x.conditions.forEach(walk);
+    else if (x.type === 'seen') add(`seen_${x.passageId}`, true, false);
     else if (typeof x.value === 'number') add(x.variableId, x.value - 1, x.value, x.value + 1);
     else if (typeof x.value === 'boolean') add(x.variableId, true, false);
     else add(x.variableId, x.value, `not ${x.value}`);

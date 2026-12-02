@@ -109,6 +109,10 @@ export function buildPlayableHtml(story: ProcessedStory, inkRuntimeJs: string, a
       cueSounds: cueFiles,
       translations,
       gated,
+      // Clues (@learn): the Journal lists the ones the reader has found out.
+      journal: story.generated.info.journal,
+      // Stats (@stat): shown under the running head, and each change noted on the page.
+      stats: story.generated.info.stats,
     }),
   );
   const clipJson = jsonSafe(JSON.stringify(clips));
@@ -141,10 +145,12 @@ export function buildPlayableHtml(story: ProcessedStory, inkRuntimeJs: string, a
     <p class="colophon">An interactive story. Your progress is saved in this browser.</p>
   </section>
   <section id="reader" class="reader" hidden>
-    <header class="running-head"><span id="rh-title"></span><span class="tools"><select id="language" aria-label="Language" hidden></select><button id="sounds" class="link" aria-pressed="true">Sounds on</button><button id="voice" class="link" aria-pressed="false">Voices off</button><button id="undo" class="link" disabled>Undo</button><button id="restart" class="link">Start over</button><span class="text-size" role="group" aria-label="Text size"><button id="smaller" class="link" aria-label="Smaller text">A−</button><button id="larger" class="link" aria-label="Larger text">A+</button></span><button id="note" class="link" hidden>✎ Note</button><button id="notes" class="link" hidden></button></span></header>
+    <header class="running-head"><span id="rh-title"></span><span class="tools"><select id="language" aria-label="Language" hidden></select><button id="sounds" class="link" aria-pressed="true">Sounds on</button><button id="voice" class="link" aria-pressed="false">Voices off</button><button id="undo" class="link" disabled>Undo</button><button id="restart" class="link">Start over</button><span class="text-size" role="group" aria-label="Text size"><button id="smaller" class="link" aria-label="Smaller text">A−</button><button id="larger" class="link" aria-label="Larger text">A+</button></span><button id="journal" class="link" aria-expanded="false" hidden></button><button id="note" class="link" hidden>✎ Note</button><button id="notes" class="link" hidden></button></span></header>
+    <p id="stats" class="stats" aria-label="Stats" hidden></p>
     <p id="notice" class="notice" role="status" hidden></p>
     <div id="text" class="text" aria-live="polite"></div>
     <form id="note-box" class="note-box" hidden><p class="note-on"></p><textarea id="note-text" rows="3" aria-label="Your note" placeholder="What did you think of this part?"></textarea><span class="note-actions"><button type="submit" class="btn primary">Save note</button><button type="button" id="note-cancel" class="link">Cancel</button></span></form>
+    <section id="journal-box" class="note-box" hidden aria-label="Journal"><h2>Journal</h2><ul id="journal-list"></ul><p id="journal-empty" class="note-help">Nothing yet: what you find out is kept here.</p><span class="note-actions"><button type="button" id="journal-close" class="link">Close</button></span></section>
     <section id="notes-box" class="note-box" hidden aria-label="Your notes"><h2>Your notes</h2><ol id="notes-list"></ol><p class="note-help">Notes stay in this browser until you download them. Send the file to the writer: they can bring your notes into their script.</p><span class="note-actions"><button type="button" id="notes-download" class="btn primary">Download notes for the writer</button><button type="button" id="notes-close" class="link">Close</button></span></section>
     <nav id="choices" class="choices"></nav>
   </section>
@@ -189,6 +195,7 @@ font-size:13px;font-variant:small-caps;text-transform:lowercase;letter-spacing:.
 .text p.dialogue{text-indent:0;text-align:left;margin:10px 0 10px 2.2em}
 .speaker{display:block;font-size:13px;font-variant:small-caps;text-transform:lowercase;letter-spacing:.16em;font-weight:600;color:var(--ink2)}
 .paren{display:block;font-style:italic;color:var(--faded);font-size:16px}
+.stats{margin:-6px 0 14px;text-align:center;font-size:14px;letter-spacing:.04em;color:var(--pen)}.text p.stat-change{text-indent:0;text-align:center;font-size:14px;color:var(--rubric);margin:6px 0}
 .text p.chosen{text-indent:0;text-align:center;font-style:italic;color:var(--pen);margin:14px 0;font-size:16px}
 .text p.dialogue.cut{text-align:center;margin:0;padding:10px 1.5em;background:rgba(40,54,24,.06);border-top:1px solid var(--rule)}.text p.dialogue.cut+p.dialogue.cut{border-top:0}.text p.cut.now{animation:cutin .45s ease-out}@keyframes cutin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.text p.cut.now{animation:none}}
 .text p.transition{text-indent:0;text-align:right;font-size:13px;font-variant:small-caps;text-transform:lowercase;letter-spacing:.14em;color:var(--faded)}
@@ -297,6 +304,30 @@ const PLAYER_JS = `
   function newStory() {
     story = new inkjs.Story(json);
     story.onError = function (m) { console.error(m); };
+    statValues = readStats();
+  }
+
+  // Stats (@stat): their values now, to notice what a passage or choice changed.
+  var statValues = {};
+  function readStats() {
+    var out = {};
+    meta.stats.forEach(function (s) { out[s.variable] = story.variablesState.$(s.variable); });
+    return out;
+  }
+  function noteStats() {
+    if (!meta.stats.length) return;
+    var now = readStats();
+    meta.stats.forEach(function (s) {
+      var d = now[s.variable] - statValues[s.variable];
+      if (d) lines.push({ stat: (d > 0 ? '+' : '−') + Math.abs(d) + ' ' + s.label });
+    });
+    statValues = now;
+  }
+  function showStats() {
+    if (!meta.stats.length) return;
+    var bar = $('stats');
+    bar.hidden = false;
+    bar.textContent = meta.stats.map(function (s) { return tr(s.label) + ' ' + (story ? story.variablesState.$(s.variable) : ''); }).join(' · ');
   }
 
   var tag = tagValue;
@@ -483,6 +514,7 @@ const PLAYER_JS = `
     stopCutscene();
     while (story.canContinue) {
       var raw = (story.Continue() || '').trim();
+      noteStats(); // what changed before this line, noted before it
       var tags = story.currentTags || [];
       // Cues for the game (#music:calm) come before the line they're on, or alone at the end of a passage.
       cuesIn(tags).forEach(function (c) { lines.push({ cue: c.tag }); });
@@ -495,6 +527,7 @@ const PLAYER_JS = `
       }
       lines.push(line);
     }
+    noteStats();
     speak(lines.slice(from));
     if (!replaying) playSounds(lines.slice(from));
     if (!replaying) for (var c = from; c < lines.length; c++) if (lines[c].cut) { reveal = c + 1; playCutscene(); break; }
@@ -527,7 +560,27 @@ const PLAYER_JS = `
     return e;
   }
 
+  // The Journal: the clues (@learn) the reader knows now.
+  function journal() {
+    if (!meta.journal.length) return;
+    var known = meta.journal.filter(function (j) { return story && story.variablesState.$(j.variable) === true; });
+    $('journal').hidden = false;
+    $('journal').textContent = 'Journal (' + known.length + ')';
+    var list = $('journal-list');
+    list.textContent = '';
+    known.forEach(function (j) { list.appendChild(el('li', '', tr(j.text))); });
+    $('journal-empty').hidden = known.length > 0;
+  }
+  $('journal').onclick = function () {
+    var box = $('journal-box');
+    box.hidden = !box.hidden;
+    $('journal').setAttribute('aria-expanded', String(!box.hidden));
+  };
+  $('journal-close').onclick = function () { $('journal-box').hidden = true; $('journal').setAttribute('aria-expanded', 'false'); };
+
   function render() {
+    journal();
+    showStats();
     var box = $('text');
     box.textContent = '';
     syncBackground();
@@ -542,6 +595,7 @@ const PLAYER_JS = `
       var box = { appendChild: function (e) { return add(e, at); } };
       if (reveal !== null && at >= reveal) return; // a cutscene line still to come
       if (l.pause || l.cue) return; // a Continue break: the page simply goes on; a cue plays, it isn't read
+      if (l.stat) { box.appendChild(el('p', 'stat-change', l.stat)); return; }
       if (l.chosen && l.chosen.indexOf('${EXIT_PREFIX}') === 0) { box.appendChild(el('p', 'chosen game-played', '⇥ the game played here ⇤')); return; }
       if (l.chosen) { box.appendChild(el('p', 'chosen', tr(l.chosen))); return; }
       if (l.scene) box.appendChild(el('span', 'scene', tr(l.scene)));

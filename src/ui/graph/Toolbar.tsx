@@ -105,6 +105,7 @@ function ScenesMenu({
 export function Toolbar({
   mode,
   setMode,
+  hasConversations,
   query,
   setQuery,
   matches,
@@ -133,8 +134,10 @@ export function Toolbar({
   showKey,
   toggleKey,
 }: {
-  mode: 'map' | 'outline';
-  setMode: (m: 'map' | 'outline') => void;
+  mode: 'map' | 'outline' | 'conversations';
+  /** Whether the story has conversations (Conversations is offered). */
+  hasConversations: boolean;
+  setMode: (m: 'map' | 'outline' | 'conversations') => void;
   query: string;
   setQuery: (q: string) => void;
   /** The passages the search found. */
@@ -186,6 +189,16 @@ export function Toolbar({
         >
           Outline
         </button>
+        {hasConversations && (
+          <button
+            className={`btn tiny ${mode === 'conversations' ? 'ok' : ''}`}
+            aria-pressed={mode === 'conversations'}
+            onClick={() => setMode('conversations')}
+            title="The conversations, in the order they can open, and what connects them"
+          >
+            Conversations
+          </button>
+        )}
       </span>
       {mode === 'map' && (
         <input

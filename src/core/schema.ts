@@ -22,6 +22,8 @@ export function validateSchema(p: unknown): Diagnostic[] {
   if (!isObj(sp.project) || !str(sp.project.id) || !str(sp.project.title) || !str(sp.project.startPassage)) err('project.id, project.title and project.startPassage are required.');
   for (const k of ['characters', 'items', 'variables', 'passages', 'sources'] as const) if (!Array.isArray(sp[k])) err(`${k} must be an array.`);
   if (sp.acts !== undefined && (!Array.isArray(sp.acts) || sp.acts.some((a) => !isObj(a) || !str(a.id) || !str(a.title)))) err('acts must be a list of { id, title }.');
+  if (sp.conversations !== undefined && (!Array.isArray(sp.conversations) || sp.conversations.some((c) => !isObj(c) || !str(c.id) || !str(c.title) || !Array.isArray(c.opens))))
+    err('conversations must be a list of { id, title, opens }.');
   if (ds.some((d) => d.severity === 'error')) return ds;
 
   sp.passages.forEach((ps, i) => {

@@ -45,6 +45,14 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Pen to Ink")
     TObjectPtr<UNarrativeStoryData> StoryData;
 
+    /**
+     * For a story with conversations: the game is the world. When a conversation ends (LEAVE), the dialogue hands back to
+     * the game (OnWorldReached) instead of listing the conversations to pick; start one with StartConversation or a
+     * Narrative Conversation Trigger. Off: the story panel lists them, as Playtest does.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Pen to Ink")
+    bool bGameIsTheWorld = false;
+
     /** Start when play begins. Turn off to start it yourself with StartStory or StartAt. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Pen to Ink")
     bool bStartOnBeginPlay = true;
@@ -115,6 +123,14 @@ public:
     /** The game resumed the dialogue after an exit. */
     UPROPERTY(BlueprintAssignable, Category = "Pen to Ink")
     FNarrativeMoment OnResumed;
+
+    /** The story is back in the world, between conversations: the conversation it left (empty when none). */
+    UPROPERTY(BlueprintAssignable, Category = "Pen to Ink")
+    FNarrativeWords OnWorldReached;
+
+    /** A conversation started (StartConversation, or its choice in the world): its id. */
+    UPROPERTY(BlueprintAssignable, Category = "Pen to Ink")
+    FNarrativeWords OnConversationStarted;
 
     /** A message for the player (Saved., Loaded slot 2., an error…). */
     UPROPERTY(BlueprintAssignable, Category = "Pen to Ink")
@@ -189,6 +205,46 @@ public:
     /** The exit to the game the dialogue is waiting at, or empty. */
     UFUNCTION(BlueprintPure, Category = "Pen to Ink")
     FString GetCurrentExit() const;
+
+    /** The story is in the world, between conversations. */
+    UFUNCTION(BlueprintPure, Category = "Pen to Ink")
+    bool IsInWorld() const;
+
+    /** The conversation the reader is in, or empty outside one. */
+    UFUNCTION(BlueprintPure, Category = "Pen to Ink")
+    FString GetCurrentConversation() const;
+
+    /** The story's conversations (ids; each is also the passage it starts at), in order. */
+    UFUNCTION(BlueprintPure, Category = "Pen to Ink")
+    TArray<FString> GetConversations() const;
+
+    /** Whether a conversation is open now: what its @opens needs holds. */
+    UFUNCTION(BlueprintPure, Category = "Pen to Ink")
+    bool IsConversationOpen(const FString& Conversation) const;
+
+    /** What a conversation still needs, in plain words (empty when it's open). */
+    UFUNCTION(BlueprintPure, Category = "Pen to Ink")
+    TArray<FString> GetConversationNeeds(const FString& Conversation) const;
+
+    /** The conversations open now. */
+    UFUNCTION(BlueprintPure, Category = "Pen to Ink")
+    TArray<FString> GetOpenConversations() const;
+
+    /**
+     * Starts a conversation, e.g. when the player walks up to someone: from the world it's picked like its choice, from
+     * anywhere else the page starts afresh there, keeping what the story knows. Starts the story first if needed.
+     * False when it isn't open.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Pen to Ink")
+    bool StartConversation(const FString& Conversation);
+
+    /** The stats (@stat) the player sees: each label (in the current language) and its value now, in story order. */
+    UFUNCTION(BlueprintPure, Category = "Pen to Ink")
+    TMap<FString, int32> GetStats() const;
+
+    /** What the player has learned (@learn), as a Journal shows it. */
+    UFUNCTION(BlueprintPure, Category = "Pen to Ink")
+    TArray<FString> GetKnownClues() const;
 
     /** The choices on offer, in the current language (empty at a Continue break, an exit or the ending). */
     UFUNCTION(BlueprintPure, Category = "Pen to Ink")
@@ -446,6 +502,10 @@ private:
     TArray<FString> ChoicePath;
     FString StartPassage;
     FString LastPassage;
+    /** The conversation the story was in before the latest Advance (for OnWorldReached). */
+    FString LeftConversation;
+    /** The world's choice for a conversation, or null. */
+    const FNarrativeStoryGatedChoice* WorldGate(const FString& Conversation) const;
     FString AutosavedPassage;
     FString Status;
     FString LoadNote;

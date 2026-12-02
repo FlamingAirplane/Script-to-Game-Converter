@@ -9,6 +9,9 @@ export function conditionHolds(c: Condition, read: (name: string) => unknown): b
   switch (c.type) {
     case 'has_item':
       return read(itemVar(c.itemId)) === true;
+    case 'seen':
+      // Played as the variable seen_<passage> (seen.ts); readers get conditions after that, so this is a fallback.
+      return read(`seen_${c.passageId}`) === true;
     case 'not':
       return !conditionHolds(c.condition, read);
     case 'and':
@@ -37,15 +40,29 @@ export function conditionHolds(c: Condition, read: (name: string) => unknown): b
   return false;
 }
 
-/** A condition in plain words, e.g. "Archive Key", "no Lamp", "trust at least 2". */
+/** A passage's title, for words about it ("seen"). */
+function passageTitle(project: StoryProject, id: string): string {
+  return project.passages.find((p) => p.id === id)?.title ?? id;
+}
+
+/** How an item is named in words: its name, or for a clue (@learn) what was learned, in quotes. */
+function itemWords(project: StoryProject, id: string): { name: string; clue: boolean } {
+  const it = project.items.find((i) => i.id === id);
+  return it?.clue ? { name: `“${it.displayName}”`, clue: true } : { name: it?.displayName ?? id, clue: false };
+}
+
+/** A condition in plain words, e.g. "Archive Key", "no Lamp", "trust at least 2", "knowing “The vault is open”". */
 export function describeCondition(c: Condition, project: StoryProject): string {
-  const item = (id: string) => project.items.find((i) => i.id === id)?.displayName ?? id;
+  const item = (id: string) => (itemWords(project, id).clue ? `knowing ${itemWords(project, id).name}` : itemWords(project, id).name);
   const value = (v: unknown) => (typeof v === 'string' ? `"${v}"` : v === true ? 'yes' : v === false ? 'no' : String(v));
   const part = (x: Condition) => (x.type === 'and' || x.type === 'or' ? `(${describeCondition(x, project)})` : describeCondition(x, project));
   switch (c.type) {
     case 'has_item':
       return item(c.itemId);
+    case 'seen':
+      return `having been to “${passageTitle(project, c.passageId)}”`;
     case 'not':
+      if (c.condition.type === 'has_item' && itemWords(project, c.condition.itemId).clue) return `not knowing ${itemWords(project, c.condition.itemId).name}`;
       return c.condition.type === 'has_item' ? `no ${item(c.condition.itemId)}` : `not ${part(c.condition)}`;
     case 'and':
       return c.conditions.map(part).join(' and ');
@@ -63,7 +80,7 @@ export function describeCondition(c: Condition, project: StoryProject): string {
  * that's only there while the player lacks something, "to be without Archive Key" (never "Needs no Archive Key").
  */
 export function describeNeed(c: Condition, project: StoryProject): string {
-  if (c.type === 'not' && c.condition.type === 'has_item') {
+  if (c.type === 'not' && c.condition.type === 'has_item' && !itemWords(project, c.condition.itemId).clue) {
     const id = c.condition.itemId;
     return `to be without ${project.items.find((i) => i.id === id)?.displayName ?? id}`;
   }
@@ -75,9 +92,12 @@ export function conditionInWords(c: Condition, project: StoryProject): string {
   const item = (id: string) => project.items.find((i) => i.id === id)?.displayName ?? id;
   const part = (x: Condition) => (x.type === 'and' || x.type === 'or' ? `(${conditionInWords(x, project)})` : conditionInWords(x, project));
   switch (c.type) {
+    case 'seen':
+      return `the player has been to “${passageTitle(project, c.passageId)}”`;
     case 'has_item':
-      return `the player has ${item(c.itemId)}`;
+      return itemWords(project, c.itemId).clue ? `the player knows ${itemWords(project, c.itemId).name}` : `the player has ${item(c.itemId)}`;
     case 'not':
+      if (c.condition.type === 'has_item' && itemWords(project, c.condition.itemId).clue) return `the player doesn’t know ${itemWords(project, c.condition.itemId).name}`;
       return c.condition.type === 'has_item' ? `the player doesn’t have ${item(c.condition.itemId)}` : `not ${part(c.condition)}`;
     case 'and':
       return c.conditions.map(part).join(' and ');
@@ -93,9 +113,9 @@ export function effectInWords(e: Effect, project: StoryProject): string {
   const item = (id: string) => project.items.find((i) => i.id === id)?.displayName ?? id;
   switch (e.type) {
     case 'give_item':
-      return `the player gets ${item(e.itemId)}`;
+      return itemWords(project, e.itemId).clue ? `the player learns ${itemWords(project, e.itemId).name}` : `the player gets ${item(e.itemId)}`;
     case 'take_item':
-      return `the player loses ${item(e.itemId)}`;
+      return itemWords(project, e.itemId).clue ? `the player forgets ${itemWords(project, e.itemId).name}` : `the player loses ${item(e.itemId)}`;
     case 'set_var':
       return `${e.variableId} becomes ${typeof e.value === 'string' ? `"${e.value}"` : e.value === true ? 'yes' : e.value === false ? 'no' : e.value}`;
     case 'add_var':

@@ -6,6 +6,8 @@ import { CueSound, VoiceClip } from '../VoiceControls';
 import type { AudioRef } from '../../core/audio';
 import { type ChoiceDestination, choiceTextFor } from '../projectOps';
 import { EffectEditor } from './ChoiceEditor';
+import { conditionToInk } from '../../core/inkgen';
+import { conditionInWords } from '../../core/gating';
 
 /** Cues the game is likely to know, with what their value means (see NarrativeCuePlayer in the Unity package). */
 const CUE_SUGGESTIONS: [string, string][] = [
@@ -51,6 +53,26 @@ export function BlockRow({
         <ProvenanceBadge origin={block.origin} />
       </div>
       <div className="block-body">
+        {'when' in block && block.when?.length ? (
+          <div className="row wrap">
+            {block.when.map((c, i) => (
+              <span key={i} className="chip cond" title={`Shown only while this is true (@if). In Ink: ${conditionToInk(c)}`}>
+                only if {conditionInWords(c, project)}
+                <button
+                  className="chip-x"
+                  aria-label="Show it always"
+                  title="Show it always"
+                  onClick={() => {
+                    const rest = block.when!.filter((_, j) => j !== i);
+                    onChange(touched({ ...block, when: rest.length ? rest : undefined } as ContentBlock));
+                  }}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : null}
         {block.type === 'dialogue' && (
           <div className="row">
             <select className="input small speaker" value={block.speakerId} onChange={(e) => onChange(touched({ ...block, speakerId: e.target.value }))}>
@@ -234,6 +256,7 @@ export function LineToChoice({
               </option>
             ))}
           <option value="END">The end of the story</option>
+          {!!project.conversations?.length && <option value="LEAVE">Back to the world (the conversation ends)</option>}
         </select>
       </label>
       {dest === '__rest' && (

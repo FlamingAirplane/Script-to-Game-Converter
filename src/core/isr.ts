@@ -78,6 +78,11 @@ export interface Item {
   id: string;
   displayName: string;
   consumable: boolean;
+  /**
+   * Something the player found out rather than picked up (@learn): kept in the Journal, not the inventory. It works
+   * like any item (has_<id> in Ink, `knows id` or `has id` in conditions); its displayName is what they learned.
+   */
+  clue?: true;
   origin: Provenance;
 }
 
@@ -86,6 +91,10 @@ export interface Variable {
   id: string;
   type: VariableType;
   initial: boolean | number | string;
+  /** A stat the player sees (@stat): its label ("Charm"). Players show it with its value, and note each change. */
+  stat?: string;
+  /** Generated for a `seen` condition: the passage it says the player has been through (see seen.ts). Never saved. */
+  seen?: string;
   origin: Provenance;
 }
 
@@ -93,6 +102,8 @@ export interface Variable {
 export type CompareOp = '==' | '!=' | '>' | '>=' | '<' | '<=';
 export type Condition =
   | { type: 'has_item'; itemId: string }
+  /** The player has been through the passage before (and left it). Played as a generated variable; see seen.ts. */
+  | { type: 'seen'; passageId: string }
   | { type: 'not'; condition: Condition }
   | { type: 'compare'; variableId: string; op: CompareOp; value: boolean | number | string }
   | { type: 'and'; conditions: Condition[] }
@@ -104,12 +115,18 @@ export type Effect =
   | { type: 'set_var'; variableId: string; value: boolean | number | string }
   | { type: 'add_var'; variableId: string; amount: number };
 
+/**
+ * Lines shown only while conditions hold (@if … @else … @endif in a script): `when` on a dialogue, action, transition or
+ * effect block. All must hold. In Ink, consecutive blocks with the same conditions become one conditional block.
+ */
+export type When = { when?: Condition[] };
+
 export type ContentBlock =
-  | { type: 'dialogue'; /** A stable id (see ids.ts), written into the Ink as #id:… so readers can tell lines apart even when their words change. */ id?: string; speakerId: string; text: string; parenthetical?: string; /** How the voice is heard: V.O. (voice-over), O.S. (off screen) or O.C. (off camera). */ extension?: string; audio?: AudioRef; origin: Provenance; source?: SourceRef }
-  | { type: 'action'; id?: string; text: string; origin: Provenance; source?: SourceRef }
-  | { type: 'transition'; id?: string; text: string; origin: Provenance; source?: SourceRef }
+  | ({ type: 'dialogue'; /** A stable id (see ids.ts), written into the Ink as #id:… so readers can tell lines apart even when their words change. */ id?: string; speakerId: string; text: string; parenthetical?: string; /** How the voice is heard: V.O. (voice-over), O.S. (off screen) or O.C. (off camera). */ extension?: string; audio?: AudioRef; origin: Provenance; source?: SourceRef } & When)
+  | ({ type: 'action'; id?: string; text: string; origin: Provenance; source?: SourceRef } & When)
+  | ({ type: 'transition'; id?: string; text: string; origin: Provenance; source?: SourceRef } & When)
   | { type: 'note'; text: string; origin: Provenance; source?: SourceRef } // preserved, emitted as Ink comment
-  | { type: 'effect'; effect: Effect; origin: Provenance; review?: ReviewStatus; source?: SourceRef }
+  | ({ type: 'effect'; effect: Effect; origin: Provenance; review?: ReviewStatus; source?: SourceRef } & When)
   | { type: 'unsupported'; text: string; reason: string; origin: Provenance; source?: SourceRef }
   /** A Continue break: what follows appears only once the reader chooses Continue. */
   | { type: 'pause'; origin: Provenance; source?: SourceRef }
@@ -159,7 +176,7 @@ export function cueTag(name: string, value?: string): string {
 export interface Choice {
   id: string;
   text: string;
-  target: string; // passage id, or the literal 'END'
+  target: string; // passage id, or the literal 'END', or 'LEAVE' (back to the world; see conversations.ts)
   conditions: Condition[]; // implicitly AND-ed
   effects: Effect[];
   once: boolean; // '*' (once-only) vs '+' (sticky) in Ink
@@ -183,10 +200,20 @@ export interface Passage {
   cutscene?: boolean;
   /** The act the passage belongs to: an id in StoryProject.acts (absent = in no act; see acts.ts). */
   act?: string;
+  /** The conversation the passage belongs to: an id in StoryProject.conversations (absent = in none; see conversations.ts). */
+  conversation?: string;
+  /** Set only on the world passage that withWorld() derives for playing and checking; never saved. */
+  hub?: true;
   content: ContentBlock[];
   choices: Choice[];
-  divert?: string; // unconditional continuation when there are no choices
+  divert?: string; // unconditional continuation when there are no choices: a passage id, 'END' or 'LEAVE'
   isEnding: boolean;
+  /**
+   * Set when the conversion, not the source or the writer, decided where this passage goes (see flowNote): a script
+   * flows from one passage to the next, while in Ink and Twine a passage that says nowhere to go is an ending.
+   * Cleared when the writer sets "Then" themselves.
+   */
+  flowDefault?: 'next_passage' | 'last_passage' | 'source_ends' | 'conversation_ends';
   origin: Provenance;
   review: ReviewStatus;
   source?: SourceRef;
@@ -196,6 +223,18 @@ export interface Passage {
 export interface Act {
   id: string;
   title: string;
+}
+
+/**
+ * A conversation: a chunk of the story the player can start from the world (in a game, by walking up to someone),
+ * whenever its `opens` conditions hold. It starts at the passage with the same id, and goes back to the world when it
+ * reaches LEAVE. Passages name theirs in Passage.conversation. See conversations.ts.
+ */
+export interface Conversation {
+  id: string;
+  title: string;
+  /** All must hold for the conversation to be open (none: always open). */
+  opens: Condition[];
 }
 
 export interface StoryProject {
@@ -214,6 +253,8 @@ export interface StoryProject {
   passages: Passage[];
   /** The story's acts, in order (absent or empty = no acts). Passages name theirs in Passage.act. */
   acts?: Act[];
+  /** The story's conversations, in order (absent or empty = none). Passages name theirs in Passage.conversation. */
+  conversations?: Conversation[];
   // When importing Ink, the original Ink is passed through instead of regenerated.
   inkPassthrough?: string;
   /** Passage positions dragged by hand on the story map (UI only; absent = automatic layout). */

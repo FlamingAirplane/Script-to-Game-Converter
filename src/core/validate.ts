@@ -1,6 +1,7 @@
 import { Compiler, CompilerOptions, Story } from 'inkjs/full';
 import { diag, type Diagnostic } from './diagnostics';
 import type { SourceMapEntry } from './inkgen';
+import { withWorld } from './conversations';
 import { isActive, type StoryProject } from './isr';
 
 export interface CompileResult {
@@ -130,11 +131,12 @@ export async function smokeTestAsync(json: string, project: StoryProject, opts: 
 }
 
 /** The playthrough loop; yields after each run. */
-function* smokeRuns(json: string, project: StoryProject, opts: SmokeOptions): Generator<void, SmokeResult> {
+function* smokeRuns(json: string, input: StoryProject, opts: SmokeOptions): Generator<void, SmokeResult> {
+  const project = withWorld(input); // the world is a passage like any other here (see conversations.ts)
   const runs = opts.runs ?? 120;
   const maxSteps = opts.maxSteps ?? 400;
   const rand = mulberry32(opts.seed ?? 1234);
-  const passageIds = project.passages.map((p) => p.id);
+  const passageIds = project.passages.filter((p) => !p.hub).map((p) => p.id); // the world isn't one of the story's passages
   const visited = new Set<string>();
   const endings: Record<string, number> = {};
   const runtimeErrors = new Set<string>();

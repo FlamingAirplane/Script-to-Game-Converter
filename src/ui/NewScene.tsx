@@ -73,7 +73,7 @@ export function NewSceneSheet({
   const [keepPathText, setKeepPathText] = useState('');
   const [then, setThen] = useState<string>(request.then ?? '');
   const [error, setError] = useState('');
-  const title_ = (id: string) => (id === 'END' ? 'the end' : (project.passages.find((p) => p.id === id)?.title ?? id));
+  const title_ = (id: string) => (id === 'END' ? 'the end' : id === 'LEAVE' ? 'back to the world' : (project.passages.find((p) => p.id === id)?.title ?? id));
 
   // Where `from` goes now, when it goes straight on.
   const fromNext = fromPassage && straight ? (fromPassage.divert ?? (fromPassage.isEnding ? 'END' : undefined)) : undefined;
@@ -202,6 +202,7 @@ export function NewSceneSheet({
           <span className="muted small">Afterwards</span>
           <select className="input" value={thenValue} onChange={(e) => setThen(e.target.value)}>
             <option value="END">the story ends</option>
+            {!!project.conversations?.length && <option value="LEAVE">back to the world (the conversation ends)</option>}
             {others.map((p) => (
               <option key={p.id} value={p.id}>
                 it goes on to “{p.title}”

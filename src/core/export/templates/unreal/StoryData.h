@@ -11,7 +11,13 @@
 /** The newest StoryInfo.json this plugin reads. A newer one is refused with a clear message; older ones and unknown fields are fine. */
 constexpr int32 NarrativeStoryInfoSchemaVersion = 1;
 
-struct FNarrativeStoryPassage { FString Id; FString Title; FString Act; };
+struct FNarrativeStoryPassage { FString Id; FString Title; FString Act; FString Conversation; };
+/** A conversation (Pen to Ink's @conversation): its id is also the passage it starts at; Needs is what opens it, in words. */
+struct FNarrativeStoryConversation { FString Id; FString Title; FString Needs; };
+/** A clue (@learn): its Ink variable, and what the player learned, for a Journal. */
+struct FNarrativeStoryClue { FString Variable; FString Text; };
+/** A stat (@stat): its Ink variable, and the label the player sees. */
+struct FNarrativeStoryStat { FString Variable; FString Label; };
 struct FNarrativeStoryAct { FString Id; FString Title; };
 struct FNarrativeStoryLine { FString Path; FString Text; };
 struct FNarrativeStoryCueSound { FString Tag; FString File; };
@@ -54,6 +60,11 @@ struct __API__ FNarrativeStoryInfo
     TArray<FNarrativeStoryPortrait> Portraits;
     TArray<FString> ReservedTags;
     TArray<FNarrativeStoryGatedChoice> GatedChoices;
+    /** The world conversations are picked from: its knot, or empty when the story has no conversations. */
+    FString WorldKnot;
+    TArray<FNarrativeStoryConversation> Conversations;
+    TArray<FNarrativeStoryClue> Journal;
+    TArray<FNarrativeStoryStat> Stats;
 
     /** Reads StoryInfo.json's text. False, with Error filled, when it isn't valid or is from a newer Pen to Ink. */
     static bool Parse(const FString& Json, FNarrativeStoryInfo& Out, FString& Error);

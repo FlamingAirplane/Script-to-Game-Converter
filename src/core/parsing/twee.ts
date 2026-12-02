@@ -116,7 +116,16 @@ export const tweeParser: Parser = {
     const next = continuations(story);
     const parts = new Set([...next.values()].map((q) => q.name));
     for (const p of story) if (!parts.has(p.name)) ids.set(p.name, uniqueId(p.name, taken, 'passage'));
-    const idOf = (name: string) => ids.get(name) ?? (slugify(name) || 'passage');
+    // The world (a passage tagged world, as Twine export writes it; see conversations.ts) isn't a passage: links to it
+    // are LEAVE, and its links say when each conversation opens.
+    const world = story.find((p) => p.tags.includes('world'))?.name;
+    const idOf = (name: string) => (name === world ? 'LEAVE' : (ids.get(name) ?? (slugify(name) || 'passage')));
+    // Each conversation's id here: its starting passage's (ids come from names in Twine).
+    const convIds = new Map<string, string>();
+    for (const p of story) {
+      const c = p.tags.map((t) => /^conversation:([A-Za-z_]\w*)$/.exec(t)?.[1]).find(Boolean);
+      if (c && p.tags.includes('conversation-start')) convIds.set(c, idOf(p.name));
+    }
 
     let format = '';
     let start = '';
@@ -134,7 +143,8 @@ export const tweeParser: Parser = {
       else if (SPECIAL.test(p.name) || p.tags.some((t) => CODE_TAGS.has(t))) skipped.push(p.name);
     }
     start ||= story.find((p) => p.name === 'Start')?.name ?? story[0]?.name ?? '';
-    if (start && ids.has(start)) blocks.push({ kind: 'marker', marker: { type: 'start', id: idOf(start) }, line: 1 });
+    if (start && start === world) blocks.push({ kind: 'marker', marker: { type: 'start', id: 'LEAVE' }, line: 1 });
+    else if (start && ids.has(start)) blocks.push({ kind: 'marker', marker: { type: 'start', id: idOf(start) }, line: 1 });
     if (skipped.length)
       diagnostics.push(
         diag('TWINE_CODE_SKIPPED', 'info', 'parsing', `Left out ${skipped.length} Twine passage${skipped.length === 1 ? '' : 's'} of code or styling (${skipped.slice(0, 4).join(', ')}${skipped.length > 4 ? '…' : ''}). They stay in the original file.`, {
@@ -147,8 +157,13 @@ export const tweeParser: Parser = {
 
     // A passage tagged act:<id> is in that act (as Twine export writes it); the passages after an untagged one are in none.
     let act: string | undefined;
+    let conv: string | undefined;
     for (const p of story) {
       if (parts.has(p.name)) continue;
+      if (p.name === world) continue;
+      const pConv = convIds.get(p.tags.map((t) => /^conversation:([A-Za-z_]\w*)$/.exec(t)?.[1]).find(Boolean) ?? '');
+      if (pConv !== conv) blocks.push({ kind: 'marker', marker: { type: 'conversation', ...(pConv ? { id: pConv, knotFollows: true as const } : {}) }, line: p.line });
+      conv = pConv;
       const pAct = p.tags.map((t) => /^act:([A-Za-z_]\w*)$/.exec(t)?.[1]).find(Boolean);
       if (pAct !== act) blocks.push({ kind: 'marker', marker: { type: 'act', ...(pAct ? { id: pAct } : {}) }, line: p.line });
       act = pAct;
@@ -161,6 +176,12 @@ export const tweeParser: Parser = {
         part = after;
       }
     }
+    // The world's links: each conversation's title and when it opens.
+    const hub = story.find((p) => p.name === world);
+    if (hub)
+      for (const b of passageBlocks(hub, idOf))
+        if (b.kind === 'marker' && b.marker.type === 'choice' && b.marker.target)
+          blocks.push({ kind: 'marker', marker: { type: 'opens', conditions: b.marker.conditions, conversation: b.marker.target, title: b.marker.text }, line: b.line });
     return { format: 'twee', blocks, diagnostics };
   },
 };
@@ -332,6 +353,24 @@ function passageBlocks(p: TweePassage, idOf: (name: string) => string, opts: { c
       flush();
       speaker = { who: m[1], paren: m[2] ? restore(m[2]) : undefined, line: ln };
       headingDone = true;
+      continue;
+    }
+    // Lines shown only under conditions (@if), as Pen to Ink's Twine export writes them: <<if cond>>, <<else>> and
+    // <</if>> each on a line of its own around the lines.
+    if ((m = /^<<if\s+((?:(?!>>).)+)>>$/.exec(t))) {
+      flush();
+      const c = conditionFrom(m[1], i);
+      if (c) out.push({ kind: 'marker', marker: { type: 'if', conditions: c.conds }, line: ln });
+      continue;
+    }
+    if (/^<<else>>$/.test(t)) {
+      flush();
+      out.push({ kind: 'marker', marker: { type: 'else' }, line: ln });
+      continue;
+    }
+    if (/^<<\/if>>$/.test(t)) {
+      flush();
+      out.push({ kind: 'marker', marker: { type: 'endif' }, line: ln });
       continue;
     }
     // Conditional links: <<if cond>>[[…]]<</if>> (SugarCube) or (if: cond)[ [[…]] ] (Harlowe).

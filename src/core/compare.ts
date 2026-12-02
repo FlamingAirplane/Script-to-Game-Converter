@@ -70,7 +70,7 @@ function blockLines(b: ContentBlock, p: StoryProject): string[] {
 
 /** A passage as the lines a writer would read: its heading, its text, its choices and where it goes. */
 export function passageLines(pa: Passage, p: StoryProject, titleOf: (id: string) => string | undefined = (id) => p.passages.find((x) => x.id === id)?.title): string[] {
-  const title = (id: string) => (id === 'END' ? 'the end' : (titleOf(id) ?? id));
+  const title = (id: string) => (id === 'END' ? 'the end' : id === 'LEAVE' ? 'back to the world' : (titleOf(id) ?? id));
   const out: string[] = [];
   if (pa.sceneHeading) out.push(pa.sceneHeading);
   for (const b of pa.content) out.push(...blockLines(b, p));
@@ -144,7 +144,7 @@ export function compareProjects(before: StoryProject, after: StoryProject): Stor
   const names = (p: StoryProject) => new Set(p.characters.map((c) => c.displayName));
   const bn = names(before);
   const an = names(after);
-  const start = (p: StoryProject) => p.passages.find((x) => x.id === p.project.startPassage)?.title ?? p.project.startPassage;
+  const start = (p: StoryProject) => (p.project.startPassage === 'LEAVE' ? 'the world' : (p.passages.find((x) => x.id === p.project.startPassage)?.title ?? p.project.startPassage));
   return {
     passages,
     unchanged,

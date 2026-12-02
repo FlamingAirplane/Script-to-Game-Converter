@@ -74,7 +74,7 @@
       "items": {
         "type": "object",
         "required": ["id", "displayName", "consumable", "origin"],
-        "properties": { "id": { "$ref": "#/$defs/identifier" }, "displayName": { "type": "string" }, "consumable": { "type": "boolean" }, "origin": { "$ref": "#/$defs/provenance" } }
+        "properties": { "id": { "$ref": "#/$defs/identifier" }, "displayName": { "type": "string" }, "consumable": { "type": "boolean" }, "clue": { "const": true, "description": "Something the player found out (@learn): kept in the Journal; displayName is what they learned." }, "origin": { "$ref": "#/$defs/provenance" } }
       }
     },
     "variables": {
@@ -86,6 +86,7 @@
           "id": { "$ref": "#/$defs/identifier" },
           "type": { "enum": ["bool", "int", "string"] },
           "initial": { "type": ["boolean", "integer", "string"] },
+          "stat": { "type": "string", "description": "A stat the player sees (@stat): its label." },
           "origin": { "$ref": "#/$defs/provenance" }
         }
       }
@@ -95,6 +96,19 @@
       "type": "array",
       "description": "The story's acts, in order: titled groups of passages (a passage names its act in passage.act).",
       "items": { "type": "object", "required": ["id", "title"], "properties": { "id": { "$ref": "#/$defs/identifier" }, "title": { "type": "string" } } }
+    },
+    "conversations": {
+      "type": "array",
+      "description": "The story's conversations, in order: chunks the player picks from the world, each starting at the passage with its id (a passage names its conversation in passage.conversation).",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "opens"],
+        "properties": {
+          "id": { "$ref": "#/$defs/identifier" },
+          "title": { "type": "string" },
+          "opens": { "type": "array", "description": "All must hold for the conversation to be open.", "items": { "$ref": "#/$defs/condition" } }
+        }
+      }
     },
     "inkPassthrough": { "type": "string" }
   },
@@ -184,8 +198,10 @@
         "choices": { "type": "array", "items": { "$ref": "#/$defs/choice" } },
         "divert": { "type": "string" },
         "isEnding": { "type": "boolean" },
+        "flowDefault": { "enum": ["next_passage", "last_passage", "source_ends", "conversation_ends"], "description": "Set when the conversion decided where the passage goes (a script flows on to the next passage; in Ink and Twine a passage with nowhere to go ends). Cleared when the writer sets it." },
         "cutscene": { "type": "boolean", "description": "A cutscene: players see only its dialogue, one line at a time, going on by itself." },
         "act": { "$ref": "#/$defs/identifier", "description": "The act the passage is in (an id in acts)." },
+        "conversation": { "$ref": "#/$defs/identifier", "description": "The conversation the passage is in (an id in conversations)." },
         "origin": { "$ref": "#/$defs/provenance" },
         "review": { "$ref": "#/$defs/review" },
         "source": { "$ref": "#/$defs/sourceRef" }

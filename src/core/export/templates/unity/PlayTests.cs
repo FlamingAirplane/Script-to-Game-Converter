@@ -57,13 +57,16 @@ namespace __NAMESPACE__.PlayTests
             yield return null; // Start builds the panel
             c.StartStory();
             yield return null;
+            // The first button each time; in a story with conversations, any one (locked choices aren't in Buttons) (seeded, so every run is
+            // the same), since the world's first conversation would otherwise be picked for ever.
+            var rng = new System.Random(11);
             for (int step = 0; step < 300 && !c.HasEnded; step++)
             {
                 if (c.IsAtExit) c.Resume();
                 else
                 {
                     Assert.Greater(view.Buttons.Count, 0, "The panel shows no buttons in " + c.CurrentPassage + ".");
-                    view.Buttons[0].onClick.Invoke();
+                    view.Buttons[StoryInfo.Conversations.Length > 0 ? rng.Next(view.Buttons.Count) : 0].onClick.Invoke();
                 }
                 yield return null;
             }

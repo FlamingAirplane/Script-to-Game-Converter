@@ -34,6 +34,7 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
         <label className="field">
           <span className="muted small">Start passage</span>
           <select className="input" value={project.project.startPassage} onChange={(e) => update((d) => (d.project.startPassage = e.target.value))}>
+            {(project.conversations?.length || project.project.startPassage === 'LEAVE') && <option value="LEAVE">The world (the player picks a conversation)</option>}
             {project.passages.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.title} ({p.id})
@@ -119,14 +120,18 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
 
       <StoryFiles project={project} />
 
-      <h3>Items</h3>
-      <p className="muted small">Each item becomes an Ink Boolean <code>has_&lt;id&gt;</code>. In a real game the host inventory should stay authoritative.</p>
+      <h3>Items and clues</h3>
+      <p className="muted small">
+        Each item becomes an Ink Boolean <code>has_&lt;id&gt;</code>. In a real game the host inventory should stay authoritative. A <em>clue</em> is something
+        the player finds out (<code>@learn</code>): it's kept in the Journal, not the inventory, and its name is what they learned.
+      </p>
       <table className="table">
         <thead>
           <tr>
             <th>id</th>
             <th>Display name</th>
             <th>Consumable</th>
+            <th>Clue</th>
             <th>Origin</th>
             <th />
           </tr>
@@ -140,6 +145,14 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
               </td>
               <td>
                 <input type="checkbox" checked={it.consumable} onChange={(e) => update((d) => (d.items[i].consumable = e.target.checked))} />
+              </td>
+              <td>
+                <input
+                  type="checkbox"
+                  aria-label={`${it.displayName} is a clue (kept in the Journal)`}
+                  checked={!!it.clue}
+                  onChange={(e) => update((d) => (e.target.checked ? (d.items[i].clue = true) : delete d.items[i].clue))}
+                />
               </td>
               <td>
                 <ProvenanceBadge origin={it.origin} />
@@ -164,13 +177,18 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
         }
       />
 
-      <h3>Variables</h3>
+      <h3>Variables and stats</h3>
+      <p className="muted small">
+        A <em>stat</em> (<code>@stat</code>) is a number the player sees, with its label: players show it, and note each change (“+10 Charm”). Give a whole-number
+        variable a label to make it one.
+      </p>
       <table className="table">
         <thead>
           <tr>
             <th>id</th>
             <th>Type</th>
             <th>Initial</th>
+            <th>Stat label</th>
             <th />
           </tr>
         </thead>
@@ -187,6 +205,17 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
                     className="input small"
                     value={String(v.initial)}
                     onChange={(e) => update((d) => (d.variables[i].initial = v.type === 'int' ? parseInt(e.target.value || '0', 10) || 0 : e.target.value))}
+                  />
+                )}
+              </td>
+              <td>
+                {v.type === 'int' && (
+                  <input
+                    className="input small"
+                    placeholder="(hidden)"
+                    aria-label={`${v.id}: the label players see (empty: not shown)`}
+                    value={v.stat ?? ''}
+                    onChange={(e) => update((d) => (e.target.value.trim() ? (d.variables[i].stat = e.target.value) : delete d.variables[i].stat), `settings:variables.stat:${i}`)}
                   />
                 )}
               </td>

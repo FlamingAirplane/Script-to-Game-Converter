@@ -15,6 +15,7 @@ import {
   type Choice,
   type Condition,
   type ContentBlock,
+  type Conversation,
   conversionMode,
   type SavedMode,
   type OriginalFile,
@@ -28,6 +29,7 @@ import {
   type Variable,
 } from './isr';
 import { heuristicSuggester } from './adapt';
+import { LEAVE } from './conversations';
 import { appRules } from './rules';
 import { applyProposals } from './proposals';
 import { inkUnsupported } from './parsing/ink';
@@ -210,7 +212,7 @@ function assemble(
   const isInk = parsed.length > 0 && parsed.every((p) => p.doc.format === 'ink' && p.keepInk);
   // Ink and Twine say where every passage goes; a passage that says nothing is an ending (scripts flow on).
   const explicitFlow = parsed.length > 0 && parsed.every((p) => p.doc.format === 'ink' || p.doc.format === 'twee');
-  const hasPassageMarkers = all.some(({ b }) => b.kind === 'marker' && b.marker.type === 'passage');
+  const hasPassageMarkers = all.some(({ b }) => b.kind === 'marker' && (b.marker.type === 'passage' || (b.marker.type === 'conversation' && !!b.marker.id)));
   const scenes = all.filter(({ b }) => b.kind === 'scene').length;
   const sections = all.filter(({ b }) => b.kind === 'section');
   const isMd = parsed.some((p) => p.doc.format === 'md');
@@ -242,11 +244,27 @@ function assemble(
   // Acts (@act): the act the passages started from here on are in, and every act by id, in order (titled ones keep their title).
   let act: string | undefined;
   const acts = new Map<string, { id: string; title: string; titled: boolean }>();
+  // Conversations (@conversation): the one the passages started from here on are in, and every one by id, in order.
+  let conversation: string | undefined;
+  const conversations = new Map<string, Conversation>();
+  // Clues (@learn): the ones whose words were given, and the ones a choice teaches.
+  const learnedText = new Set<string>();
+  const learnedByChoice = new Set<string>();
+  // @if … @else … @endif: the conditions of each open block (else: the block's opposite), innermost last.
+  let ifs: { conditions: Condition[]; otherwise: boolean; line: number }[] = [];
+  const when = (): Condition[] =>
+    ifs.flatMap((f) => (!f.otherwise ? f.conditions : [{ type: 'not', condition: f.conditions.length === 1 ? f.conditions[0] : { type: 'and', conditions: f.conditions } } as Condition]));
+  const closeIfs = (doc: SourceDocument, p: Passage | null) => {
+    for (const f of ifs)
+      diagnostics.push(diag('IF_NOT_CLOSED', 'warning', 'parsing', `An "@if"${p ? ` in "${p.title}"` : ''} has no "@endif": it ends with its passage.`, { entityId: p?.id, source: { documentId: doc.id, line: f.line }, remediation: 'Add "@endif" after the lines it shows.', exportBlocked: false }));
+    ifs = [];
+  };
 
   const origin = (b: ParsedBlock): Provenance => (b.transformed ? 'transformed' : 'source');
   const src = (doc: SourceDocument, b: ParsedBlock) => ({ documentId: doc.id, line: b.line, endLine: b.endLine });
 
   const newPassage = (id: string, ptitle: string, doc: SourceDocument, b: ParsedBlock, extra: Partial<Passage> = {}) => {
+    if (ifs.length) closeIfs(doc, current);
     const p: Passage = {
       id,
       title: ptitle,
@@ -257,6 +275,7 @@ function assemble(
       review: 'approved',
       source: src(doc, b),
       ...(act ? { act } : {}),
+      ...(conversation ? { conversation } : {}),
       ...extra,
     };
     passages.push(p);
@@ -296,6 +315,23 @@ function assemble(
       }
       continue;
     }
+    // A conversation starts its first passage (of the same id); a bare @conversation ends it.
+    if (b.kind === 'marker' && b.marker.type === 'conversation') {
+      const { id, title: cTitle } = b.marker;
+      conversation = id;
+      if (id && b.marker.knotFollows) {
+        // Read back from Ink: the knot after it is its first passage.
+        if (!conversations.has(id)) conversations.set(id, { id, title: cTitle ?? titleCase(id.replace(/_/g, ' ')), opens: [] });
+      } else if (id) {
+        if (taken.has(id) || conversations.has(id))
+          diagnostics.push(diag('DUPLICATE_PASSAGE_ID', 'error', 'parsing', `Passage id "${id}" is declared more than once.`, { entityId: id, source: src(doc, b) }));
+        taken.add(id);
+        const t = cTitle ?? titleCase(id.replace(/_/g, ' '));
+        if (!conversations.has(id)) conversations.set(id, { id, title: t, opens: [] });
+        newPassage(id, t, doc, b);
+      }
+      continue;
+    }
     if (boundary(b)) {
       if (b.kind === 'marker' && b.marker.type === 'passage') {
         const id = b.marker.id;
@@ -330,8 +366,14 @@ function assemble(
     }
     const p = ensureCurrent(doc, b);
     const block = toContent(doc, b, p);
-    if (block) p.content.push(block);
+    if (block) {
+      // Inside @if … @endif: shown only while its conditions hold.
+      const w = when();
+      if (w.length && (block.type === 'dialogue' || block.type === 'action' || block.type === 'transition' || block.type === 'effect')) block.when = w;
+      p.content.push(block);
+    }
   }
+  if (ifs.length && parsed.length) closeIfs(parsed[parsed.length - 1].doc, current);
 
   function toContent(doc: SourceDocument, b: ParsedBlock, p: Passage): ContentBlock | null {
     const s = src(doc, b);
@@ -389,10 +431,21 @@ function assemble(
             p.divert = m.target;
             return null;
           case 'item':
-            items.set(m.id, { id: m.id, displayName: m.displayName ?? titleCase(m.id.replace(/_/g, ' ')), consumable: m.consumable, origin: 'source' });
+            items.set(m.id, { id: m.id, displayName: m.displayName ?? titleCase(m.id.replace(/_/g, ' ')), consumable: m.consumable, ...(m.clue ? { clue: true as const } : {}), origin: 'source' });
             return null;
+          case 'learn': {
+            // Declares the clue (the first words given name it) and gives it here.
+            const known = items.get(m.id);
+            if (!known) items.set(m.id, { id: m.id, displayName: m.text ?? titleCase(m.id.replace(/_/g, ' ')), consumable: false, clue: true, origin: 'source' });
+            else {
+              known.clue = true;
+              if (m.text && !learnedText.has(m.id)) known.displayName = m.text;
+            }
+            if (m.text) learnedText.add(m.id);
+            return { type: 'effect', effect: { type: 'give_item', itemId: m.id }, origin: 'source', review: 'approved', source: s };
+          }
           case 'var':
-            variables.set(m.id, { id: m.id, type: typeof m.value === 'boolean' ? 'bool' : typeof m.value === 'number' ? 'int' : 'string', initial: m.value, origin: 'source' });
+            variables.set(m.id, { id: m.id, type: typeof m.value === 'boolean' ? 'bool' : typeof m.value === 'number' ? 'int' : 'string', initial: m.value, ...(m.stat ? { stat: m.stat } : {}), origin: 'source' });
             return null;
           case 'effect':
             return { type: 'effect', effect: m.effect, origin: 'source', review: 'approved', source: s };
@@ -412,10 +465,42 @@ function assemble(
               source: s,
             };
             p.choices.push(choice);
+            m.learns?.forEach((id) => learnedByChoice.add(id));
+            return null;
+          }
+          case 'if':
+            ifs.push({ conditions: m.conditions, otherwise: false, line: b.line });
+            return null;
+          case 'else': {
+            const top = ifs[ifs.length - 1];
+            if (top && !top.otherwise) top.otherwise = true;
+            else diagnostics.push(diag('ELSE_WITHOUT_IF', 'warning', 'parsing', `An "@else" in "${p.title}" has no "@if" before it, so it does nothing.`, { entityId: p.id, source: s, exportBlocked: false }));
+            return null;
+          }
+          case 'endif':
+            if (!ifs.pop()) diagnostics.push(diag('ENDIF_WITHOUT_IF', 'warning', 'parsing', `An "@endif" in "${p.title}" has no "@if" before it, so it does nothing.`, { entityId: p.id, source: s, exportBlocked: false }));
+            return null;
+          case 'opens': {
+            const named = m.conversation ?? p.conversation;
+            const c = named ? conversations.get(named) : undefined;
+            if (c) {
+              c.opens.push(...m.conditions);
+              if (m.title) c.title = m.title;
+            }
+            else
+              diagnostics.push(
+                diag('OPENS_OUTSIDE_CONVERSATION', 'warning', 'parsing', `"@opens" in "${p.title}" isn't inside a conversation, so it does nothing.`, {
+                  entityId: p.id,
+                  source: s,
+                  remediation: 'Put it after an @conversation line.',
+                  exportBlocked: false,
+                }),
+              );
             return null;
           }
           case 'passage':
           case 'act':
+          case 'conversation':
             return null;
         }
       }
@@ -440,11 +525,25 @@ function assemble(
   // Ink written by Pen to Ink spells out what forced choices do to the other choices; take that back off.
   for (const p of passages) if (p.choices.some((c) => c.forced)) stripGuards(p);
 
-  // Linear flow: passages without explicit control flow continue to the next passage.
+  // Linear flow: passages without explicit control flow continue to the next passage. Within a conversation that's the
+  // next passage of the same conversation; at its end (or where a passage outside one is followed by a conversation)
+  // the story goes back to the world.
   passages.forEach((p, i) => {
     if (p.choices.length || p.divert || p.isEnding) return;
-    if (i + 1 < passages.length && !explicitFlow) p.divert = passages[i + 1].id;
-    else p.isEnding = true;
+    const next = explicitFlow ? undefined : passages[i + 1];
+    if (next && (next.conversation ?? '') === (p.conversation ?? '')) {
+      p.divert = next.id;
+      p.flowDefault = 'next_passage';
+    } else if (!explicitFlow && (p.conversation || next?.conversation)) {
+      p.divert = LEAVE;
+      p.flowDefault = 'conversation_ends';
+    } else if (next) {
+      p.divert = next.id;
+      p.flowDefault = 'next_passage';
+    } else {
+      p.isEnding = true;
+      p.flowDefault = explicitFlow ? 'source_ends' : 'last_passage';
+    }
   });
   // A script's own "THE END" is the ending, which every reader already marks: kept as a note, not shown twice.
   for (const p of passages) {
@@ -497,6 +596,10 @@ function assemble(
       else declareVar(e, `passage "${p.id}"`);
     }
   }
+  for (const id of learnedByChoice) {
+    const it = items.get(id);
+    if (it) it.clue = true;
+  }
   // Resolve bare identifiers in conditions now that items and variables are known.
   const resolveCond = (c: Condition): Condition => {
     switch (c.type) {
@@ -515,6 +618,8 @@ function assemble(
     }
   };
   for (const p of passages) for (const ch of p.choices) ch.conditions = ch.conditions.map(resolveCond);
+  for (const c of conversations.values()) c.opens = c.opens.map(resolveCond);
+  for (const p of passages) for (const b of p.content) if ('when' in b && b.when) b.when = b.when.map(resolveCond);
 
   const firstDoc = parsed[0]?.doc;
   if (!title) title = firstDoc ? titleCase(firstDoc.fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')) : 'Untitled Story';
@@ -525,7 +630,8 @@ function assemble(
       id: slugify(title) || (/[\p{L}\p{N}]/u.test(title) ? `story_${nameCode(title)}` : 'story'),
       title,
       author,
-      startPassage: start || passages[0].id,
+      // A story that begins with a conversation begins in the world, where the player picks one.
+      startPassage: start || (passages[0].conversation && !explicitFlow ? LEAVE : passages[0].id),
       mode: conversionMode(options.mode),
     },
     sources: [],
@@ -534,6 +640,7 @@ function assemble(
     variables: [...variables.values()],
     passages,
     ...(acts.size ? { acts: [...acts.values()].map(({ id, title }) => ({ id, title })) } : {}),
+    ...(conversations.size ? { conversations: [...conversations.values()] } : {}),
     inkPassthrough: isInk ? parsed.map((p) => p.doc.text).join('\n') : undefined,
   };
   ensureIds(story);
