@@ -79,8 +79,8 @@ In the **Export** tab, under *Share your story*:
 - **Recording script** and **Translation sheet** are spreadsheets of every line, for voice actors and translators.
 
 
-**Your script, with your changes.** On *Export*, **Download your script** gives you the story as a screenplay again
-(a `.fountain` file that Final Draft, Highland, Fade In, WriterSolo and Beat open), with every change you made here.
+**Your script, with your changes.** On *Export*, **Your script** gives you the story as a screenplay again, with every change you made
+here: as a Final Draft file (`.fdx`), or a Fountain file (`.fountain`) for Highland, Fade In, WriterSolo or Beat.
 Your choices are written as short notes; bring the file back in any time and you get the same story.
 
 ## Handing off to a developer

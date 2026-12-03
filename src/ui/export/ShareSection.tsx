@@ -15,6 +15,7 @@ import {
 } from '../../core/export';
 import { translationSheet } from '../../core/export/translations';
 import { buildFountainScript, scriptFileName } from '../../core/export/fountainScript';
+import { buildFdxScript, fdxFileName } from '../../core/export/fdxScript';
 import { normaliseUnityTheme, panelThemeOf } from '../../core/export/unityTheme';
 import { referencedAudio } from '../../core/audio';
 import { referencedImages } from '../../core/images';
@@ -247,12 +248,17 @@ function ScriptCard({ project }: { project: StoryProject }) {
     <div className="card share-card">
       <h2>Your script</h2>
       <p className="muted small">
-        Your story as a screenplay again, with every change you made here, and choices written as short notes. Opens in Final Draft, Highland, Fade In,
-        WriterSolo or Beat (it's a Fountain file); bring it back in here any time and you get the same story.
+        Your story as a screenplay again, with every change you made here, and choices written as short notes. Bring it back in here any time and you get
+        the same story.
       </p>
-      <button className="btn" onClick={() => download(scriptFileName(project), buildFountainScript(project), 'text/plain')}>
-        Download your script (.fountain)
-      </button>
+      <div className="row wrap">
+        <button className="btn" onClick={() => download(fdxFileName(project), buildFdxScript(project), 'application/xml')} title="For Final Draft">
+          Final Draft (.fdx)
+        </button>
+        <button className="btn" onClick={() => download(scriptFileName(project), buildFountainScript(project), 'text/plain')} title="For Highland, Fade In, WriterSolo, Beat (and Final Draft)">
+          Fountain (.fountain)
+        </button>
+      </div>
       <p className="muted small">
         {waiting > 0 && `${waiting} suggestion${waiting === 1 ? ' is' : 's are'} still waiting for your OK in Review, so ${waiting === 1 ? 'it isn’t' : 'they aren’t'} in it yet. `}
         Pictures, voices and recordings stay in the project (Save project keeps them).

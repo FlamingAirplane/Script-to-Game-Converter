@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Your script as Final Draft.** Export → *Your script* now also downloads a Final Draft (.fdx) file: the same script as
+  the Fountain download, in Final Draft's own elements (scene headings, action, characters, parentheticals, dialogue,
+  transitions, bold and italic), with Pen to Ink's notes as General paragraphs. Importing it again gives the same
+  story. Notes typed into Final Draft as General paragraphs (`@passage`, `+ [Choice] -> scene`…) are now read too.
 - **Download your script.** Export → *Your script* gives the story back as a screenplay (a Fountain file: Final Draft,
   Highland, Fade In, WriterSolo and Beat open it) with every change made in Pen to Ink: edited lines, new scenes,
   characters and choices, written as Pen to Ink's short notes. Bringing it back in gives the same story (tested for

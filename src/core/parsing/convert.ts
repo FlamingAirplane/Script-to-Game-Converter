@@ -3,6 +3,7 @@ import type { SourceInput } from '../builder';
 import type { SourceFormat } from '../isr';
 import { tagsToFountain } from '../emphasis';
 import { sha256 } from '../hash';
+import { isMarkerLine } from './markers';
 
 // Converters for formats that aren't plain text. Each turns the file into Fountain (screenplays) or
 // Markdown (prose), which the existing parsers then read. The converted text is what the source pane
@@ -104,7 +105,8 @@ export function fdxToFountain(xml: string): string {
     const marked = p.marked.trim();
     switch (p.type) {
       case 'Scene Heading':
-        if (text) block(lines, SCENE_START.test(text) ? text.toUpperCase() : `.${text}`);
+        // Always forced ("."): Final Draft says it's a heading, so it is one (and after @passage, that scene's heading).
+        if (text) block(lines, `.${SCENE_START.test(text) ? text.toUpperCase() : text}`);
         break;
       case 'Character':
         if (text) block(lines, `@${text}${p.dual ? ' ^' : ''}`);
@@ -129,7 +131,9 @@ export function fdxToFountain(xml: string): string {
         if (text) block(lines, `# ${text}`);
         break;
       default: // Action, General, Shot, Cast List, …
-        if (text) block(lines, fountainAction(marked));
+        // Pen to Ink's own notes (@passage, a choice, @give…) and whole-line [[notes]] are kept as they are, so a script
+        // written in Final Draft (or downloaded from here as .fdx) can carry them; anything else is narration.
+        if (text) block(lines, isMarkerLine(text) || /^\[\[[\s\S]*\]\]$/.test(text) ? text : fountainAction(marked));
     }
     if (text) prev = p.type;
   }
