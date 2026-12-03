@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Writing in Review without detours.** New lines start empty with the cursor in them (dialogue goes to whoever is
+  likely to speak next); **+** beside a line adds one just below it; *+ New character…* in the speaker list; new choices
+  have their words selected; *the player has / gets something new…* make an item and use it at once; numbers in
+  conditions and changes are edited in place; and *Things to check* explains problems in scenes and choices, not
+  passages and diverts.
 - **A writer's view, by default.** Pen to Ink now opens with only what a writer needs, in a writer's words. Everything a
   game developer needs (the Ink tab, ids and line numbers, voice and recording tools, exits to the game and cues,
   simulated game state and test runs, the Logbook, and the Twine, Ren'Py, Unity and Unreal exports) is one switch away:

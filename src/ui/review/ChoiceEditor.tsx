@@ -62,7 +62,11 @@ export function ChoiceEditor({
         </button>
       </div>
       <div className="choice-logic">
-        {choice.origin !== 'source' && <ProvenanceBadge origin={choice.origin} />}
+        {choice.origin !== 'source' && (
+          <span className="dev-only">
+            <ProvenanceBadge origin={choice.origin} />
+          </span>
+        )}
         {choice.review !== 'approved' && (
           <Badge
             tone={choice.review === 'pending' ? 'review' : 'muted'}

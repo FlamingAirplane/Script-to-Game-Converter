@@ -114,6 +114,13 @@ Optionally type a **Story title** (otherwise it comes from the title page), then
 **The contents list** (left) shows every scene in order, with *start*, *ending* and *unreachable* tags and a count of
 suggestions to review. Type in *Filter scenes…* to narrow it down. Press **[** and **]** to step through scenes.
 
+**Writing as you go.** **+ Narration** and **+ Dialogue** add an empty line at the end of the scene with the cursor
+already in it; dialogue goes to whoever is likely to speak next (the other person in the conversation). The **+** beside
+any line adds one just below it. The speaker list ends with **+ New character…**. A new choice has its words selected,
+ready to type over. On a choice, **+ if…** and **+ then…** end with *the player has something new…* and *the player gets
+something new…*, which make the item and use it in one go, and a number in a condition or a change (*Charm is at least
+30*, *Charm changes by 10*) is typed over in place.
+
 **A scene** (middle) has:
 
 - **Its title and id.** The id is how choices refer to it; renaming it updates every reference.
