@@ -120,7 +120,7 @@ export function ExportView({
         <h2>Before you export</h2>
         <p className="small">
           {blocking.length
-            ? `✗ ${blocking.length} error${blocking.length > 1 ? 's' : ''} must be fixed first (see the Diagnostics panel). Every export below waits for this.`
+            ? `✗ ${blocking.length} error${blocking.length > 1 ? 's' : ''} must be fixed first (see Things to check, top right). Every export below waits for this.`
             : '✓ No errors: every export below is ready.'}
           {waiting > 0 && (
             <>
@@ -138,6 +138,15 @@ export function ExportView({
       </section>
       <ShareSection processed={processed} stale={stale} project={project} update={update} />
 
+      <section className="card writer-only handoff">
+        <h2>Handing the story to a game developer?</h2>
+        <p className="small">
+          Use <strong>Save project</strong> (top right) and send them the file: they open it in Pen to Ink and make the game package themselves. Or, to make it
+          here, open <strong>Menu → Tools for game developers</strong>: the Unity and Unreal packages appear on this page, with Twine and Ren’Py.
+        </p>
+      </section>
+
+      <div className="dev-only">
       <h2 className="section-title">For a game engine</h2>
       <section className="engines">
         {(['unity', 'unreal'] as EngineTarget[]).map((e) => (
@@ -296,7 +305,7 @@ export function ExportView({
               </button>
             </p>
           )}
-          {blocking.length > 0 && <p className="error-text small">Fix the errors in the Diagnostics panel to enable export.</p>}
+          {blocking.length > 0 && <p className="error-text small">Fix the errors in Things to check (top right) to enable export.</p>}
           {error && <p className="error-text">{error}</p>}
         </section>
 
@@ -387,6 +396,7 @@ export function ExportView({
           </div>
         </section>
       )}
+      </div>
     </div>
   );
 }

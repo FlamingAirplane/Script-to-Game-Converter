@@ -214,7 +214,7 @@ export const SAMPLES: Sample[] = [
     name: 'The Locked Archive',
     fileName: 'locked_archive.md',
     mode: 'structured',
-    blurb: 'Structured Markdown with passages, a key item, a counter and two endings.',
+    blurb: 'A short mystery with choices, a key to find and two endings.',
     text: ARCHIVE,
   },
   {
@@ -222,7 +222,7 @@ export const SAMPLES: Sample[] = [
     name: 'The Lighthouse Keeper',
     fileName: 'lighthouse.fountain',
     mode: 'adaptation',
-    blurb: 'A linear Fountain screenplay. Adaptation mode proposes an optional key pickup and a gated door.',
+    blurb: 'A screenplay that runs in a straight line: Pen to Ink suggests a key to pick up and a door that needs it.',
     text: LIGHTHOUSE,
   },
   {
@@ -230,7 +230,7 @@ export const SAMPLES: Sample[] = [
     name: 'Room Six',
     fileName: 'room_six.txt',
     mode: 'structured',
-    blurb: 'Plain-text screenplay converted faithfully: scenes in order, nothing invented.',
+    blurb: 'A short screenplay kept exactly as written: its scenes in order, nothing added.',
     text: MOTEL,
   },
   {

@@ -55,7 +55,7 @@ export function ConversationMap({ project, onOpen }: { project: StoryProject; on
     return (
       <div className="conversation-map empty">
         <p className="muted">
-          This story has no conversations. Start one with <code>@conversation id Title</code> in the script, or with <em>💬 Conversation</em> in a passage’s
+          This story has no conversations. Start one with <code>@conversation id Title</code> in the script, or with <em>💬 Conversation</em> in a scene’s
           settings in Review.
         </p>
       </div>

@@ -22,7 +22,7 @@ export function ActSetting({ project, passage, update }: { project: StoryProject
         <strong>🎭 Act</strong>{' '}
         <select
           className="input small"
-          aria-label="The passage's act"
+          aria-label="The scene's act"
           value={act?.id ?? ''}
           onChange={(e) => {
             const v = e.target.value;
@@ -54,19 +54,19 @@ export function ActSetting({ project, passage, update }: { project: StoryProject
             {act.id}
           </span>
           {canSpread && (
-            <button className="btn tiny" title="Put the passages after this one, up to the next act, in this act too" onClick={() => update((d) => void actToFollowing(d, pid))}>
-              Also the passages after it
+            <button className="btn tiny" title="Put the scenes after this one, up to the next act, in this act too" onClick={() => update((d) => void actToFollowing(d, pid))}>
+              Also the scenes after it
             </button>
           )}
           <button
             className="btn tiny"
-            onClick={() => confirm(`Remove the act "${act.title}"? Its passages stay, in no act.`) && update((d) => removeAct(d, act.id))}
+            onClick={() => confirm(`Remove the act "${act.title}"? Its scenes stay, in no act.`) && update((d) => removeAct(d, act.id))}
           >
             Remove act
           </button>
         </>
       ) : (
-        <span className="muted small">Group passages into acts: the contents list shows them by act, and the game gets the list of acts. The story plays the same.</span>
+        <span className="muted small">Group scenes into acts: the contents list shows them by act, and the game gets the list of acts. The story plays the same.</span>
       )}
     </div>
   );

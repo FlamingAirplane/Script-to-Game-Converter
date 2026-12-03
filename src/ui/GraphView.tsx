@@ -388,7 +388,7 @@ export function GraphView({
                 ref={svg}
                 className="graph"
                 role="group"
-                aria-label={`Story map: ${graph.nodes.length} passages and ${edges.length} links${edges.length < graph.edges.length ? ` (${graph.edges.length - edges.length} locked routes hidden)` : ''}. Tab moves between passages, Space shows a passage's lines, Enter opens it in Review, N adds a new scene. Drag a passage to move it.`}
+                aria-label={`Story map: ${graph.nodes.length} scenes and ${edges.length} links${edges.length < graph.edges.length ? ` (${graph.edges.length - edges.length} locked routes hidden)` : ''}. Tab moves between scenes, Space shows a scene's lines, Enter opens it in Review, N adds a new scene. Drag a scene to move it.`}
                 {...gestures}
               >
                 <defs>

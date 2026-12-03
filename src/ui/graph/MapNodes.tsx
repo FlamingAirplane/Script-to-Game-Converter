@@ -1,6 +1,7 @@
 import type { StoryGraph } from '../../core/analyzer';
 import { CARD, type Position } from '../../core/layout';
 import { isGroupNode, type SceneGroup } from '../../core/scenes';
+import { useDevTools } from '../devTools';
 import { BreakSign, NodeTag, tagWidth, type TagKind } from './MapParts';
 
 const { W, H } = CARD;
@@ -43,6 +44,7 @@ export function MapNodes({
   onOpen: (id: string) => void;
   inspect: (id: string) => void;
 }) {
+  const dev = useDevTools();
   return (
     <>
       {graph.nodes.map((n) => {
@@ -108,7 +110,7 @@ export function MapNodes({
               {(group ? (groups[scene ?? 0]?.title ?? n.title) : n.title).replace(/^(.{23}).+$/, '$1…')}
             </text>
             <text x={12} y={tags.length ? 43 : 41} className="node-id">
-              {group ? `${groups[scene ?? 0]?.members.length ?? ''} passages folded · click to open` : n.id.length > 26 ? n.id.slice(0, 25) + '…' : n.id}
+              {group ? `${groups[scene ?? 0]?.members.length ?? ''} scenes folded · click to open` : !dev ? '' : n.id.length > 26 ? n.id.slice(0, 25) + '…' : n.id}
             </text>
             {tags.map((t) => {
               const x = tagX;

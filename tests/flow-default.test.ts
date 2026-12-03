@@ -12,8 +12,8 @@ describe('how the conversion decided where a passage goes', () => {
     expect(a).toMatchObject({ divert: b.id, flowDefault: 'next_passage' });
     expect(b).toMatchObject({ divert: c.id, flowDefault: 'next_passage' });
     expect(c).toMatchObject({ isEnding: true, flowDefault: 'last_passage' });
-    expect(flowNote(a)).toContain('scripts read from one passage to the next');
-    expect(flowNote(c)).toContain('last passage');
+    expect(flowNote(a)).toContain('scripts read from one scene to the next');
+    expect(flowNote(c)).toContain('last scene');
   });
 
   it('Ink and Twine stories end a passage that says nowhere to go', async () => {

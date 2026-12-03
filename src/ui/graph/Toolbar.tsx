@@ -9,8 +9,8 @@ function TraceSelect({ nodes, trace, setTrace }: { nodes: StoryGraph['nodes']; t
       className="input small trace-select"
       value={trace}
       onChange={(e) => setTrace(e.target.value)}
-      aria-label="Show every way to a passage"
-      title="Light up every route from the start to one passage; the rest of the map dims"
+      aria-label="Show every way to a scene"
+      title="Light up every route from the start to one scene; the rest of the map dims"
     >
       <option value="">Trace the ways to…</option>
       <optgroup label="Endings">
@@ -22,7 +22,7 @@ function TraceSelect({ nodes, trace, setTrace }: { nodes: StoryGraph['nodes']; t
             </option>
           ))}
       </optgroup>
-      <optgroup label="Any passage">
+      <optgroup label="Any scene">
         {nodes
           .filter((n) => !n.isEnding)
           .map((n) => (
@@ -61,7 +61,7 @@ function ScenesMenu({
         className={`btn tiny ${folded.size ? 'ok' : ''}`}
         aria-expanded={showScenes}
         onClick={() => setShowScenes(!showScenes)}
-        title={`Fold ${one}'s passages into one card`}
+        title={`Fold ${one}'s scenes into one card`}
       >
         {label}
         {folded.size ? ` (${groups.filter((g) => folded.has(g.id)).length} folded)` : ''}
@@ -186,7 +186,7 @@ export function Toolbar({
           className={`btn tiny ${mode === 'map' ? 'ok' : ''}`}
           aria-pressed={mode === 'map'}
           onClick={() => setMode('map')}
-          title="The story as a map of passages and routes"
+          title="The story as a map of scenes and routes"
         >
           Map
         </button>
@@ -212,9 +212,9 @@ export function Toolbar({
       {mode === 'map' && (
         <input
           className="input small graph-search"
-          placeholder="Find a passage…"
+          placeholder="Find a scene…"
           value={query}
-          aria-label="Find a passage on the map"
+          aria-label="Find a scene on the map"
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && matches[0] && centerOn(matches[0])}
         />
@@ -223,7 +223,7 @@ export function Toolbar({
       <button
         className="btn tiny primary"
         onClick={() => newScene()}
-        title="Add a scene to the story: after the selected passage, as a new choice, or on its own (N). You can also double-click an empty part of the map."
+        title="Add a scene to the story: after the selected scene, as a new choice, or on its own (N). You can also double-click an empty part of the map."
       >
         + New scene
       </button>
@@ -240,12 +240,12 @@ export function Toolbar({
             className={`btn tiny ${focusMode === 'on' ? 'ok' : ''}`}
             aria-pressed={focusMode === 'on'}
             onClick={() => setFocusMode(focusMode === 'on' ? 'off' : 'on')}
-            title="When a passage is selected, dim everything except the routes into and out of it"
+            title="When a scene is selected, dim everything except the routes into and out of it"
           >
             ◎ Focus
           </button>
           <button
-            className={`btn tiny ${straight === 'faint' ? 'ok' : ''}`}
+            className={`btn tiny dev-only ${straight === 'faint' ? 'ok' : ''}`}
             aria-pressed={straight === 'faint'}
             onClick={() => setStraight(straight === 'faint' ? 'full' : 'faint')}
             title="Draw routes that continue on their own (no choice) faintly, so the choices stand out"
@@ -275,11 +275,14 @@ export function Toolbar({
             </button>
           )}
           <span className="tool-group" role="group" aria-label="Save the map">
-            <button className="btn tiny" onClick={() => saveMap('svg')} title="Save the whole map as a scalable image (SVG)">
+            <button className="btn tiny dev-only" onClick={() => saveMap('svg')} title="Save the whole map as a scalable image (SVG)">
               Save map
             </button>
-            <button className="btn tiny" onClick={() => saveMap('png')} title="Save the whole map as a picture (PNG)">
+            <button className="btn tiny dev-only" onClick={() => saveMap('png')} title="Save the whole map as a picture (PNG)">
               PNG
+            </button>
+            <button className="btn tiny writer-only" onClick={() => saveMap('png')} title="Save the whole map as a picture you can print or send">
+              Save the map as a picture
             </button>
           </span>
           <button

@@ -47,21 +47,21 @@ export function analyze(input: StoryProject): Analysis {
   const passages = project.passages;
   const byId = new Map<string, Passage>();
   for (const p of passages) {
-    if (byId.has(p.id)) ds.push(diag('DUPLICATE_PASSAGE_ID', 'error', VSTAGE, `Two passages use the identifier "${p.id}".`, { entityId: p.id, source: p.source, remediation: 'Rename one of the passages.' }));
+    if (byId.has(p.id)) ds.push(diag('DUPLICATE_PASSAGE_ID', 'error', VSTAGE, `Two scenes have the same id, “${p.id}”.`, { entityId: p.id, source: p.source, remediation: 'Give one of them another id, in its Scene settings.' }));
     else byId.set(p.id, p);
     if (p.id.toUpperCase() === LEAVE)
-      ds.push(diag('INVALID_PASSAGE_ID', 'error', VSTAGE, `"${p.id}" can't be a passage name: LEAVE means "back to the world".`, { entityId: p.id, remediation: 'Rename the passage.' }));
+      ds.push(diag('INVALID_PASSAGE_ID', 'error', VSTAGE, `"${p.id}" can't be a passage name: LEAVE means "back to the world".`, { entityId: p.id, remediation: 'Give the scene another id, in its Scene settings.' }));
     else if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(p.id))
       ds.push(diag('INVALID_PASSAGE_ID', 'error', VSTAGE, `"${p.id}" is not a valid Ink identifier.`, { entityId: p.id, remediation: 'Use letters, digits and underscores only.' }));
   }
 
   for (const c of conversationsOf(input))
     if (!byId.has(c.id))
-      ds.push(diag('CONVERSATION_NO_START', 'warning', VSTAGE, `The conversation "${c.title}" has no passage called "${c.id}" to start with, so it can't be started.`, { entityId: c.id, remediation: 'Add the passage, or remove the conversation.', exportBlocked: false }));
+      ds.push(diag('CONVERSATION_NO_START', 'warning', VSTAGE, `The conversation "${c.title}" has no passage called "${c.id}" to start with, so it can't be started.`, { entityId: c.id, remediation: 'Add the scene, or remove the conversation.', exportBlocked: false }));
 
   const start = project.project.startPassage;
   if (!byId.has(start))
-    ds.push(diag('START_MISSING', 'error', VSTAGE, `The start passage "${start}" does not exist.`, { entityId: start, remediation: 'Pick a start passage in the Review tab.' }));
+    ds.push(diag('START_MISSING', 'error', VSTAGE, `The story starts at “${start}”, but there is no such scene.`, { entityId: start, remediation: 'Choose where the story starts in Story settings (Review).' }));
 
   const items = new Map(project.items.map((i) => [i.id, i]));
   const vars = new Map(project.variables.map((v) => [v.id, v]));
@@ -74,12 +74,12 @@ export function analyze(input: StoryProject): Analysis {
   const checkCondition = (c: Condition, entityId: string) => {
     walkConditions(c, (x) => {
       if (x.type === 'seen' && !byId.has(x.passageId))
-        ds.push(diag('SEEN_UNKNOWN_PASSAGE', 'error', VSTAGE, `A condition asks whether the player has seen "${x.passageId}", but there is no such passage.`, { entityId, remediation: 'Use the id of an existing passage.' }));
+        ds.push(diag('SEEN_UNKNOWN_PASSAGE', 'error', VSTAGE, `A condition asks whether the player has seen "${x.passageId}", but there is no such passage.`, { entityId, remediation: 'Use the id of a scene the story has.' }));
     });
     for (const id of conditionItemIds(c)) {
       usedItems.add(id);
       if (!items.has(id))
-        ds.push(diag('ITEM_UNDECLARED', 'error', VSTAGE, `Condition references undeclared item "${id}".`, { entityId, details: { itemId: id }, remediation: `Declare it with "@item ${id}" or add it in the Items panel.` }));
+        ds.push(diag('ITEM_UNDECLARED', 'error', VSTAGE, `A choice needs “${id}”, but the story has no item by that name.`, { entityId, details: { itemId: id }, remediation: `Add it in Story settings → Items and clues, or write "@item ${id}" in the script.` }));
     }
     walkCompare(c, (cmp) => {
       readVars.add(cmp.variableId);
@@ -98,7 +98,7 @@ export function analyze(input: StoryProject): Analysis {
   };
   const checkEffect = (e: Effect, entityId: string, active: boolean) => {
     if (e.type === 'give_item' || e.type === 'take_item') {
-      if (!items.has(e.itemId)) ds.push(diag('ITEM_UNDECLARED', 'error', VSTAGE, `Effect references undeclared item "${e.itemId}".`, { entityId }));
+      if (!items.has(e.itemId)) ds.push(diag('ITEM_UNDECLARED', 'error', VSTAGE, `Something gives or takes “${e.itemId}”, but the story has no item by that name.`, { entityId }));
       usedItems.add(e.itemId);
       if (e.type === 'give_item' && active) givenItems.add(e.itemId);
     } else {
@@ -118,18 +118,18 @@ export function analyze(input: StoryProject): Analysis {
       if (b.review === 'pending' && b.effect.type === 'give_item' && !pendingGivers.has(b.effect.itemId))
         pendingGivers.set(b.effect.itemId, { label: `the suggested effect in "${p.title}"`, entityId: p.id, passageId: p.id });
       if (b.review === 'pending')
-        ds.push(diag('UNAPPROVED_GENERATED', 'review', 'story_validation', `A generated effect in "${p.title}" needs approval.`, { entityId: p.id, exportBlocked: false }));
+        ds.push(diag('UNAPPROVED_GENERATED', 'review', 'story_validation', `A suggested change in “${p.title}” is waiting for your OK.`, { entityId: p.id, exportBlocked: false }));
     }
     const activeChoices = p.choices.filter((c) => isActive(c.review));
     for (const c of p.choices) {
       const pending = c.review === 'pending';
       if (c.review === 'rejected') continue;
       if (pending)
-        ds.push(diag('UNAPPROVED_GENERATED', 'review', 'story_validation', `Proposed choice "${c.text}" in "${p.title}" has not been approved.`, { entityId: c.id, details: { passageId: p.id }, remediation: 'Approve or reject it in the Review tab.', exportBlocked: false }));
-      if (!c.text.trim()) ds.push(diag('CHOICE_TEXT_MISSING', 'error', VSTAGE, `A choice in "${p.title}" has no text.`, { entityId: c.id }));
-      if (!c.target) ds.push(diag('CHOICE_NO_TARGET', 'error', VSTAGE, `Choice "${c.text}" has no destination.`, { entityId: c.id, details: { passageId: p.id }, source: c.source }));
+        ds.push(diag('UNAPPROVED_GENERATED', 'review', 'story_validation', `The suggested choice “${c.text}” in “${p.title}” is waiting for your OK.`, { entityId: c.id, details: { passageId: p.id }, remediation: 'Approve or reject it in the Review tab.', exportBlocked: false }));
+      if (!c.text.trim()) ds.push(diag('CHOICE_TEXT_MISSING', 'error', VSTAGE, `A choice in “${p.title}” has no words.`, { entityId: c.id }));
+      if (!c.target) ds.push(diag('CHOICE_NO_TARGET', 'error', VSTAGE, `The choice “${c.text}” doesn’t lead anywhere yet.`, { entityId: c.id, details: { passageId: p.id }, source: c.source }));
       else if (c.target !== 'END' && !byId.has(c.target))
-        ds.push(diag('INK_TARGET_MISSING', 'error', VSTAGE, `Choice destination "${c.target}" does not exist.`, { entityId: c.id, details: { target: c.target, passageId: p.id }, source: c.source, remediation: 'Point the choice at an existing passage or create the passage.' }));
+        ds.push(diag('INK_TARGET_MISSING', 'error', VSTAGE, `The choice “${c.text}” in “${p.title}” leads to “${c.target}”, but there is no such scene.`, { entityId: c.id, details: { target: c.target, passageId: p.id }, source: c.source, remediation: 'Choose where it leads in Review, or pick “+ A new scene…” there to write it.' }));
       c.conditions.forEach((x) => checkCondition(x, c.id));
       c.effects.forEach((e) => checkEffect(e, c.id, !pending));
       if (pending)
@@ -148,18 +148,18 @@ export function analyze(input: StoryProject): Analysis {
     }
     if (p.divert) {
       if (p.divert !== 'END' && !byId.has(p.divert))
-        ds.push(diag('INK_TARGET_MISSING', 'error', VSTAGE, `Divert destination "${p.divert}" does not exist.`, { entityId: p.id, details: { target: p.divert } }));
+        ds.push(diag('INK_TARGET_MISSING', 'error', VSTAGE, `“${p.title}” goes on to “${p.divert}”, but there is no such scene.`, { entityId: p.id, details: { target: p.divert } }));
       edges.push({ id: `${p.id}__divert`, from: p.id, to: p.divert, label: activeChoices.length ? 'fallback' : '', kind: activeChoices.length ? 'fallback' : 'divert', conditional: false, pending: false });
     }
     if (!p.isEnding && !p.divert && activeChoices.length === 0)
-      ds.push(diag('NO_AVAILABLE_CHOICES', 'warning', STAGE, `"${p.title}" has no choices, divert or ending — the player will be stuck.`, { entityId: p.id, remediation: 'Add a choice, a divert, or mark it as an ending.', exportBlocked: false }));
+      ds.push(diag('NO_AVAILABLE_CHOICES', 'warning', STAGE, `The player gets stuck at the end of “${p.title}”: it has no choices, doesn’t go on to another scene, and isn’t an ending.`, { entityId: p.id, remediation: 'Add a choice, choose where it goes next (“Then”), or make it an ending.', exportBlocked: false }));
     else if (!p.divert && activeChoices.length > 0 && activeChoices.every((c) => c.conditions.length > 0))
-      ds.push(diag('ALL_CHOICES_CONDITIONAL', 'warning', STAGE, `Every choice in "${p.title}" is conditional; if none are available the player is stuck.`, { entityId: p.id, remediation: 'Add an unconditional choice or a fallback divert.', exportBlocked: false }));
+      ds.push(diag('ALL_CHOICES_CONDITIONAL', 'warning', STAGE, `Every choice in “${p.title}” needs something; a player who has none of it is stuck there.`, { entityId: p.id, remediation: 'Add a choice that needs nothing, or choose where it goes when no choice is open.', exportBlocked: false }));
     if (p.content.filter((b) => b.type !== 'pause').length === 0 && passages.length > 1)
       ds.push(diag('EMPTY_PASSAGE', 'info', STAGE, `"${p.title}" has no narrative content.`, { entityId: p.id, exportBlocked: false }));
     // A scene picture rides on the passage's first line of text (#image), so it needs one.
     if (p.image && !p.content.some((b) => b.type === 'action' || b.type === 'dialogue' || b.type === 'transition'))
-      ds.push(diag('IMAGE_WITHOUT_TEXT', 'warning', STAGE, `The picture for "${p.title}" won't show: the passage has no text for it to open.`, { entityId: p.id, remediation: 'Add a line of narration or dialogue to the passage.', exportBlocked: false }));
+      ds.push(diag('IMAGE_WITHOUT_TEXT', 'warning', STAGE, `The picture for “${p.title}” won’t show: the scene has no words for it to open.`, { entityId: p.id, remediation: 'Add a line of narration or dialogue to the scene.', exportBlocked: false }));
     // A Continue break should have something to show on each side, or the reader clicks Continue for nothing.
     const shown = (b: (typeof p.content)[number]) => b.type === 'action' || b.type === 'dialogue' || b.type === 'transition';
     const visible = (b: (typeof p.content)[number]) => b.type === 'pause' || shown(b);
@@ -262,13 +262,13 @@ export function analyze(input: StoryProject): Analysis {
   }
   for (const p of passages)
     if (!reachable.has(p.id) && byId.has(start) && p.hub)
-      ds.push(diag('WORLD_UNREACHABLE', 'warning', STAGE, 'Nothing leads back to the world, so no conversation can be started.', { remediation: 'End a passage with "-> LEAVE" (or point a choice at it), or start the story with a conversation.', exportBlocked: false }));
+      ds.push(diag('WORLD_UNREACHABLE', 'warning', STAGE, 'Nothing leads back to the world, so no conversation can be started.', { remediation: 'Have a scene go “Back to the world” (or a choice lead there), or start the story with a conversation.', exportBlocked: false }));
     else if (!reachable.has(p.id) && byId.has(start))
-      ds.push(diag('UNREACHABLE_PASSAGE', 'warning', STAGE, `No path from the start reaches "${p.title}".`, { entityId: p.id, remediation: 'Add a choice or divert that leads here, or remove it.', exportBlocked: false }));
+      ds.push(diag('UNREACHABLE_PASSAGE', 'warning', STAGE, `No choice or path from the start leads to “${p.title}”.`, { entityId: p.id, remediation: 'Add a choice that leads here, have another scene go on to it, or delete it.', exportBlocked: false }));
 
   const endings = passages.filter((p) => p.isEnding || p.divert === 'END' || p.choices.some((c) => isActive(c.review) && c.target === 'END')).map((p) => p.id);
   if (!project.inkPassthrough && !endings.some((e) => reachable.has(e)))
-    ds.push(diag('NO_REACHABLE_ENDING', 'warning', STAGE, 'No ending can be reached from the start passage.', { remediation: 'Mark at least one passage as an ending.', exportBlocked: false }));
+    ds.push(diag('NO_REACHABLE_ENDING', 'warning', STAGE, 'No ending can be reached from the start passage.', { remediation: 'Make at least one scene an ending (“Then: End the story here” in Review).', exportBlocked: false }));
 
   // Conversations that can never open, in any order of play (see conversationMap), and a finale that never opens.
   if (conversationsOf(input).length && !project.inkPassthrough) {
@@ -312,9 +312,9 @@ export function analyze(input: StoryProject): Analysis {
       if (giver)
         ds.push(diag('ITEM_GIVEN_ONLY_BY_SUGGESTION', 'review', STAGE, `Only ${giver.label} gives "${id}", and it's still waiting for approval. Until you approve it, the choice that needs "${id}" can't be taken.`, { entityId: giver.entityId, details: { passageId: giver.passageId, itemId: id }, remediation: 'Approve it in the Review tab.', exportBlocked: false }));
       else if (items.get(id)?.clue)
-        ds.push(diag('ITEM_NEVER_ACQUIRED', 'warning', STAGE, `Nothing ever tells the player “${items.get(id)!.displayName}” (${id}), so what needs it can never happen.`, { entityId: id, remediation: `Let the player learn it somewhere reachable: write "@learn ${id}" in the script (or use "+ Effect" in Review).`, exportBlocked: false }));
+        ds.push(diag('ITEM_NEVER_ACQUIRED', 'warning', STAGE, `Nothing ever tells the player “${items.get(id)!.displayName}” (${id}), so what needs it can never happen.`, { entityId: id, remediation: `Let the player find it out somewhere they can reach: + Change in Review (or write "@learn ${id}" in the script).`, exportBlocked: false }));
       else
-        ds.push(diag('ITEM_NEVER_ACQUIRED', 'warning', STAGE, `Item "${id}" gates a choice but nothing ever gives it — that choice can never be taken.`, { entityId: id, remediation: `Give the player "${id}" somewhere reachable: use "+ Effect" in Review to give it (or write "@give ${id}" in the script).`, exportBlocked: false }));
+        ds.push(diag('ITEM_NEVER_ACQUIRED', 'warning', STAGE, `A choice needs “${items.get(id)?.displayName ?? id}”, but nothing in the story gives it to the player, so that choice can never be picked.`, { entityId: id, remediation: `Give it to the player somewhere they can reach: + Change in a scene, or “the player gets …” on a choice (or write "@give ${id}" in the script).`, exportBlocked: false }));
     }
   for (const v of project.variables)
     if (!readVars.has(v.id) && !project.inkPassthrough)

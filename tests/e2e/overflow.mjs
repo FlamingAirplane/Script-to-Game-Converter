@@ -14,8 +14,11 @@ const TABS = ['Import', 'Review', 'Graph', 'Ink', 'Playtest', 'Export'];
 const browser = await chromium.launch();
 const problems = [];
 
+// Both views: the writer's (the default) and the one with the tools for game developers (every tab, the Ink too).
+for (const view of ['writer', 'developer'])
 for (const width of WIDTHS) {
   const page = await browser.newPage({ viewport: { width, height: 860 } });
+  await page.addInitScript((on) => localStorage.setItem('narrative-bridge.dev-tools', on ? 'on' : 'off'), view === 'developer');
   await page.goto(pathToFileURL(file).href);
   await page.getByText('New here? Four steps.').waitFor();
   await page.waitForTimeout(400); // let the page-turn animation finish
@@ -42,13 +45,13 @@ for (const width of WIDTHS) {
         .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} (right ${Math.round(el.getBoundingClientRect().right)})`);
       return { pageOverflow, inner: [...new Set(inner)].slice(0, 6), out: [...new Set(out)].slice(0, 6) };
     });
-    if (r.pageOverflow > 0 || r.inner.length || r.out.length) problems.push(`${width}px · ${where}: page +${r.pageOverflow}px${r.out.length ? ` · sticks out: ${r.out.join(', ')}` : ''}${r.inner.length ? ` · scrolls sideways: ${r.inner.join(', ')}` : ''}`);
+    if (r.pageOverflow > 0 || r.inner.length || r.out.length) problems.push(`${view} · ${width}px · ${where}: page +${r.pageOverflow}px${r.out.length ? ` · sticks out: ${r.out.join(', ')}` : ''}${r.inner.length ? ` · scrolls sideways: ${r.inner.join(', ')}` : ''}`);
   };
   await check('Import');
   await page.getByText('The Lighthouse Keeper').first().click();
   await page.locator('.passage-item').first().waitFor({ state: 'attached' }); // on phones the contents list is a closed drawer
   await page.waitForTimeout(400);
-  for (const tab of TABS.slice(1)) {
+  for (const tab of TABS.slice(1).filter((t) => view === 'developer' || t !== 'Ink')) {
     await page.getByRole('button', { name: new RegExp(tab) }).first().click();
     await page.waitForTimeout(350);
     if (tab === 'Graph') {
@@ -56,7 +59,7 @@ for (const width of WIDTHS) {
       await page.keyboard.press('Space');
       await page.locator('.map-inspector').waitFor();
     }
-    if (tab === 'Export') {
+    if (tab === 'Export' && view === 'developer') {
       await page.getByRole('button', { name: 'Build Unity package' }).click().catch(() => {});
       await page.getByText('files checked').waitFor({ timeout: 8000 }).catch(() => {});
     }
@@ -89,4 +92,4 @@ if (problems.length) {
   console.log(`\n✗ ${problems.length} screen(s) can scroll sideways.`);
   process.exit(1);
 }
-console.log(`✓ No sideways scrolling at ${WIDTHS.join(', ')} px in any chapter.`);
+console.log(`✓ No sideways scrolling at ${WIDTHS.join(', ')} px in any chapter, in the writer's view and the developer's.`);

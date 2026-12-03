@@ -93,10 +93,10 @@ export function Toolbar({
         <button
           className={`btn tiny ${dialogueOnly ? 'ok' : ''}`}
           aria-pressed={dialogueOnly}
-          title="Show only dialogue (D)"
+          title={dialogueOnly ? 'Showing only what characters say. Click to show the narration too (D)' : 'Show only what characters say, without the narration (D)'}
           onClick={() => onDialogueOnly(!dialogueOnly)}
         >
-          {dialogueOnly ? 'dialogue only' : 'all text'}
+          {dialogueOnly ? '✓ ' : ''}Dialogue only
         </button>
         <button
           className={`btn tiny ${showGated ? 'ok' : ''}`}
@@ -104,7 +104,7 @@ export function Toolbar({
           title="Also show choices that need an item or value you don't have yet, and what they need (G)"
           onClick={() => onShowGated(!showGated)}
         >
-          {showGated ? '🔒 locked shown' : '🔒 locked hidden'}
+          {showGated ? '✓ ' : ''}🔒 Show locked choices
         </button>
         <button className="btn tiny" onClick={undo} disabled={!canUndo}>
           ↶ Undo choice

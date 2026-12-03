@@ -34,6 +34,7 @@ const context = await browser.newContext({ acceptDownloads: true });
 // Exports here are checked as downloads; Chromium's Save dialogs would need a person to answer them.
 await context.addInitScript(() => {
   for (const k of ['showSaveFilePicker', 'showOpenFilePicker']) Object.defineProperty(window, k, { value: undefined, configurable: true });
+  localStorage.setItem('narrative-bridge.dev-tools', 'on'); // the full view: these checks cover the tools for game developers too
 });
 const page = await context.newPage();
 const errors = [];

@@ -113,7 +113,12 @@ Press **?** for keyboard shortcuts. Book sounds (page turns, a bell at endings) 
 are on the cover band. The page turns are "paper flip 1–3" by gynation on [Freesound](https://freesound.org/people/gynation/packs/5398/)
 (CC0, public domain).
 
-The **Diagnostics** panel lists every issue with a stable code, severity, stage, remediation, and whether it blocks export. Click one to jump to it.
+**The writer's view.** The app opens with only what a writer needs; **Menu → Tools for game developers** (remembered in
+the browser, see `src/ui/devTools.ts`) adds the Ink tab, ids and line numbers, voice and recording tools, exits and cues,
+simulated game state and test runs in Playtest, the Logbook, and the Twine, Ren'Py, Unity and Unreal exports. Writers see
+*scenes* where the model says passages, and *Things to check* for the Diagnostics panel.
+
+The **Diagnostics** panel (*Things to check* in the app) lists every issue with a stable code, severity, stage, remediation, and whether it blocks export. Click one to jump to it.
 
 ## Opening Twine and Ink stories
 
@@ -297,7 +302,7 @@ Fatal errors block export. The manifest records engine import and in-engine smok
 
 ## Sharing without a game engine
 
-- **Playable story** (Export → *Share without a game engine*, or `--engine web`): one self-contained HTML page with the
+- **Playable story** (Export → *Share your story*, or `--engine web`): one self-contained HTML page with the
   Ink runtime, the compiled story and a book-style reader. It works offline and on phones, saves each reader's progress in
   their browser, and offers undo and start over. When you send readers a revised edition, their place carries over: the
 reader replays their earlier choices (matched by text) in the new edition, so its text and variables apply, and if a

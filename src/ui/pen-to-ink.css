@@ -665,3 +665,38 @@ input[type='checkbox'], input[type='radio'] { width: 16px; height: 16px; }
 .act-group.folded { padding-bottom: 2px; }
 .act-group.folded .passages:empty { display: none; }
 .contents-hint { margin: 2px 2px 0; }
+
+/* The writer's view (devTools.ts): while the tools for game developers are off, the root has the class "writer".
+   .dev-only is left out then, .writer-only is shown only then; and some details nobody but a developer reads go too. */
+.writer .dev-only { display: none !important; }
+html:not(.writer) .writer-only { display: none !important; }
+/* Line numbers and where-it-came-from badges beside each line, and under the passage title. */
+.writer .block-gutter .badge, .writer .block-gutter > .link, .writer .editor-head .badge { display: none; }
+.writer .block-gutter { justify-content: flex-start; }
+.handoff { margin-top: 18px; }
+.handoff p { margin: 6px 0 0; }
+
+/* Playtest in the writer's view: a story with no items, stats or clues has nothing for the side panel to show. */
+.writer .inspector.writer-empty { display: none; }
+.writer .playtest-view:has(.inspector.writer-empty) { grid-template-columns: minmax(0, 1fr); }
+/* The after-conversion banner's buttons wrap on a narrow screen. */
+.import-summary .row { flex-wrap: wrap; }
+/* Playtest's toolbar wraps on a narrow screen, however its buttons are labelled. */
+.stage-head .row { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.pending-banner .row { flex-wrap: wrap; min-width: 0; }
+
+/* The writer's view reads a little larger: in the page and the side panel (the top bar stays as it is, to fit on one
+   line), notes and small buttons at 14px rather than 12.5–13px, and buttons at least 32px tall, easier to read and to hit
+   for someone who doesn't live at a computer. */
+.writer .content .small, .writer .diagnostics .small { font-size: 14px; }
+.writer .content .btn.tiny, .writer .content .btn.small, .writer .diagnostics .btn.tiny, .writer .diagnostics .btn.small { font-size: 14px; min-height: 32px; }
+.writer .content .tiny-select, .writer .content .input.small { font-size: 14px; }
+.writer .content .chip { font-size: 13.5px; }
+/* A story replaced by another: its "Bring … back" and "Dismiss" buttons wrap on a narrow screen. */
+.new-note .row { flex-wrap: wrap; min-width: 0; }
+
+/* Conditions and changes on a choice, with their comparison and number editable in place (review/ChoiceEditor.tsx). */
+.chip-edit { display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.chip-select, .chip-number { font: inherit; color: inherit; background: color-mix(in srgb, var(--paper-hi) 70%, transparent); border: 0; box-shadow: inset 0 0 0 1px var(--ring); border-radius: 6px; padding: 0 4px; height: 1.6em; }
+.chip-number { width: 4.2em; text-align: right; }
+.chip-select:focus-visible, .chip-number:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }

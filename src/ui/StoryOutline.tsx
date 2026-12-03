@@ -179,7 +179,7 @@ export function StoryOutline({ project, onOpen, selected }: { project: StoryProj
   return (
     <div className="story-outline" aria-label="Story outline">
       <p className="muted small">
-        The story as a list: each passage once, where a reader first reaches it. Choices are indented (click one to fold it away), “joins” links to a passage
+        The story as a list: each scene once, where a reader first reaches it. Choices are indented (click one to fold it away), “joins” links to a scene
         already listed, and a title opens it in Review.
       </p>
       <div className="outline-main">{main}</div>

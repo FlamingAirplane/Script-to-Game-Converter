@@ -15,8 +15,9 @@ import { ProjectsSheet } from './ProjectsSheet';
 import { log } from '../core/log';
 import { Logo, Wordmark } from './Logo';
 import { Loading } from './Loading';
-import { ArrowLeftRight, BookOpen, Code2, FilePlus2, FileUp, FolderOpen, Keyboard, ListChecks, Menu, MessageSquare, Music, Network, Package, Play, Redo2, Save, SaveAll, Undo2 } from 'lucide-react';
+import { ArrowLeftRight, BookOpen, Code2, FilePlus2, FileUp, FolderOpen, Keyboard, ListChecks, Menu, MessageSquare, Music, Network, Package, Play, Redo2, Save, SaveAll, Undo2, Wrench } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { setDevTools, useDevTools } from './devTools';
 import { designSetting, useWord } from './design/design';
 import { getDraft, keepDraft } from './draftStore';
 import { canUseFiles, requestPersistence, type FileHandle } from './platform';
@@ -46,12 +47,14 @@ const TAB_ICONS: Record<Tab, LucideIcon> = { import: FileUp, review: ListChecks,
 
 const TABS: { id: Tab; label: string; key: string; numeral: string; about: string }[] = [
   { id: 'import', label: 'Import', key: '1', numeral: 'I', about: 'Bring in a script, or try a sample' },
-  { id: 'review', label: 'Review', key: '2', numeral: 'II', about: 'Check and edit each passage (a scene or page of the story)' },
-  { id: 'graph', label: 'Graph', key: '3', numeral: 'III', about: 'The story map: every passage and the choices between them' },
+  { id: 'review', label: 'Review', key: '2', numeral: 'II', about: 'Read and edit each scene of the story' },
+  { id: 'graph', label: 'Graph', key: '3', numeral: 'III', about: 'The story map: every scene and the choices between them' },
   { id: 'ink', label: 'Ink', key: '4', numeral: 'IV', about: 'The story in Ink, the scripting language game engines read' },
   { id: 'play', label: 'Playtest', key: '5', numeral: 'V', about: 'Play the story as a player would' },
   { id: 'export', label: 'Export', key: '6', numeral: 'VI', about: 'Share it as a web page, or package it for Unity or Unreal' },
 ];
+
+const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 
 const STAGES: { state: ConversionState; label: string }[] = [
   { state: 'Parsing', label: 'Parse' },
@@ -64,7 +67,7 @@ const STAGES: { state: ConversionState; label: string }[] = [
 const STATE_TIPS: Partial<Record<ConversionState, string>> = {
   ReviewRequired: 'Some suggestions are waiting for your OK in Review. The story still plays and exports without them.',
   Succeeded: 'The story builds cleanly and is ready to play and export.',
-  Failed: 'Something stops the story from building. The Diagnostics panel lists what to fix.',
+  Failed: 'Something stops the story from building. “Things to check” (top right) lists what to fix.',
 };
 
 /** The conversion state in plain words, for the header badge. */
@@ -85,6 +88,14 @@ export function App() {
   const [project, setProject] = useState<StoryProject | null>(initial?.project ?? null);
   const [parseDiagnostics, setParseDiagnostics] = useState<Diagnostic[]>(initial?.parseDiagnostics ?? []);
   const [tab, setTab] = useState<Tab>(initial ? 'review' : 'import');
+  // Writers see a writer's view; the Ink and other developer tools are a switch away in the menu (see devTools.ts).
+  const dev = useDevTools();
+  useEffect(() => {
+    if (!dev && tab === 'ink') setTab('review');
+  }, [dev, tab]);
+  // The chapters shown, numbered in order (without the Ink, the Playtest is IV).
+  const shownTabs = TABS.filter((t) => dev || t.id !== 'ink');
+  const numeralOf = (id: Tab) => NUMERALS[Math.max(0, shownTabs.findIndex((t) => t.id === id))];
   const [soundOn, setSoundOn] = useState(sfx.enabled);
   const [showKeys, setShowKeys] = useState(false);
   const [showProjects, setShowProjects] = useState(false);
@@ -199,7 +210,7 @@ export function App() {
     {
       undo,
       redo,
-      tab: (n) => setTab(TABS[n - 1].id),
+      tab: (n) => (dev || TABS[n - 1].id !== 'ink') && setTab(TABS[n - 1].id),
       save: () => keys.current.save(),
       saveAs: () => keys.current.saveAs(),
       open: () => keys.current.open(),
@@ -318,7 +329,7 @@ export function App() {
   const jump = (d: Diagnostic) => {
     if (!project) return;
     const pid = passageForEntity(project, d.entityId, d.details?.passageId);
-    if (d.stage === 'ink_compilation') setTab('ink');
+    if (d.stage === 'ink_compilation' && dev) setTab('ink');
     else if (pid) open(pid);
     else if (project.items.some((i) => i.id === d.entityId) || project.variables.some((v) => v.id === d.entityId)) open(STORY_SETTINGS);
   };
@@ -434,7 +445,7 @@ export function App() {
           onClick={(e) => {
             // Theme and sounds are switches: the menu stays open so the change can be seen (and made again).
             const b = (e.target as HTMLElement).closest('button');
-            if (b && !b.matches('.theme-toggle, .sound-toggle')) setMenuOpen(false);
+            if (b && !b.matches('.theme-toggle, .sound-toggle, .dev-toggle')) setMenuOpen(false);
           }}
           onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}
         >
@@ -442,6 +453,18 @@ export function App() {
           <Keyboard size={15} aria-hidden /> <span className="tb-word">Shortcuts</span>
         </button>
         <ThemeToggle />
+        <button
+          className={`btn tiny ghost dev-toggle ${dev ? 'on' : 'off'}`}
+          aria-pressed={dev}
+          title={
+            dev
+              ? 'Showing what a game developer needs too: the Ink, ids, Unity and Unreal packages, simulated game state and test runs. Click to hide them again.'
+              : 'Show what a game developer needs too: the Ink, ids, Unity and Unreal packages, simulated game state and test runs. Writers can leave this off.'
+          }
+          onClick={() => setDevTools(!dev)}
+        >
+          <Wrench size={15} aria-hidden /> Tools for game developers: {dev ? 'on' : 'off'}
+        </button>
         <button
           className={`btn tiny ghost sound-toggle ${soundOn ? 'on' : 'off'}`}
           title={soundOn ? 'Book sounds are on (page turns, choices, endings). Click to mute.' : 'Book sounds are off (the default). Click to turn on.'}
@@ -511,9 +534,9 @@ export function App() {
       )}
 
       <nav className="tabs" aria-label="Chapters">
-        {TABS.map((t) => (
+        {shownTabs.map((t) => (
           <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} aria-current={tab === t.id ? 'page' : undefined} disabled={t.id !== 'import' && !processed} onClick={() => setTab(t.id)} aria-keyshortcuts={`Meta+${t.key} Control+${t.key}`} title={t.id !== 'import' && !processed ? `${t.about}. Import a script (or try a sample) first.` : `${t.about}. Shortcut: ${MOD}${IS_MAC ? "" : "+"}${t.key}`}>
-            <span className="tab-num" aria-hidden>{t.numeral}</span>
+            <span className="tab-num" aria-hidden>{numeralOf(t.id)}</span>
             {(() => {
               const Icon = TAB_ICONS[t.id];
               return <Icon size={15} strokeWidth={1.9} aria-hidden />;
@@ -537,7 +560,7 @@ export function App() {
             {counts!.error > 0 && <span className="sev sev-error">● {counts!.error}</span>}
             {counts!.warning > 0 && <span className="sev sev-warning">▲ {counts!.warning}</span>}
             {counts!.error + counts!.warning === 0 && <span className="sev sev-ok">✓</span>}
-            Diagnostics
+            Things to check
           </button>
         )}
       </nav>
@@ -545,7 +568,7 @@ export function App() {
       <div className="workspace" ref={workspace}>
         {/* Silk ribbon bookmark marking the open chapter (decorative). */}
         <div className="ribbon" aria-hidden key={tab}>
-          <span>{TABS.find((t) => t.id === tab)!.numeral}</span>
+          <span>{numeralOf(tab)}</span>
         </div>
         <div className="content" key={`page-${tab}`}>
           <Suspense fallback={<p className="pad"><Loading label="Opening…" elapsed={false} /></p>}>
@@ -597,6 +620,10 @@ export function App() {
                 setShowDiag(true);
                 setDiagOverlay(narrow());
               }}
+              onPlay={() => {
+                setJustImported(false);
+                setTab('play');
+              }}
               onClose={() => setJustImported(false)}
             />
           )}
@@ -624,7 +651,7 @@ export function App() {
           {processed && tab === 'export' && <ExportView processed={processed} stale={stale} onState={setExportState} project={project!} update={update} onReview={() => setTab('review')} />}
           </Suspense>
           {sceneRequest && project && <NewSceneSheet project={project} update={update} request={sceneRequest} onCreated={open} onClose={() => setSceneRequest(null)} />}
-          {(tab === 'import' || tab === 'export') && <footer className="folio">— {TABS.find((t) => t.id === tab)!.numeral.toLowerCase()} —</footer>}
+          {(tab === 'import' || tab === 'export') && <footer className="folio">— {numeralOf(tab).toLowerCase()} —</footer>}
         </div>
         {showDiag && ((processed && tab !== 'import') || panelView === 'log') && (
           <DiagnosticsPanel
@@ -673,6 +700,7 @@ function ImportSummary(props: {
   noSuggestions?: boolean;
   counts: { error: number; warning: number; review: number };
   onDiagnostics: () => void;
+  onPlay: () => void;
   onClose: () => void;
 }) {
   const n = (k: number, one: string, many = one + 's') => `${k} ${k === 1 ? one : many}`;
@@ -682,21 +710,25 @@ function ImportSummary(props: {
     <section className="import-summary card" role="status" aria-label="What was understood">
       <h2 className="import-summary-title">What was understood</h2>
       <p>
-        {n(props.passages, 'passage')} · {n(props.characters, 'character')} · {n(props.choices, 'choice')} · {n(props.endings, 'ending')}
+        {n(props.passages, 'scene')} · {n(props.characters, 'character')} · {n(props.choices, 'choice')} · {n(props.endings, 'ending')}
       </p>
       <p className="small">
         {issues === 0
-          ? '✓ Nothing to check: it built cleanly. Try it on the Play tab.'
-          : `${[error && n(error, 'error'), warning && n(warning, 'warning'), review && n(review, 'thing', 'things') + ' to review'].filter(Boolean).join(', ')}. ` +
-            'Errors stop the export; warnings and reviews are worth a look but don’t.'}
+          ? '✓ Ready to play: nothing needs fixing.'
+          : `${[error && n(error, 'thing', 'things') + ' to fix', warning && n(warning, 'thing', 'things') + ' worth a look', review && n(review, 'suggestion', 'suggestions') + ' waiting for your OK']
+              .filter(Boolean)
+              .join(', ')}. ` + (error ? 'Anything to fix has to be fixed before you can share the story; the rest can wait.' : 'You can play and share it as it is.')}
       </p>
       {props.noSuggestions && (
         <p className="small import-no-suggestions">
-          No choices were suggested. Interactive adaptation suggests one when someone in the action picks up, takes, finds or pockets a thing (“Mira pockets the brass key.”), and locks a later scene that uses it
-          (“She unlocks the door with the key.”) until the reader has it. You can add choices yourself in Review, or write them into the script as <code>+ [Choice text] -&gt; passage</code> lines.
+          No choices were suggested. <em>Suggest choices for me</em> suggests one when someone in the action picks up, takes, finds or pockets a thing (“Mira pockets the brass key.”), and locks a later scene that uses it
+          (“She unlocks the door with the key.”) until the reader has it. You can add choices yourself in Review, or write them into the script as <code>+ [Choice text] -&gt; scene_name</code> lines.
         </p>
       )}
       <div className="row">
+        <button className="btn small primary" onClick={props.onPlay}>
+          ▶ Play it now
+        </button>
         {issues > 0 && (
           <button className="btn small" onClick={props.onDiagnostics}>
             Show what to check

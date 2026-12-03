@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, GitBranch, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, GitBranch, Plus, Trash2 } from 'lucide-react';
 import { cueName, type ContentBlock, type Passage, type StoryProject } from '../../core/isr';
 import { ProvenanceBadge } from '../common';
 import { CueSound, VoiceClip } from '../VoiceControls';
@@ -19,6 +19,21 @@ const CUE_SUGGESTIONS: [string, string][] = [
   ['stop_ambience', 'Nothing needed'],
 ];
 
+const NEW_CHARACTER = '__new_character__';
+
+/** What each kind of line is called, in words a writer uses. */
+const BLOCK_NAMES: Record<ContentBlock['type'], string> = {
+  action: 'narration',
+  dialogue: 'dialogue',
+  transition: 'transition',
+  note: 'note',
+  effect: 'change',
+  unsupported: 'kept as is',
+  pause: 'break',
+  exit: 'to game',
+  cue: 'cue',
+};
+
 export function BlockRow({
   block,
   project,
@@ -28,9 +43,18 @@ export function BlockRow({
   onFocusLine,
   onCueSound,
   onToChoice,
+  onAddBelow,
+  onNewSpeaker,
+  focusText,
 }: {
   block: ContentBlock;
   project: StoryProject;
+  /** Adds a new line just below this one (the same kind, or dialogue by the other speaker) and puts the cursor in it. */
+  onAddBelow?: () => void;
+  /** Makes a new character with this name and gives them this line. */
+  onNewSpeaker?: (name: string) => void;
+  /** Just added: put the typing cursor in its words (a new number each time it's asked). */
+  focusText?: number;
   onChange: (b: ContentBlock) => void;
   onDelete: () => void;
   onMove: (dir: -1 | 1) => void;
@@ -44,7 +68,7 @@ export function BlockRow({
   return (
     <div className={`block block-${block.type}`}>
       <div className="block-gutter">
-        <span className="block-type">{block.type === 'pause' ? 'break' : block.type === 'exit' ? 'to game' : block.type}</span>
+        <span className="block-type">{BLOCK_NAMES[block.type]}</span>
         {block.source && (
           <button className="link mono small" onClick={() => onFocusLine(block.source!.line)} title="Show in source">
             L{block.source.line}
@@ -75,15 +99,25 @@ export function BlockRow({
         ) : null}
         {block.type === 'dialogue' && (
           <div className="row">
-            <select className="input small speaker" value={block.speakerId} onChange={(e) => onChange(touched({ ...block, speakerId: e.target.value }))}>
+            <select
+              className="input small speaker"
+              aria-label="Who says this line"
+              value={block.speakerId}
+              onChange={(e) => {
+                if (e.target.value !== NEW_CHARACTER) return onChange(touched({ ...block, speakerId: e.target.value }));
+                const name = prompt('The new character’s name:');
+                if (name?.trim()) onNewSpeaker?.(name.trim());
+              }}
+            >
               {project.characters.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.displayName}
                 </option>
               ))}
+              {onNewSpeaker && <option value={NEW_CHARACTER}>+ New character…</option>}
             </select>
             <select
-              className="input small voice-ext"
+              className="input small voice-ext dev-only"
               value={block.extension ?? ''}
               aria-label="How the voice is heard"
               title="How the voice is heard: on screen, voice-over (V.O.), off screen (O.S.) or off camera (O.C.)"
@@ -100,11 +134,26 @@ export function BlockRow({
               value={block.parenthetical ?? ''}
               onChange={(e) => onChange(touched({ ...block, parenthetical: e.target.value || undefined }))}
             />
+            <span className="dev-only voice-tools">
             <VoiceClip block={block} voice={project.characters.find((c) => c.id === block.speakerId)?.voice} onChange={(audio) => onChange({ ...block, audio })} />
+            </span>
           </div>
         )}
         {'text' in block && block.type !== 'unsupported' && (
-          <AutoText value={block.text} onChange={(text) => onChange(touched({ ...block, text } as ContentBlock))} serif={block.type !== 'note'} label={`${block.type === 'dialogue' ? 'Dialogue' : block.type === 'note' ? 'Note' : block.type === 'transition' ? 'Transition' : 'Narration'} text`} />
+          <AutoText
+            value={block.text}
+            onChange={(text) => onChange(touched({ ...block, text } as ContentBlock))}
+            serif={block.type !== 'note'}
+            autoFocus={focusText}
+            label={`${block.type === 'dialogue' ? 'Dialogue' : block.type === 'note' ? 'Note' : block.type === 'transition' ? 'Transition' : 'Narration'} text`}
+            placeholder={
+              block.type === 'dialogue'
+                ? `What does ${project.characters.find((c) => c.id === block.speakerId)?.displayName ?? 'they'} say?`
+                : block.type === 'action'
+                  ? 'What happens? (narration the reader sees)'
+                  : undefined
+            }
+          />
         )}
         {block.type === 'pause' && (
           <p className="pause-rule">
@@ -186,13 +235,18 @@ export function BlockRow({
             <GitBranch size={15} aria-hidden />
           </button>
         )}
+        {onAddBelow && (
+          <button className="icon" title="Add a line just below this one" aria-label="Add a line below" onClick={onAddBelow}>
+            <Plus size={15} aria-hidden />
+          </button>
+        )}
         <button className="icon" title="Move up" aria-label="Move up" onClick={() => onMove(-1)}>
           <ArrowUp size={15} aria-hidden />
         </button>
         <button className="icon" title="Move down" aria-label="Move down" onClick={() => onMove(1)}>
           <ArrowDown size={15} aria-hidden />
         </button>
-        <button className="icon icon-danger" title="Delete this block" aria-label="Delete this block" onClick={onDelete}>
+        <button className="icon icon-danger" title="Delete this line" aria-label="Delete this line" onClick={onDelete}>
           <Trash2 size={15} aria-hidden />
         </button>
       </div>
@@ -284,6 +338,8 @@ export function AutoText({
   label,
   className,
   singleLine,
+  placeholder,
+  autoFocus,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -291,8 +347,16 @@ export function AutoText({
   label: string;
   className?: string;
   singleLine?: boolean;
+  placeholder?: string;
+  /** Put the typing cursor here whenever this changes to a new truthy value (a line just added). */
+  autoFocus?: number | boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (!autoFocus || !ref.current) return;
+    ref.current.focus();
+    ref.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [autoFocus]);
   const fit = () => {
     const el = ref.current;
     if (!el) return;
@@ -324,6 +388,7 @@ export function AutoText({
       ref={ref}
       rows={1}
       aria-label={label}
+      placeholder={placeholder}
       className={className ?? `autotext ${serif ? 'serif' : 'mono small'}`}
       value={value}
       onChange={(e) => onChange(singleLine ? e.target.value.replace(/\s*\n\s*/g, ' ') : e.target.value)}

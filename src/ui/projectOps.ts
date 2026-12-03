@@ -10,7 +10,7 @@ export function renamePassage(p: StoryProject, from: string, to: string): string
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(to)) return 'Use letters, digits and underscores; do not start with a digit.';
   if (p.passages.some((x) => x.id === to)) return `"${to}" is already used.`;
   if (['END', 'DONE'].includes(to.toUpperCase())) return 'That name is reserved by Ink.';
-  if (to.toUpperCase() === 'LEAVE') return 'LEAVE means “back to the world”, so a passage can’t be called that.';
+  if (to.toUpperCase() === 'LEAVE') return 'LEAVE means “back to the world”, so a scene can’t be called that.';
   // A conversation's id is its first passage's id: they're renamed together.
   if (p.conversations?.some((c) => c.id === from)) p.conversations = p.conversations.map((c) => (c.id === from ? { ...c, id: to } : c));
   for (const ps of p.passages) {
@@ -30,7 +30,7 @@ export function renamePassage(p: StoryProject, from: string, to: string): string
 export function addPassage(p: StoryProject, afterId?: string): Passage {
   const taken = new Set(p.passages.map((x) => x.id));
   const id = uniqueId('new_passage', taken);
-  const passage: Passage = { id, title: 'New Passage', content: [], choices: [], isEnding: true, origin: 'user_authored', review: 'approved' };
+  const passage: Passage = { id, title: 'New Scene', content: [], choices: [], isEnding: true, origin: 'user_authored', review: 'approved' };
   const idx = afterId ? p.passages.findIndex((x) => x.id === afterId) : -1;
   // A passage added after one in an act is in that act too.
   const act = idx >= 0 ? p.passages[idx].act : undefined;
@@ -349,13 +349,13 @@ export function addScene(p: StoryProject, s: NewScene): Passage | string {
   const title = s.title.trim();
   if (!title) return 'Give the scene a title.';
   const from = s.from ? p.passages.find((x) => x.id === s.from) : undefined;
-  if (s.link !== 'none' && !from) return 'Choose the passage it comes after.';
+  if (s.link !== 'none' && !from) return 'Choose the scene it comes after.';
   if (s.link === 'continue' && from && !goesStraightOn(from)) return `“${from.title}” ends with choices, so add the scene as a new choice instead.`;
   if (s.then && s.then !== 'END' && s.then !== 'LEAVE' && !p.passages.some((x) => x.id === s.then)) return 'The passage it goes to next doesn’t exist.';
   const taken = new Set(p.passages.map((x) => x.id));
   if (s.id !== undefined) {
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(s.id) || ['END', 'DONE', 'LEAVE'].includes(s.id.toUpperCase())) return `“${s.id}” can’t be a passage name: use letters, digits and underscores.`;
-    if (taken.has(s.id)) return `There’s already a passage called “${s.id}”.`;
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(s.id) || ['END', 'DONE', 'LEAVE'].includes(s.id.toUpperCase())) return `“${s.id}” can’t be a scene name: use letters, digits and underscores.`;
+    if (taken.has(s.id)) return `There’s already a scene called “${s.id}”.`;
   }
   const retargetPassage = s.retarget ? p.passages.find((x) => x.id === s.retarget!.passageId) : undefined;
   const retargetChoice = s.retarget?.choiceId ? retargetPassage?.choices.find((c) => c.id === s.retarget!.choiceId) : undefined;
@@ -421,14 +421,60 @@ export function setThen(p: Passage, value: ThenChoice): void {
 export function flowNote(p: Passage): string | null {
   switch (p.flowDefault) {
     case 'next_passage':
-      return 'Goes on to the next passage because the script doesn’t say where it goes: scripts read from one passage to the next. Change it here if it should go elsewhere.';
+      return 'Goes on to the next scene because the script doesn’t say where it goes: scripts read from one scene to the next. Change it here if it should go elsewhere.';
     case 'last_passage':
-      return 'Ends the story because it is the last passage and the script doesn’t say where it goes.';
+      return 'Ends the story because it is the last scene and the script doesn’t say where it goes.';
     case 'conversation_ends':
-      return 'Goes back to the world because it is the last passage of its conversation (or the opening before them) and the script doesn’t say where it goes.';
+      return 'Goes back to the world because it is the last scene of its conversation (or the opening before them) and the script doesn’t say where it goes.';
     case 'source_ends':
-      return 'Ends the story because Ink and Twine stories spell out where each passage goes, and this one doesn’t. Choose a passage here to continue into one.';
+      return 'Ends the story because Ink and Twine stories spell out where each scene goes, and this one doesn’t. Choose a scene here to continue into one.';
     default:
       return null;
   }
+}
+
+/**
+ * Who most likely speaks a new line put after line `after` of a scene (-1: at the start): in a conversation, the other
+ * person, so a writer adding lines back and forth rarely has to change the speaker. The speaker before the last one, or
+ * another character, or the last speaker, or the first character.
+ */
+export function nextSpeaker(p: Pick<Passage, 'content'>, after: number, characterIds: string[]): string | undefined {
+  const said = p.content.slice(0, after + 1).flatMap((b) => (b.type === 'dialogue' ? [b.speakerId] : []));
+  const last = said.at(-1);
+  if (!last) return characterIds[0];
+  const before = [...said].reverse().find((s) => s !== last);
+  return before ?? characterIds.find((c) => c !== last) ?? last;
+}
+
+/** Adds a character by the name a writer types ("Old Tom" → OLD TOM), or finds the one already called that. Returns its id. */
+export function addCharacter(p: StoryProject, name: string): string {
+  const display = name.trim().toUpperCase();
+  const known = p.characters.find((c) => c.displayName.toUpperCase() === display || c.aliases.some((a) => a.toUpperCase() === display));
+  if (known) return known.id;
+  const id = uniqueId(display, new Set(p.characters.map((c) => c.id)), 'character');
+  p.characters.push({ id, displayName: display, aliases: [] });
+  return id;
+}
+
+/** Adds an item by the name a writer types ("Brass Key"), or finds the one already called that. Returns its id. */
+export function addItem(p: StoryProject, name: string): string {
+  const display = name.trim();
+  const known = p.items.find((i) => i.displayName.toLowerCase() === display.toLowerCase());
+  if (known) return known.id;
+  const taken = new Set([...p.items.map((i) => i.id), ...p.variables.map((v) => v.id), ...p.passages.map((x) => x.id)]);
+  const id = uniqueId(display, taken, 'item');
+  p.items.push({ id, displayName: display, consumable: false, origin: 'user_authored' });
+  return id;
+}
+
+/** After a change, puts the typing cursor in the field `selector` finds last (a new line or choice), selecting its words. */
+export function focusLast(selector: string, select = false) {
+  setTimeout(() => {
+    const all = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(selector);
+    const el = all[all.length - 1];
+    if (!el) return;
+    el.focus();
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (select) el.select();
+  }, 60);
 }

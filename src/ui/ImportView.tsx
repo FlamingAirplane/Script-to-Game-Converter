@@ -27,8 +27,19 @@ const OFFLINE_COPY_AVAILABLE = import.meta.env.PROD && typeof location !== 'unde
 const FEATURED = SAMPLES.find((s) => s.id === 'lighthouse') ?? SAMPLES[0];
 
 const MODES: { id: ConversionMode; name: string; desc: string; when: string; recommended?: boolean }[] = [
-  { id: 'structured', name: 'Structured import', desc: 'Keeps your story exactly as written and builds it as you mark it: each scene becomes a passage (a page of the story), and markers you type into the script, like @passage, @item and choices, set out the branches and items. A script without markers converts scene by scene, nothing invented.', when: 'Use this for any script, finished or not: add markers as you plan the branches (see the marker reference below).', recommended: true },
-  { id: 'adaptation', name: 'Interactive adaptation', desc: 'Also suggests choices, and paths that need an item (like a key), drawn from your text. You accept or reject each one.', when: 'Use this when you want help turning a linear script into one with choices.' },
+  {
+    id: 'structured',
+    name: 'As I wrote it',
+    desc: 'Your story exactly as written, scene by scene: nothing is added. To give the player choices, add short notes to the script with the “Add to your script” buttons (or the list at the bottom of this page).',
+    when: 'Right for almost every script, finished or not.',
+    recommended: true,
+  },
+  {
+    id: 'adaptation',
+    name: 'Suggest choices for me',
+    desc: 'Also reads your story for places a player could choose, and suggests choices and things to find (like a key). You keep or drop each one.',
+    when: 'Try it when your script runs in a straight line and you’d like ideas.',
+  },
 ];
 
 /** "tunnels, gathers (lines 4, 9)…": the kinds of Ink the editor can't show, briefly. */
@@ -250,7 +261,7 @@ export function ImportView({
       <div className="import-grid">
         <section className="card">
           <h2>
-            <FileText size={16} aria-hidden /> 1 · Source
+            <FileText size={16} aria-hidden /> 1 · Your script
           </h2>
           <div
             className={`dropzone ${drag ? 'drag' : ''}`}
@@ -276,7 +287,7 @@ export function ImportView({
           >
             <Upload size={22} aria-hidden />
             <strong>Drop files here</strong> or click to browse
-            <span className="muted small">Final Draft, Word, PDF, Fountain, Markdown or plain text — or a Twine or Ink story to keep working on</span>
+            <span className="muted small">A screenplay or a story: Word, Final Draft, PDF, Fountain or plain text. (Twine and Ink stories too.)</span>
             <input ref={input} type="file" multiple hidden accept={[...ACCEPTED, '.text'].join(',')} onChange={(e) => addFiles(e.target.files)} />
           </div>
           <p className="small sample-shortcut">
@@ -321,8 +332,10 @@ export function ImportView({
           )}
           <div className="paste">
             <div className="row">
-              <label className="muted small">…or paste text as</label>
-              <input className="input mono small" value={pasteName} onChange={(e) => setPasteName(e.target.value)} aria-label="File name for pasted text" />
+              <label className="muted small">
+                …or paste your script here<span className="dev-only">, as</span>
+              </label>
+              <input className="input mono small dev-only" value={pasteName} onChange={(e) => setPasteName(e.target.value)} aria-label="File name for pasted text" />
             </div>
             {mode === 'structured' && <MarkerToolbar textarea={pasteBox} value={paste} onChange={setPaste} />}
             <textarea ref={pasteBox} className="textarea mono" rows={9} aria-label="Script text" placeholder={'For example:\n\nINT. ARCHIVE - NIGHT\n\nMIRA\nThe archive is locked.'} value={paste} onChange={(e) => setPaste(e.target.value)} />
@@ -332,7 +345,7 @@ export function ImportView({
 
         <section className="card">
           <h2 id="mode-heading">
-            <SlidersHorizontal size={16} aria-hidden /> 2 · Conversion mode
+            <SlidersHorizontal size={16} aria-hidden /> 2 · How should it be read?
           </h2>
           <div className="modes" role="radiogroup" aria-labelledby="mode-heading">
             {MODES.map((m) => (
@@ -349,7 +362,7 @@ export function ImportView({
             ))}
           </div>
           <label className="field">
-            <span className="muted small">Story title (optional — read from the title page if present)</span>
+            <span className="muted small">Story title (optional: taken from the title page if it has one)</span>
             <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. The Locked Archive" />
           </label>
           <button className="btn primary big" disabled={!inputs.length || busy} aria-describedby={!inputs.length ? 'convert-hint' : undefined} onClick={() => onConvert(inputs, mode, title || undefined)}>
@@ -388,7 +401,7 @@ export function ImportView({
       <section className="try-first" aria-labelledby="try-title">
         <div className="try-copy">
           <h2 id="try-title">Try it with a sample</h2>
-          <p className="small">One click turns a short script into a story you can play here, then package for a game engine.</p>
+          <p className="small">One click turns a short script into a story you can read, play and share.</p>
           <button className="btn primary big try-main" disabled={busy} onClick={() => onConvert([{ fileName: FEATURED.fileName, text: FEATURED.text }], FEATURED.mode)}>
             ▶ Try “{FEATURED.name}”
           </button>
@@ -415,21 +428,29 @@ export function ImportView({
             <strong>A web page to share</strong>
             <span className="small">One .html file anyone can play in a browser, even offline. Nothing to install.</span>
           </li>
-          <li>
+          <li className="writer-only">
+            <strong>A package for your game developer</strong>
+            <span className="small">Save the project and send it to them: they turn it into a package for their game engine (Unity or Unreal).</span>
+          </li>
+          <li className="writer-only">
+            <strong>For voice actors and translators</strong>
+            <span className="small">A spreadsheet of every line, to record or to translate.</span>
+          </li>
+          <li className="dev-only">
             <strong>For Unity (a .zip)</strong>
             <span className="small">
               Your story in Ink, compiled; a Unity package with ready-made C# that plays it and a styled story panel; your recordings and pictures. For Unity 6
               or 2022.3 and later, with Ink Unity Integration 2.0.0.
             </span>
           </li>
-          <li>
+          <li className="dev-only">
             <strong>For Unreal (a .zip)</strong>
             <span className="small">
               Your story in Ink, plus a C++ project for Unreal Engine (tested with 5.7), set up for the free Inkpot plugin (a pinned release), with a script that
               fetches it.
             </span>
           </li>
-          <li>
+          <li className="dev-only">
             <strong>Text and data</strong>
             <span className="small">The Ink script on its own (.ink, or compiled .json), a Twine story to keep editing, and a recording script for voice actors: a spreadsheet (CSV) of every line.</span>
           </li>
@@ -449,7 +470,7 @@ export function ImportView({
             <button key={s.id} className="sample" disabled={busy} onClick={() => onConvert([{ fileName: s.fileName, text: s.text }], s.mode)}>
               <span className="sample-name">{s.name}</span>
               <span className="muted small">{s.blurb}</span>
-              <span className="sample-meta mono small">
+              <span className="sample-meta mono small dev-only">
                 {s.fileName} · {s.mode}
               </span>
             </button>
@@ -468,7 +489,7 @@ export function ImportView({
           </li>
           <li>
             <strong>PDF</strong> is the hardest: the app guesses scenes, speakers and dialogue from the page layout. Check the result in Review (the
-            Diagnostics list on the right points out anything it wasn’t sure of), or export a text version from your writing app instead.
+            list of things to check on the right points out anything it wasn’t sure of), or export a text version from your writing app instead.
           </li>
           <li>
             <strong>Formatting:</strong> italics, bold and underlining are kept (except from PDFs); fonts, dual dialogue and revision marks aren’t. Old .doc
@@ -479,17 +500,17 @@ export function ImportView({
             seconds more.
           </li>
           <li>
-            <strong>Words used here:</strong> a <em>passage</em> is one page or scene of the story; <em>Ink</em> is the scripting language games read;{' '}
-            <em>Fountain</em> is a plain-text screenplay format; <em>Diagnostics</em> are the notes about anything to check; <em>markers</em> like{' '}
-            <code>@passage</code> are tags you type into the script to plan passages and branches yourself.
+            <strong>Words used here:</strong> a <em>scene</em> is one page of the story; <em>Fountain</em> is a plain-text screenplay format;{' '}
+            <em>Things to check</em> are the notes about anything worth a look; the <em>notes you can add to your script</em>, like{' '}
+            <code>+ [Open the door] -&gt; vault</code>, set out the choices and branches yourself.<span className="dev-only"> (Developers call them markers; <em>Ink</em> is the scripting language games read.)</span>
           </li>
         </ul>
       </details>
 
       <details className="card markers-help">
-        <summary>Structured marker reference (tags for planning passages, branches and items)</summary>
-        <pre className="mono small">{`@passage archive_entry Archive Entrance     start a passage (id + optional title)
-@start archive_entry                         choose the start passage
+        <summary>Notes you can add to your script: choices, items, endings and more</summary>
+        <pre className="mono small">{`@passage archive_entry Archive Entrance     start a scene (id + optional title)
+@start archive_entry                         choose the start scene
 @item archive_key "Archive Key" consumable   declare an inventory item
 @var trust = 0                               declare a variable (bool / int / "string")
 @give archive_key   @take archive_key        item effects
@@ -501,8 +522,8 @@ export function ImportView({
 - [Markdown link choice](#target)
 -> target   /   @end                         divert / ending
 @pause                                       Continue break: the player clicks Continue to read on
-@cutscene                                    the passage is a cutscene: only its dialogue, playing by itself
-@act act_one The Storm                       the passages after it are in this act (a bare @act ends it)
+@cutscene                                    the scene is a cutscene: only its dialogue, playing by itself
+@act act_one The Storm                       the scenes after it are in this act (a bare @act ends it)
 @conversation bartender The Bartender        a conversation the player picks from the world (a bare one ends it)
 @opens {has card}                            the conversation is open only while this holds
 -> LEAVE                                     the conversation ends: back to the world
@@ -512,7 +533,7 @@ export function ImportView({
 @if {seen bartender} … @else … @endif        lines shown only while a condition holds (seen: been there before)
 @exit wolf_fight The player fights wolves    exit to the game: the dialogue stops while the game plays
 @cue music calm                              a cue for the game (Ink tag #music:calm)
-## Heading {#custom_id}                      Markdown heading as a passage`}</pre>
+## Heading {#custom_id}                      Markdown heading as a scene`}</pre>
       </details>
 
       <p className="colophon-note small">

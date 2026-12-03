@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **Writing in Review without detours.** New lines start empty with the cursor in them (dialogue goes to whoever is
+  likely to speak next); **+** beside a line adds one just below it; *+ New character…* in the speaker list; new choices
+  have their words selected; *the player has / gets something new…* make an item and use it at once; numbers in
+  conditions and changes are edited in place; and *Things to check* explains problems in scenes and choices, not
+  passages and diverts.
+- **A writer's view, by default.** Pen to Ink now opens with only what a writer needs, in a writer's words. Everything a
+  game developer needs (the Ink tab, ids and line numbers, voice and recording tools, exits to the game and cues,
+  simulated game state and test runs, the Logbook, and the Twine, Ren'Py, Unity and Unreal exports) is one switch away:
+  **Menu → Tools for game developers**, remembered in this browser. For writers: the first screen asks for *Your script*
+  and *How should it be read?* (*As I wrote it* or *Suggest choices for me*), with *Add to your script* buttons in words
+  instead of `@passage`; passages are *scenes* throughout; *Diagnostics* is *Things to check*, with every note worded
+  plainly; after a conversion, **▶ Play it now**; Playtest shows *What the reader has*; toggles say what they do
+  (*Dialogue only*, *Show locked choices*); the map saves *as a picture*; and Export says how to hand the story to a
+  developer. The user guide and the writers' guide follow.
 - **Fold groups of passages, in Review and on the story map.** A story's conversations (or, in a story without them, its
   acts) fold to one line in Review's contents and to one card on the story map, with *Fold all* / *Unfold all*; a group
   folded on one page is folded on the other. For a long story with no groups yet, *Group from here…* in the contents

@@ -46,13 +46,15 @@ export function GettingStarted() {
           <strong>Bring your script:</strong> drop in a screenplay or prose file (Final Draft, Word, PDF, Fountain, text), or paste it.
         </li>
         <li>
-          <strong>Pick a mode:</strong> <em>Structured</em> (the default) follows markers like <code>@passage</code> and choices you type into the script; <em>Faithful</em> keeps it as written; <em>Interactive adaptation</em> suggests choices for your OK.
+          <strong>Choose how it’s read:</strong> <em>As I wrote it</em> (the default) keeps your story exactly as it is, scene by scene; you add choices
+          with short notes in the script, using the <em>Add to your script</em> buttons. <em>Suggest choices for me</em> also proposes choices, for your OK.
         </li>
         <li>
-          <strong>Review and play</strong> each scene, and fix anything listed under <em>Diagnostics</em> (the notes on the right).
+          <strong>Read and play it:</strong> check each scene in <em>Review</em>, and play it in <em>Playtest</em>. Anything that needs a look is listed under{' '}
+          <em>Things to check</em> (top right): click a note to go there.
         </li>
         <li>
-          <strong>Export</strong> a playable web page to share, or a package for your game developer (Unity or Unreal).
+          <strong>Share it:</strong> on <em>Export</em>, download a web page anyone can play, or save the project for your game developer.
         </li>
       </ol>
       <p className="muted small">

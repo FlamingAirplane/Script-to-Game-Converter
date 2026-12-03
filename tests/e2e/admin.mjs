@@ -41,6 +41,7 @@ for (const [name, type] of [['WebKit', webkit], ['Chromium', chromium]]) {
   }
   console.log(name);
   const context = await browser.newContext({ acceptDownloads: true });
+  await context.addInitScript(() => localStorage.setItem('narrative-bridge.dev-tools', 'on'));
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -69,13 +70,13 @@ for (const [name, type] of [['WebKit', webkit], ['Chromium', chromium]]) {
       await page.goto(`${url}#admin`);
       const field = page.getByLabel('Password');
       await field.fill('not it');
-      await page.getByRole('button', { name: 'Unlock' }).click();
+      await page.getByRole('button', { name: 'Unlock', exact: true }).click();
       await page.getByText('That isn’t the password.').waitFor();
       if (await editor.count()) throw new Error('editor opened');
     });
     await step('the right password opens the editor over the app', async () => {
       await page.getByLabel('Password').fill(password);
-      await page.getByRole('button', { name: 'Unlock' }).click();
+      await page.getByRole('button', { name: 'Unlock', exact: true }).click();
       await editor.waitFor();
       await page.getByText('New here? Four steps.').waitFor();
     });
@@ -133,11 +134,11 @@ for (const [name, type] of [['WebKit', webkit], ['Chromium', chromium]]) {
       await editor.getByRole('button', { name: 'Lock the editor' }).click();
       for (let i = 0; i < 5; i++) {
         await page.getByLabel('Password').fill(`wrong ${i}`);
-        await page.getByRole('button', { name: 'Unlock' }).click();
+        await page.getByRole('button', { name: 'Unlock', exact: true }).click();
         await page.getByText(/isn’t the password|Too many tries/).waitFor();
       }
       await page.getByText(/Try again in \d+ s/).waitFor();
-      if (await page.getByRole('button', { name: 'Unlock' }).isEnabled()) throw new Error('can still try');
+      if (await page.getByRole('button', { name: 'Unlock', exact: true }).isEnabled()) throw new Error('can still try');
     });
     if (errors.length) throw new Error(`page errors: ${errors.join('; ')}`);
   } catch {

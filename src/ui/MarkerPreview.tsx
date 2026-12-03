@@ -7,13 +7,13 @@ import { friendly } from './friendly';
 
 /** Markers a writer can drop into the paste box with one click: learning the tags by seeing what they do. */
 export const MARKER_SNIPPETS: { label: string; title: string; text: string }[] = [
-  { label: '@passage', title: 'Start a new passage (a scene or page of the story)', text: '@passage new_scene New Scene' },
-  { label: '+ choice', title: 'A choice the player clicks, and where it leads', text: '+ [What the player clicks] -> new_scene' },
-  { label: '-> go on', title: 'When this passage is done, go on to another', text: '-> new_scene' },
-  { label: '@item', title: 'Declare something the player can carry, like a key', text: '@item key "Key"' },
-  { label: '@give', title: 'The player gets the item here', text: '@give key' },
-  { label: '+ {locked}', title: 'A choice that needs an item', text: '+ {has key} [Unlock the door] -> new_scene' },
-  { label: '@end', title: 'This passage is an ending', text: '@end' },
+  { label: 'New scene', title: 'Start a new scene (a page of the story). Types: @passage new_scene New Scene', text: '@passage new_scene New Scene' },
+  { label: 'Choice', title: 'A choice the player clicks, and the scene it leads to. Types: + [What the player clicks] -> new_scene', text: '+ [What the player clicks] -> new_scene' },
+  { label: 'Go on to…', title: 'When this scene is done, go on to another. Types: -> new_scene', text: '-> new_scene' },
+  { label: 'Item', title: 'Something the player can carry, like a key. Types: @item key "Key"', text: '@item key "Key"' },
+  { label: 'They get it', title: 'The player picks the item up here. Types: @give key', text: '@give key' },
+  { label: 'Locked choice', title: 'A choice that needs an item to be picked. Types: + {has key} [Unlock the door] -> new_scene', text: '+ {has key} [Unlock the door] -> new_scene' },
+  { label: 'The end', title: 'The story ends here. Types: @end', text: '@end' },
 ];
 
 /** Puts a marker on its own line at the cursor in the paste box, and returns the new text. */
@@ -30,7 +30,7 @@ export function insertMarker(text: string, at: number, snippet: string): { text:
 export function MarkerToolbar({ textarea, value, onChange }: { textarea: RefObject<HTMLTextAreaElement | null>; value: string; onChange: (v: string) => void }) {
   return (
     <div className="marker-toolbar" role="toolbar" aria-label="Insert a marker">
-      <span className="muted small">Insert:</span>
+      <span className="muted small">Add to your script:</span>
       {MARKER_SNIPPETS.map((s) => (
         <button
           key={s.label}

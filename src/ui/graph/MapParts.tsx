@@ -110,14 +110,14 @@ export function MapKey({ hiddenGated }: { hiddenGated: number }) {
           <path d="M2 10 H22" className="edge loop" markerEnd="url(#arrow-fallback)" />
           <text x={26} y={14} className="edge-end loop">↩</text>
         </svg>{' '}
-        loops back to an earlier passage (click it to go there)
+        loops back to an earlier scene (click it to go there)
       </li>
       <li>{line('pending', 'pending')} suggested, waiting for your OK</li>
       <li>
         <svg width="40" height="20" aria-hidden>
           <BreakSign count={2} x={2} y={1} />
         </svg>{' '}
-        Continue breaks inside the passage
+        Continue breaks inside the scene
       </li>
       <li>
         <svg width="40" height="20" aria-hidden>

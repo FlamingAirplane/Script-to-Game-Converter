@@ -16,11 +16,11 @@ Everything happens in your browser. Your scripts are never uploaded.
 6. [Ink: the generated story file](#6-ink-the-generated-story-file)
 7. [Playtest: play it as a player would](#7-playtest-play-it-as-a-player-would)
 8. [Export: share it or send it to a developer](#8-export-share-it-or-send-it-to-a-developer)
-9. [Diagnostics and the Logbook](#9-diagnostics-and-the-logbook)
+9. [Things to check and the Logbook](#9-diagnostics-and-the-logbook)
 10. [Saving, drafts and working offline](#10-saving-drafts-and-working-offline)
 11. [Voices and recorded dialogue](#11-voices-and-recorded-dialogue)
 12. [Keyboard shortcuts](#12-keyboard-shortcuts)
-13. [Structured markers](#13-structured-markers)
+13. [Structured markers](#13-structured-markers-notes-you-can-add-to-your-script)
 14. [Troubleshooting](#14-troubleshooting)
 
 ---
@@ -48,26 +48,31 @@ The first screen shows a short *New here? Four steps* card. Click **Got it** to 
   **Open project**, **Save project** and **New**.
 - **The chapter tabs** (I Import to VI Export) follow the order you'll usually work in. The copper ribbon marks the open
   chapter. A number on the Review tab counts suggestions waiting for your OK.
-- **The side panel** on the right lists **Diagnostics** (anything that needs attention) and the **Logbook**. Close it
-  with ×, and bring it back with the *Diagnostics* button beside the tabs.
+- **The side panel** on the right lists **Things to check** (anything in the story that needs a look). Close it with ×, and
+  bring it back with the *Things to check* button beside the tabs.
+- **The writer's view.** Pen to Ink opens with only what a writer needs. Whoever puts the story into a game can turn on
+  **Menu → Tools for game developers**: that adds the **Ink** tab, scene ids and line numbers, voice and recording tools,
+  exits to the game and cues, simulated game state and test runs in Playtest, the **Logbook**, and the Twine, Ren'Py,
+  Unity and Unreal exports. It's remembered in this browser; turn it off again the same way.
 
 ## 3. Import: bring your script
 
-![Choosing a source and a conversion mode](images/import-mode.jpg)
+![Choosing your script and how it should be read](images/import-mode.jpg)
 
-### Step 1: Source
+### Step 1: Your script
 
-Drop files onto the box, click it to choose files, or paste text into the box below it. When you paste, the name next to
-*…or paste text as* tells the app what kind of text it is (for example `script.fountain` or `notes.md`).
+Drop files onto the box, click it to choose files, or paste your script into the box below it. (With the tools for game
+developers on, a name next to *…or paste your script here* tells the app what kind of text it is, for example
+`script.fountain` or `notes.md`.)
 
 | You have | What happens |
 | --- | --- |
 | **Final Draft** (`.fdx`) | Scene headings, characters, dialogue, parentheticals, transitions and the title page are kept. |
-| **Word** (`.docx`) | A screenplay using Word's screenplay styles keeps its structure. Other documents become one passage per heading. |
-| **PDF** (`.pdf`) | A screenplay in standard layout keeps its structure; page numbers and (MORE) / (CONT'D) are removed. A novel becomes one passage per chapter heading. |
+| **Word** (`.docx`) | A screenplay using Word's screenplay styles keeps its structure. Other documents become one scene per heading. |
+| **PDF** (`.pdf`) | A screenplay in standard layout keeps its structure; page numbers and (MORE) / (CONT'D) are removed. A novel becomes one scene per chapter heading. |
 | **Fountain** (`.fountain`) or plain text (`.txt`) | Read as a screenplay. |
-| **Markdown** (`.md`) | Each heading becomes a passage. |
-| **Twine** (`.twee`, `.tw`, or `.html` from *Publish to File*) | Passages, links, and the common SugarCube and Harlowe logic (conditions on links, variables being set) come in ready to edit. Other code is kept as notes. |
+| **Markdown** (`.md`) | Each heading becomes a scene. |
+| **Twine** (`.twee`, `.tw`, or `.html` from *Publish to File*) | Scenes, links, and the common SugarCube and Harlowe logic (conditions on links, variables being set) come in ready to edit. Other code is kept as notes. |
 | **Ink** (`.ink`) | Becomes an editable story when it uses only what the editor can show. Otherwise it is kept exactly as written (see below). |
 
 **Ink files** get a choice on their row: **Edit in Pen to Ink** or **Keep the Ink exactly as written**. If the Ink
@@ -81,53 +86,58 @@ the `.fdx` is more exact.
 
 Not ready to use your own script? Scroll down to **Or start from a sample**.
 
-### Step 2: Conversion mode
+### Step 2: How should it be read?
 
-- **Structured import** (the default, marked *recommended*) builds the story exactly as you mark it, from markers you
-  write into the script: `@passage` to start a passage, `+ [Choice] -> target` for a choice, `@item` and `{has key}` for
-  a route that needs an item, and so on. See [Structured markers](#13-structured-markers). A script without any markers
-  still converts, one passage per scene, so you can start without them and add them as you plan the branches.
-- **Faithful conversion** keeps your story exactly as written. Each scene becomes a passage, in order. Nothing is
-  invented.
-- **Interactive adaptation** also suggests choices grounded in your text: picking up an item and a later path that
-  needs it; a decision when a character weighs a step aloud ("Shall I open it now?"), is warned off ("Don't call out
-  or you'll be shot") or is offered two ways ("Take it, or walk away. But decide now."), or when a phone rings or
-  someone knocks; and a reply to a demand ("Promise me…") or to a question left unanswered at the end of a scene.
-  Suggestions are marked *generated* and *pending*, and **nothing is added until you approve it**.
+- **As I wrote it** (the default, marked *recommended*) keeps your story exactly as written, scene by scene: nothing is
+  added. To give the player choices, add short notes to the script, like `+ [Open the door] -> vault` for a choice or
+  `@item key "Key"` for something they can carry. See [Notes you can add to your script](#13-structured-markers-notes-you-can-add-to-your-script). A script
+  without any notes still converts, so you can start without them and add them as you plan the branches.
+- **Suggest choices for me** also reads your story for places a player could choose: picking up an item and a later path
+  that needs it; a decision when a character weighs a step aloud ("Shall I open it now?"), is warned off ("Don't call out
+  or you'll be shot") or is offered two ways ("Take it, or walk away. But decide now."), or when a phone rings or someone
+  knocks; and a reply to a demand ("Promise me…") or to a question left unanswered at the end of a scene. Suggestions are
+  marked *pending*, and **nothing is added until you approve it**.
 
-Markers work in all three modes.
+The notes work in both.
 
-With **Structured import** chosen, a row of buttons above the paste box (**@passage**, **+ choice**, **-> go on**,
-**@item**, **@give**, **+ {locked}**, **@end**) puts a marker on its own line where the cursor is, and a **Preview**
-under the box shows the story the text makes as you type: each passage, its choices and where they lead (🔒 for one
-that needs an item), and anything that needs fixing, such as a choice leading to a passage that isn't written yet.
+With **As I wrote it** chosen, a row of buttons above the paste box (**New scene**, **Choice**, **Go on to…**, **Item**,
+**They get it**, **Locked choice**, **The end**) puts a note on its own line where the cursor is, and a **Preview** under
+the box shows the story the text makes as you type: each scene, its choices and where they lead (🔒 for one that needs an
+item), and anything that needs fixing, such as a choice leading to a scene that isn't written yet.
 
 Optionally type a **Story title** (otherwise it comes from the title page), then click **Convert**.
 
 ## 4. Review: check and edit the story
 
-![Review, with the contents on the left, a passage in the middle and Diagnostics on the right](images/review.jpg)
+![Review, with the contents on the left, a scene in the middle and Things to check on the right](images/review.jpg)
 
-**The contents list** (left) shows every passage in order, with *start*, *ending* and *unreachable* tags and a count of
-suggestions to review. Type in *Filter passages…* to narrow it down. Press **[** and **]** to step through passages.
+**The contents list** (left) shows every scene in order, with *start*, *ending* and *unreachable* tags and a count of
+suggestions to review. Type in *Filter scenes…* to narrow it down. Press **[** and **]** to step through scenes.
 
-**A passage** (middle) has:
+**Writing as you go.** **+ Narration** and **+ Dialogue** add an empty line at the end of the scene with the cursor
+already in it; dialogue goes to whoever is likely to speak next (the other person in the conversation). The **+** beside
+any line adds one just below it. The speaker list ends with **+ New character…**. A new choice has its words selected,
+ready to type over. On a choice, **+ if…** and **+ then…** end with *the player has something new…* and *the player gets
+something new…*, which make the item and use it in one go, and a number in a condition or a change (*Charm is at least
+30*, *Charm changes by 10*) is typed over in place.
+
+**A scene** (middle) has:
 
 - **Its title and id.** The id is how choices refer to it; renaming it updates every reference.
 - **Buttons:** **All content / Dialogue only** (hide everything except spoken lines), **Hide source** (the original
-  script beside the passage), ↑ ↓ to reorder, **Make start**, and **Delete**.
-- **Scene picture:** **+ Add a picture** (or drop an image on it) to show a picture when this passage begins: in
+  script beside the scene), ↑ ↓ to reorder, **Make start**, and **Delete**.
+- **Scene picture:** **+ Add a picture** (or drop an image on it) to show a picture when this scene begins: in
   Playtest, the playable story, and the game. PNG, JPEG, WebP and GIF work; very large pictures are scaled down.
   **Describe it** for players who use a screen reader. **Replace…** and **Remove** change it; Undo brings one back.
 - **Content:** each block is *action* (narration), *dialogue*, a *transition*, a *note* (kept as a comment) or an
   *effect* (such as giving an item). Click text to edit it. The **L12** link on each block jumps to that line of the
   original script. Add blocks with **+ narration**, **+ dialogue**, **+ effect**, **+ Continue break** and **+ Exit to game**.
 - **Continue breaks:** a *break* line means the player clicks **Continue** before the next lines appear, so a long
-  passage can be read a little at a time. Add them here or, more easily, from the Graph (section 5).
+  scene can be read a little at a time. Add them here or, more easily, from the Graph (section 5).
 - **Exits to the game:** for games with more than dialogue (exploring, fights, puzzles), an *Exit to game* block is
   where the dialogue stops and the game takes over. Give it a **name** the game will see (like `wolf_fight`) and a note
   of what happens in the game. In Unity, the story panel steps aside there; when the gameplay is done, the game resumes
-  the dialogue from the exit, or at another passage (say, one for winning and one for losing), and it can set the
+  the dialogue from the exit, or at another scene (say, one for winning and one for losing), and it can set the
   story's variables and items first, so what happened in the game changes what's said next. Playtest and the playable
   story show *The game takes over here* with a **Resume** button in its place. In Twine, an exit becomes a Continue link.
 - **Choices:** each has its wording, where it leads (→, with ↗ to jump there), conditions (**+ condition**, for example
@@ -135,32 +145,32 @@ suggestions to review. Type in *Filter passages…* to narrow it down. Press **[
   **+ Add choice**. **Then** sets where the story goes when there are no choices, or **End the story here**.
 - **Turning a line into a choice (⑂):** the quickest way to branch, with no markers to learn. Press **⑂** beside a line
   of narration or dialogue, check the words on the button, and pick where it leads: **a new scene with the lines after
-  this one** (the passage then stops at the choice, and what followed, with any choices it had, moves into the new
-  scene), **a new, empty scene**, a passage that already exists, or the end of the story. The line leaves the text and
+  this one** (the scene then stops at the choice, and what followed, with any choices it had, moves into the new
+  scene), **a new, empty scene**, a scene that already exists, or the end of the story. The line leaves the text and
   becomes the button the player clicks; add a second choice the same way to give the player a real decision. Undo
   puts it back.
 - **Forced choices:** tick **forced** on a choice that has a condition, and once that condition is true the choice is
-  the only one in its passage, so the player has to take it. For example, *Use the brass key* with the condition *has
+  the only one in its scene, so the player has to take it. For example, *Use the brass key* with the condition *has
   the brass key*: a player who picked up the key earlier must use it here, while one who didn't gets the other
   choices. If two forced choices could apply at once, the first one wins. It works in Playtest, the playable story,
   Twine (SugarCube), Unity and Unreal; on the Graph a forced route is marked **!**. In a script, add `@forced` to the
   choice line.
-- **Cutscenes:** tick **🎬 Cutscene** under a passage's title to play it as a cutscene. Players see only its
+- **Cutscenes:** tick **🎬 Cutscene** under a scene's title to play it as a cutscene. Players see only its
   dialogue (narration, transitions, the scene heading and parentheticals are left out), one line at a time, centred
   like subtitles. Each line stays long enough to read (about 1.2 seconds plus a little for every letter, 2 to 9
-  seconds), then the next appears by itself. **Skip** shows the rest straight away, and the passage's choices come
+  seconds), then the next appears by itself. **Skip** shows the rest straight away, and the scene's choices come
   once the cutscene is over. Continue breaks inside a cutscene are dropped, since it goes on by itself. In a script,
-  put `@cutscene` on its own line in the passage. It works in Playtest, the playable story, Twine (SugarCube, with
+  put `@cutscene` on its own line in the scene. It works in Playtest, the playable story, Twine (SugarCube, with
   `<<timed>>`), and the Unity and Unreal story panels, where the player's *Go on by itself: Off* setting makes each
   line wait for a click.
-- **Acts:** group passages into acts with **🎭 Act** in a passage's settings: pick an act, or **New act…** to make one.
-  Give it a title there, put the passages after it in the same act with **Also the passages after it**, or **Remove
-  act** (its passages stay, in no act). The contents list then shows the passages under their act's title. Acts only
-  group passages: the story plays the same. In a script, put `@act act_one The Storm` before the act's first passage;
-  every passage after it is in that act until the next `@act` (a bare `@act` ends it). Twine passages are tagged
-  `act:<id>`, and Unity and Unreal get the list of acts and each passage's act in `StoryInfo`, for a chapter menu or
+- **Acts:** group scenes into acts with **🎭 Act** in a scene's settings: pick an act, or **New act…** to make one.
+  Give it a title there, put the scenes after it in the same act with **Also the scenes after it**, or **Remove
+  act** (its scenes stay, in no act). The contents list then shows the scenes under their act's title. Acts only
+  group scenes: the story plays the same. In a script, put `@act act_one The Storm` before the act's first scene;
+  every scene after it is in that act until the next `@act` (a bare `@act` ends it). Twine scenes are tagged
+  `act:<id>`, and Unity and Unreal get the list of acts and each scene's act in `StoryInfo`, for a chapter menu or
   save slots.
-- **New scenes:** **+ New scene** under the contents adds one after the selected passage, as a new choice in it, or on
+- **New scenes:** **+ New scene** under the contents adds one after the selected scene, as a new choice in it, or on
   its own (the same form as on the Graph, section 5). A choice's destination and **Then** also offer **+ A new
   scene…**, which creates the scene and points that choice (or Then) at it.
 
@@ -178,7 +188,7 @@ Click **Story settings** at the top of the contents.
 
 ![Story settings: the bookplate, At a glance and lines per character](images/story-settings.jpg)
 
-- **Title, Author, Start passage.** (You can also rename the story by clicking its title in the top bar.)
+- **Title, Author, Start scene.** (You can also rename the story by clicking its title in the top bar.)
 - **Players see only the dialogue:** tick it and players get just the spoken lines, plus the choices. Narration,
   transitions, scene headings and parentheticals are left out of Playtest, the playable story, Twine, Unity, Unreal
   and the translation sheet. Pictures, music, sounds and portraits stay. Your script isn't changed: untick it and
@@ -206,9 +216,9 @@ every match, and **Replace all** changes them in one step. Undo ↶ reverses it.
 
 ## 5. Graph: the story map
 
-![The story map with passages, routes, the key below, a minimap and a compass](images/graph.jpg)
+![The story map with scenes, routes, the key below, a minimap and a compass](images/graph.jpg)
 
-Every passage is a card and every choice a route between cards. Each route leaves and enters its cards by whichever
+Every scene is a card and every choice a route between cards. Each route leaves and enters its cards by whichever
 sides keep the map tidiest: around other cards rather than through them, crossing as few other routes as it can, with
 routes that share a side spread out in the order of where they go. The **key** under the map explains the marks:
 
@@ -221,46 +231,48 @@ routes that share a side spread out in the order of where they go. The **key** u
 | Dashed route with a padlock | A choice that needs an item or value, such as having the key. **🔒 Locked** in the toolbar (or **G**) hides or shows these routes. |
 | Dotted route | The story continues on its own. |
 | Dashed route with ◆ | A suggested choice, waiting for your OK in Review. |
-| **Continue** pill on a card | The passage has Continue breaks; a number shows how many. |
+| **Continue** pill on a card | The scene has Continue breaks; a number shows how many. |
 
-Hover over a route to read its choice, and over a passage for a summary, including how many automated test plays ended
+Hover over a route to read its choice, and over a scene for a summary, including how many automated test plays ended
 there. **Key** in the toolbar hides or shows the key; your choice is remembered.
 
-- **Click** a passage to open its panel beside the map. It lists the passage's lines; click **+ Continue break**
+- **Click** a scene to open its panel beside the map. It lists the scene's lines; click **+ Continue break**
   between two lines to make the player click Continue there, or **remove** to take a break out. **Edit in Review**
-  opens the passage for everything else, and Esc closes the panel.
-- **Double-click** a passage to open it in Review. **Drag** it to rearrange the map; your layout is saved with the
+  opens the scene for everything else, and Esc closes the panel.
+- **Double-click** a scene to open it in Review. **Drag** it to rearrange the map; your layout is saved with the
   project. **Reset layout** returns to automatic placement.
 - **Add a scene** to a script you've already converted: **+ New scene** in the toolbar (or N), or **+ Scene after this**
-  and **+ Choice to a new scene** in a passage's panel. Give it a title, and optionally a scene heading
+  and **+ Choice to a new scene** in a scene's panel. Give it a title, and optionally a scene heading
   (`EXT. BOATHOUSE - NIGHT`) and its first line, then choose where it goes:
-  - **Straight after** a passage: the story goes on into the new scene, then on to wherever that passage went before.
-  - **As a new choice** in a passage: the reader can pick it as well as the ways the story already goes. If that
-    passage went straight on, that way becomes a choice too, so it isn't lost; you choose its wording.
+  - **Straight after** a scene: the story goes on into the new scene, then on to wherever that scene went before.
+  - **As a new choice** in a scene: the reader can pick it as well as the ways the story already goes. If that
+    scene went straight on, that way becomes a choice too, so it isn't lost; you choose its wording.
   - **On its own for now**: nothing leads to it yet (it's marked *Can't be reached*); connect it later with a choice in
     Review. Double-clicking an empty part of the map starts one here, at that spot.
 
-  **Afterwards** says where the scene goes next: on to a passage, or the end. Write the rest of it in Review; Undo
+  **Afterwards** says where the scene goes next: on to a scene, or the end. Write the rest of it in Review; Undo
   takes the new scene back.
-- **Large stories:** the map places each passage after every passage that leads into it, so routes read left to
+- **Large stories:** the map places each scene after every scene that leads into it, so routes read left to
   right; a route that skips columns threads through the gaps between cards, and one that loops back to an earlier
-  passage is a short **↩ name** stub (click it to go there). To follow the flow:
-  - **◎ Focus** (on by default): when a passage's panel is open, everything except its routes in and out dims.
-  - **Trace the ways to…**: pick an ending (or any passage) to light up every route from the start that can reach it.
+  scene is a short **↩ name** stub (click it to go there). To follow the flow:
+  - **◎ Focus** (on by default): when a scene's panel is open, everything except its routes in and out dims.
+  - **Trace the ways to…**: pick an ending (or any scene) to light up every route from the start that can reach it.
   - **⋯ Faint straight-on routes**: draws routes that continue on their own (no choice) faintly, so choices stand out.
-  - **Scenes**: passages are grouped into scenes, starting at each scene heading (`INT.`/`EXT.`), shown by a coloured
+  - **Scenes**: scenes are grouped into scenes, starting at each scene heading (`INT.`/`EXT.`), shown by a coloured
     stripe on each card. Fold a scene to draw it as one card (click the card to unfold it), or **Fold all**.
-- **Outline** (beside **Map**) shows the story as an indented list that reads like a branching script: each passage
+- **Outline** (beside **Map**) shows the story as an indented list that reads like a branching script: each scene
   once, where a reader first reaches it, with its scene heading and first line. A choice's branches are indented and
-  the story carries on below them where they meet again; a route to a passage already listed says **↪ joins** and
+  the story carries on below them where they meet again; a route to a scene already listed says **↪ joins** and
   links to it. Click a choice to fold its branch away, or a title to open it in Review.
 - **Scroll** or **+ / −** to zoom (or pinch with two fingers), drag the background to move, **Fit** to see everything.
-  Click the minimap to jump. On a phone, a map too big to read whole opens at a readable size on the start passage;
+  Click the minimap to jump. On a phone, a map too big to read whole opens at a readable size on the start scene;
   drag to move around, or press **Fit** to see all of it.
-- **Find a passage…** highlights matches; press Enter to go to the first.
+- **Find a scene…** highlights matches; press Enter to go to the first.
 - **Save map** downloads the whole map as an SVG image; **PNG** as a picture.
 
 ## 6. Ink: the generated story file
+
+*This tab appears when Menu → **Tools for game developers** is on.*
 
 ![The generated Ink](images/ink.jpg)
 
@@ -290,20 +302,22 @@ the padlock routes on the Graph.
 
 The panel beside the story shows:
 
-- **Position:** the passage you are in, with **+ New scene after it**. When the story ends, **+ Add a scene here**
+- In the writer's view the panel shows **What the reader has** (their items), and the **Stats** and **Journal** when the
+  story has them. The rest of this list appears with Menu → **Tools for game developers** on.
+- **Position:** the scene you are in, with **+ New scene after it**. When the story ends, **+ Add a scene here**
   carries it on from where it ended.
 - **State:** every item and variable. Tick or change them to pretend the game gave or took something; the choices
   update straight away.
 - **Save slot:** **Save** and **Load**. If you edit the story and then load, the save carries over the way a reader's
   would: your choices are replayed in the new version.
 - **Automated playthroughs:** the app plays the story many times by itself and reports how many runs reached an ending,
-  which passages were visited, which endings were reached, and how often each conditional choice appeared.
+  which scenes were visited, which endings were reached, and how often each conditional choice appeared.
 
 ## 8. Export: share it or send it to a developer
 
 ![Export: sharing options and the game-engine packages](images/export.jpg)
 
-### Share without a game engine
+### Share your story
 
 - **Download playable story (.html):** one web page that anyone can open on a computer or phone to read and play your
   story. Email it or put it on any website. It saves each reader's progress, offers undo and *Start over*, and plays your
@@ -331,11 +345,11 @@ The panel beside the story shows:
 
 - **Download recording script (.csv):** every line of dialogue in story order, by character, with its direction
   (V.O., O.S. and the parenthetical) and the file name each recording should be saved as (`hall_001.wav`, `hall_002.wav`…
-  for a passage's lines in order). Opens in Excel, Numbers or Google Sheets.
-- **Download for Twine (.twee):** to keep editing in [Twine](https://twinery.org) (Library → Import). Passages are
+  for a scene's lines in order). Opens in Excel, Numbers or Google Sheets.
+- **Download for Twine (.twee):** to keep editing in [Twine](https://twinery.org) (Library → Import). Scenes are
   laid out on Twine's map like your story map, and their text reads like your script. Choose what to include:
   - **Story and game logic:** choices that need items, effects and a book style, for Twine's SugarCube format.
-  - **Story only:** just the passages, their text and the links between them. Nothing is added, so it works in any
+  - **Story only:** just the scenes, their text and the links between them. Nothing is added, so it works in any
     Twine format (including the default, Harlowe); every choice is always shown.
 - **Download for Ren’Py (.rpy):** the story as a visual novel for [Ren’Py](https://www.renpy.org), the free engine
   for dialogue-heavy games. Make a new project in the Ren’Py launcher, put the file in the project's `game` folder,
@@ -346,6 +360,9 @@ The panel beside the story shows:
   been opened in Ren’Py by Pen to Ink itself.
 
 ### For a game engine
+
+*These, and the Twine and Ren'Py downloads, appear when Menu → **Tools for game developers** is on. Without them, the
+Export page says how to hand the story to a developer: save the project and send them the file.*
 
 1. Choose **Unity** or **Unreal Engine**.
 2. Check the **Package settings**. The defaults are fine unless your developer asked for a particular engine version or
@@ -366,7 +383,7 @@ The panel beside the story shows:
 
 The zip contains your story, your original script, any voice recordings and pictures, a validation report, and setup
 instructions for the developer. The Unity package installs the free Ink Unity Integration it runs on if the game doesn't
-have it yet, and gives the developer ways to connect the story to the game: start it at any passage, react to its tags
+have it yet, and gives the developer ways to connect the story to the game: start it at any scene, react to its tags
 and variables, and use the game's own inventory and save system.
 
 The Unreal project gives the developer the same: a story panel, saves that survive a revised story, translations, cues,
@@ -374,7 +391,7 @@ locked choices, and tests that replay every ending. Opened in Unreal, it brings 
 runnable demo ticked, pressing Play shows the story.
 
 **Picking a conversation up partway.** Both packages come with an **Enter Dialogue Trigger**. The developer puts it on
-a character or a spot in the level and picks a passage and the **line of dialogue** the player picks up on, from a list
+a character or a spot in the level and picks a scene and the **line of dialogue** the player picks up on, from a list
 of your lines as they read. For example, a gardener asks the player for flowers and the player goes off to find some.
 When the player comes back with them, the trigger goes straight to "You found them!" instead of replaying the whole
 conversation. It can wait until the player has an item, such as the flowers. The story remembers what happened before,
@@ -409,19 +426,19 @@ defaults** at the top puts everything back.
 These settings are saved with your project. Your developer can change any of them later in Unity by selecting the
 *NarrativeTheme* asset in *Assets/NarrativeBridge/(your story)*; changes show while the game runs.
 
-## 9. Diagnostics and the Logbook
+## 9. Things to check, and the Logbook
 
-**Diagnostics** lists anything worth your attention, in plain words, with what to do about it:
+**Things to check** lists anything worth your attention, in plain words, with what to do about it:
 
 | Mark | Means |
 | --- | --- |
-| ● **must fix** | Stops export. For example, a choice leads to a passage that doesn't exist. |
+| ● **must fix** | Stops export. For example, a choice leads to a scene that doesn't exist. |
 | ◆ **needs your OK** | A suggestion waiting for approval. |
-| ▲ **worth a look** | Probably fine, but check it. For example, a passage no choice leads to. |
+| ▲ **worth a look** | Probably fine, but check it. For example, a scene no choice leads to. |
 | ○ **note** | Information only. |
 
-Click an entry to jump to the passage it concerns. Some entries can be fixed with a new scene: a choice that leads
-to a passage that doesn't exist offers **+ Create** it (under the name the choice uses), and a passage where the reader
+Click an entry to jump to the scene it concerns. Some entries can be fixed with a new scene: a choice that leads
+to a scene that doesn't exist offers **+ Create** it (under the name the choice uses), and a scene where the reader
 gets stuck offers **+ Add a scene after it**. On the Graph, click *⚠ Missing* to do the same. Tick **details** to see technical codes. *Nothing to fix* means the
 story is ready to export. ⌘. (Ctrl+.) shows or hides the panel.
 
@@ -514,24 +531,24 @@ Press **?** at any time to see them all. On Windows and Linux, use Ctrl instead 
 | ⌘S / ⌘O | Save / open project |
 | ⌘Z / ⇧⌘Z | Undo / redo |
 | ⌘F | Find |
-| ⌘. | Show or hide Diagnostics |
+| ⌘. | Show or hide Things to check |
 | ⌘L | Open the Logbook |
 
 | Review | | Playtest | | Graph | |
 | --- | --- | --- | --- | --- | --- |
-| [ / ] | Previous / next passage | 1 – 9 | Pick a choice | / | Find a passage |
+| [ / ] | Previous / next scene | 1 – 9 | Pick a choice | / | Find a scene |
 | D | Dialogue only | Backspace | Undo a choice | F | Fit the map |
 | | | R | Restart | + / − | Zoom |
-| | | V | Voices on / off | Tab | Move between passages |
+| | | V | Voices on / off | Tab | Move between scenes |
 | | | G | Locked choices on / off | G | Locked routes on / off |
-| | | | | Space | Show a passage's lines |
+| | | | | Space | Show a scene's lines |
 | | | | | Enter | Open it in Review |
-| | | | | Esc | Close the passage panel |
+| | | | | Esc | Close the scene panel |
 
-## 13. Structured markers
+## 13. Structured markers: notes you can add to your script
 
 Markers are short lines you write into any script (Fountain, plain text, Markdown, or a Final Draft, Word or PDF file) to
-decide the structure yourself. They drive *Structured import*, the default mode, and work in the other modes too. Each
+decide the structure yourself. They're what *As I wrote it*, the default, builds the story from, and they work with *Suggest choices for me* too. Each
 marker goes on a line of its own; ids are letters, digits and underscores.
 
 ```text
@@ -559,10 +576,10 @@ marker goes on a line of its own; ids are letters, digits and underscores.
 
 A few rules worth knowing:
 
-- Once a script has a `@passage`, only `@passage` lines start passages; scene headings stay inside the passage they're in.
-  Anything before the first `@passage` (other than `@item`, `@var` and `@start`) goes into a passage called *Opening*.
-- A passage with no choices and no `-> target` goes on to the next passage in the script; the last one is an ending.
-- A passage can have choices **and** a `-> target`: the target is taken only when none of the choices is open.
+- Once a script has a `@passage`, only `@passage` lines start scenes; scene headings stay inside the scene they're in.
+  Anything before the first `@passage` (other than `@item`, `@var` and `@start`) goes into a scene called *Opening*.
+- A scene with no choices and no `-> target` goes on to the next scene in the script; the last one is an ending.
+- A scene can have choices **and** a `-> target`: the target is taken only when none of the choices is open.
 - Items and variables used by `@give`, `@take`, `@set` or `@add` are declared for you if you forget. An item that's only
   used in a `{condition}` must be declared with `@item`.
 
@@ -589,7 +606,7 @@ the short list, and *The Locked Archive* sample uses markers throughout.
 - **The offline file opens as text or code.** Right-click it → *Open With* → your web browser.
 - **Nothing appears.** Try another browser, and check the whole file downloaded (it is about 3 MB).
 - **A file won't import.** The message under the drop box says why. Scanned PDFs and old `.doc` files can't be read.
-- **Export buttons are greyed out.** Fix the ● *must fix* items in Diagnostics. Buttons are also disabled for a moment
+- **Export buttons are greyed out.** Fix the ● *must fix* items in Things to check. Buttons are also disabled for a moment
   while the app re-checks the story after an edit.
 - **A choice I expected isn't in the game.** It may still be *pending*: approve it in Review.
 - **The page offers "A new edition of Pen to Ink is ready".** Click **Reload**; your work is kept.

@@ -235,7 +235,7 @@ describe('new scenes from the Graph', () => {
     expect(p.layout?.dream).toEqual({ x: 400, y: 91 });
     expect(processProject(p).analysis.graph.nodes.find((n) => n.id === 'dream')?.reachable).toBe(false);
     expect(addScene(p, { title: ' ', link: 'none' })).toBe('Give the scene a title.');
-    expect(addScene(p, { title: 'X', link: 'continue' })).toBe('Choose the passage it comes after.');
+    expect(addScene(p, { title: 'X', link: 'continue' })).toBe('Choose the scene it comes after.');
     addScene(p, { title: 'Y', from: 'room', link: 'choice' });
     expect(addScene(p, { title: 'Z', from: 'room', link: 'continue' })).toMatch(/ends with choices/);
     // Titles that are already used get their own id.
@@ -263,8 +263,8 @@ describe('new scenes elsewhere in the app', () => {
     expect(after.diagnostics.some((d) => d.code === 'INK_TARGET_MISSING')).toBe(false);
     expect(after.compile.ok).toBe(true);
     // A name that's taken or not a passage name is explained.
-    expect(addScene(p, { title: 'X', id: 'room', link: 'none' })).toMatch(/already a passage called “room”/);
-    expect(addScene(p, { title: 'X', id: 'END', link: 'none' })).toMatch(/can’t be a passage name/);
+    expect(addScene(p, { title: 'X', id: 'room', link: 'none' })).toMatch(/already a scene called “room”/);
+    expect(addScene(p, { title: 'X', id: 'END', link: 'none' })).toMatch(/can’t be a scene name/);
   });
 
   it('points an existing choice, or a passage’s "then", at a new scene', async () => {

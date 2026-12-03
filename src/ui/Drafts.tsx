@@ -73,7 +73,7 @@ export function DraftShelf({ projectId, current, onKeep, onRestore }: { projectI
               </span>
               <span className="muted small draft-meta">
                 {!projectId && `${d.label} · `}
-                {when(d.savedAt)} · {d.passages} passages · {d.words.toLocaleString()} words
+                {when(d.savedAt)} · {d.passages} scenes · {d.words.toLocaleString()} words
               </span>
               <span className="draft-actions">
                 <button className="btn tiny" onClick={() => onRestore(d.id)}>

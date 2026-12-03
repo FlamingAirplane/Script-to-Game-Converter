@@ -237,7 +237,7 @@ function* smokeRuns(json: string, input: StoryProject, opts: SmokeOptions): Gene
     diagnostics.push(diag('RUNTIME_UNVISITED', 'info', 'runtime_test', `Automated playthroughs never reached "${id}" (it may require a rare or impossible state).`, { entityId: id, exportBlocked: false }));
   for (const g of gated)
     if (g.seenEnabled === 0)
-      diagnostics.push(diag('RUNTIME_GATE_NEVER_OPEN', 'warning', 'runtime_test', `Conditional choice "${g.text}" was never available in ${played} playthroughs.`, { entityId: g.id, details: { passageId: g.passageId }, exportBlocked: false }));
+      diagnostics.push(diag('RUNTIME_GATE_NEVER_OPEN', 'warning', 'runtime_test', `The choice “${g.text}” never opened in ${played} test plays: check that the player can get what it needs.`, { entityId: g.id, details: { passageId: g.passageId }, exportBlocked: false }));
 
   return {
     report: { runs: played, completedRuns: completed, stepLimitRuns: stepLimit, endingsReached: endings, visited: [...visited], unvisited, gatedChoices: gated, runtimeErrors: [...runtimeErrors], sampleTranscript: sample, stopReason },

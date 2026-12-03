@@ -13,6 +13,7 @@ export function ChoiceEditor({
   onDelete,
   onGo,
   onNewTarget,
+  onNewItem,
 }: {
   choice: Choice;
   project: StoryProject;
@@ -22,6 +23,8 @@ export function ChoiceEditor({
   onGo: () => void;
   /** Opens the New scene form for a scene this choice leads to. */
   onNewTarget: () => void;
+  /** Makes a new item with this name, and has the choice need it ('condition') or give it ('effect'). */
+  onNewItem?: (name: string, as: 'condition' | 'effect') => void;
 }) {
   const showForced = !!choice.forced || choice.conditions.length > 0;
   return (
@@ -59,7 +62,11 @@ export function ChoiceEditor({
         </button>
       </div>
       <div className="choice-logic">
-        {choice.origin !== 'source' && <ProvenanceBadge origin={choice.origin} />}
+        {choice.origin !== 'source' && (
+          <span className="dev-only">
+            <ProvenanceBadge origin={choice.origin} />
+          </span>
+        )}
         {choice.review !== 'approved' && (
           <Badge
             tone={choice.review === 'pending' ? 'review' : 'muted'}
@@ -70,7 +77,12 @@ export function ChoiceEditor({
         )}
         {choice.conditions.map((cond, i) => (
           <span key={`c${i}`} className="chip cond" title={`Condition: the choice only appears when this is true. In Ink: ${conditionToInk(cond)}`}>
-            if {conditionInWords(cond, project)}
+            if{' '}
+            {cond.type === 'compare' && typeof cond.value === 'number' ? (
+              <CompareEditor cond={cond} project={project} onChange={(next) => onChange((c) => (c.conditions[i] = next))} />
+            ) : (
+              conditionInWords(cond, project)
+            )}
             <button className="chip-x" aria-label="Remove this condition" title="Remove this condition" onClick={() => onChange((c) => c.conditions.splice(i, 1))}>
               ×
             </button>
@@ -78,14 +90,18 @@ export function ChoiceEditor({
         ))}
         {choice.effects.map((e, i) => (
           <span key={`e${i}`} className="chip effect" title={`Effect: what happens when the player picks this choice. In Ink: ${effectToInk(e).replace(/^~ /, '')}`}>
-            {effectInWords(e, project)}
+            {e.type === 'add_var' ? (
+              <AmountEditor effect={e} project={project} onChange={(next) => onChange((c) => (c.effects[i] = next))} />
+            ) : (
+              effectInWords(e, project)
+            )}
             <button className="chip-x" aria-label="Remove this effect" title="Remove this effect" onClick={() => onChange((c) => c.effects.splice(i, 1))}>
               ×
             </button>
           </span>
         ))}
-        <AddCondition project={project} placeholder="+ if…" onAdd={(cond) => onChange((c) => c.conditions.push(cond))} />
-        <AddEffect project={project} placeholder="+ then…" onAdd={(e) => onChange((c) => c.effects.push(e))} />
+        <AddCondition project={project} placeholder="+ if…" onAdd={(cond) => onChange((c) => c.conditions.push(cond))} onNewItem={onNewItem && ((name) => onNewItem(name, 'condition'))} />
+        <AddEffect project={project} placeholder="+ then…" onAdd={(e) => onChange((c) => c.effects.push(e))} onNewItem={onNewItem && ((name) => onNewItem(name, 'effect'))} />
         {showForced && (
           <label className="check small choice-forced">
             <input type="checkbox" checked={!!choice.forced} onChange={(e) => onChange((c) => (e.target.checked ? (c.forced = true) : delete c.forced))} />{' '}
@@ -120,16 +136,75 @@ export function ChoiceEditor({
   );
 }
 
+const NEW_ITEM = '__new_item__';
+
+/** What a comparison reads as, for a whole-number value. */
+const OP_WORDS: [CompareOp, string][] = [
+  ['>=', 'is at least'],
+  ['<=', 'is at most'],
+  ['==', 'is'],
+  ['!=', 'is not'],
+  ['>', 'is above'],
+  ['<', 'is below'],
+];
+
+/** The name a value goes by: its stat label when it has one. */
+function valueName(project: StoryProject, id: string): string {
+  return project.variables.find((v) => v.id === id)?.stat ?? id;
+}
+
+/** "charm is at least [30]": a condition on a whole number, with its comparison and number editable in place. */
+function CompareEditor({ cond, project, onChange }: { cond: Extract<Condition, { type: 'compare' }>; project: StoryProject; onChange: (c: Condition) => void }) {
+  return (
+    <span className="chip-edit">
+      {valueName(project, cond.variableId)}{' '}
+      <select className="chip-select" aria-label="How it compares" value={cond.op} onChange={(e) => onChange({ ...cond, op: e.target.value as CompareOp })}>
+        {OP_WORDS.map(([op, words]) => (
+          <option key={op} value={op}>
+            {words}
+          </option>
+        ))}
+      </select>{' '}
+      <input
+        className="chip-number"
+        type="number"
+        aria-label={`The number ${valueName(project, cond.variableId)} is compared with`}
+        value={String(cond.value)}
+        onChange={(e) => onChange({ ...cond, value: parseInt(e.target.value || '0', 10) || 0 })}
+      />
+    </span>
+  );
+}
+
+/** "charm changes by [10]": a value going up or down, its amount editable in place (negative goes down). */
+function AmountEditor({ effect, project, onChange }: { effect: Extract<Effect, { type: 'add_var' }>; project: StoryProject; onChange: (e: Effect) => void }) {
+  return (
+    <span className="chip-edit">
+      {valueName(project, effect.variableId)} changes by{' '}
+      <input
+        className="chip-number"
+        type="number"
+        aria-label={`How much ${valueName(project, effect.variableId)} changes (negative: it goes down)`}
+        value={String(effect.amount)}
+        onChange={(e) => onChange({ ...effect, amount: parseInt(e.target.value || '0', 10) || 0 })}
+      />
+    </span>
+  );
+}
+
 export function AddCondition({
   project,
   onAdd,
   label = 'Add a condition: show this choice only when…',
   placeholder = '+ condition',
+  onNewItem,
 }: {
   project: StoryProject;
   onAdd: (c: Condition) => void;
   label?: string;
   placeholder?: string;
+  /** Offers "something new to carry": makes an item with the name typed, and needs it. */
+  onNewItem?: (name: string) => void;
 }) {
   const options = [
     ...project.items.flatMap((i) => [
@@ -141,20 +216,42 @@ export function AddCondition({
       cond: { type: 'compare', variableId: v.id, op: (v.type === 'int' ? '>=' : '==') as CompareOp, value: v.type === 'int' ? 1 : v.type === 'bool' ? true : '' } as Condition,
     })),
   ];
-  if (!options.length) return null;
+  if (!options.length && !onNewItem) return null;
   return (
-    <select className="input tiny-select" aria-label={label} value="" onChange={(e) => e.target.value && onAdd(options[+e.target.value].cond)}>
+    <select
+      className="input tiny-select"
+      aria-label={label}
+      value=""
+      onChange={(e) => {
+        if (e.target.value === NEW_ITEM) {
+          const name = prompt('What does the player need to have? (for example: a lantern)');
+          if (name?.trim()) onNewItem?.(name.trim());
+        } else if (e.target.value) onAdd(options[+e.target.value].cond);
+      }}
+    >
       <option value="">{placeholder}</option>
       {options.map((o, i) => (
         <option key={i} value={i}>
           {o.label}
         </option>
       ))}
+      {onNewItem && <option value={NEW_ITEM}>the player has something new…</option>}
     </select>
   );
 }
 
-function AddEffect({ project, onAdd, placeholder = '+ effect' }: { project: StoryProject; onAdd: (e: Effect) => void; placeholder?: string }) {
+function AddEffect({
+  project,
+  onAdd,
+  placeholder = '+ effect',
+  onNewItem,
+}: {
+  project: StoryProject;
+  onAdd: (e: Effect) => void;
+  placeholder?: string;
+  /** Offers "the player gets something new": makes an item with the name typed, and gives it. */
+  onNewItem?: (name: string) => void;
+}) {
   const options: { label: string; e: Effect }[] = [
     ...project.items.flatMap((i) => [
       { label: i.clue ? `the player learns “${i.displayName}”` : `the player gets ${i.displayName}`, e: { type: 'give_item', itemId: i.id } as Effect },
@@ -164,15 +261,26 @@ function AddEffect({ project, onAdd, placeholder = '+ effect' }: { project: Stor
       v.type === 'int' ? { label: `${v.id} goes up by 1`, e: { type: 'add_var', variableId: v.id, amount: 1 } as Effect } : { label: v.type === 'bool' ? `${v.id} becomes yes` : `set ${v.id}`, e: { type: 'set_var', variableId: v.id, value: v.type === 'bool' ? true : '' } as Effect },
     ),
   ];
-  if (!options.length) return null;
+  if (!options.length && !onNewItem) return null;
   return (
-    <select className="input tiny-select" aria-label="Add an effect: what happens when picked" value="" onChange={(e) => e.target.value && onAdd(options[+e.target.value].e)}>
+    <select
+      className="input tiny-select"
+      aria-label="Add an effect: what happens when picked"
+      value=""
+      onChange={(e) => {
+        if (e.target.value === NEW_ITEM) {
+          const name = prompt('What does the player get? (for example: a lantern)');
+          if (name?.trim()) onNewItem?.(name.trim());
+        } else if (e.target.value) onAdd(options[+e.target.value].e);
+      }}
+    >
       <option value="">{placeholder}</option>
       {options.map((o, i) => (
         <option key={i} value={i}>
           {o.label}
         </option>
       ))}
+      {onNewItem && <option value={NEW_ITEM}>the player gets something new…</option>}
     </select>
   );
 }
@@ -194,6 +302,7 @@ export function EffectEditor({ effect, project, onChange }: { effect: Effect; pr
         </select>
       </span>
     );
+  if (effect.type === 'add_var') return <AmountEditor effect={effect} project={project} onChange={onChange} />;
   return (
     <span className="small" title={`In Ink: ${effectToInk(effect).replace(/^~ /, '')}`}>
       {effectInWords(effect, project)}
