@@ -48,7 +48,11 @@ export function ChoiceEditor({
         <span className="choice-arrow" aria-hidden>
           →
         </span>
-        <select className="input small target" aria-label="Where this choice leads" value={choice.target} onChange={(e) => (e.target.value === '__new' ? onNewTarget() : onChange((c) => (c.target = e.target.value)))}>
+        <select
+          className="input small target"
+          aria-label="Where this choice leads"
+          title={choice.target === 'END' ? 'The end' : choice.target === 'LEAVE' ? 'Back to the world' : (project.passages.find((p) => p.id === choice.target)?.title ?? choice.target)}
+          value={choice.target} onChange={(e) => (e.target.value === '__new' ? onNewTarget() : onChange((c) => (c.target = e.target.value)))}>
           {!project.passages.some((p) => p.id === choice.target) && choice.target !== 'END' && choice.target !== 'LEAVE' && <option value={choice.target}>⚠ {choice.target || '(none)'}</option>}
           <option value="END">— End —</option>
           {(project.conversations?.length || choice.target === 'LEAVE') && <option value="LEAVE">— Back to the world —</option>}
