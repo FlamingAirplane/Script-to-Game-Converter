@@ -620,11 +620,13 @@ export function App() {
           {tab === 'review' && replaced && (
             <div className="new-note card" role="status">
               <span>
-                “{replaced.project.project.title}” was replaced by “{project?.project.title}”. It’s kept in Drafts on the Import page.
+                {replaced.project.project.title === project?.project.title
+                  ? `The story you had open (also “${replaced.project.project.title}”) is kept in Drafts on the Import page.`
+                  : `“${replaced.project.project.title}” was replaced by “${project?.project.title}”. It’s kept in Drafts on the Import page.`}
               </span>
               <span className="row">
                 <button className="btn tiny" onClick={() => void bringBack()}>
-                  Bring “{replaced.project.project.title}” back
+                  {replaced.project.project.title === project?.project.title ? 'Bring it back' : `Bring “${replaced.project.project.title}” back`}
                 </button>
                 <button className="btn tiny ghost" onClick={() => setReplaced(null)}>
                   Dismiss
