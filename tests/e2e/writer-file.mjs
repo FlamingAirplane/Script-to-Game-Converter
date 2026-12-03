@@ -529,6 +529,60 @@ for (const [name, type] of [['WebKit', webkit], ['Chromium', chromium]]) {
       await fs.locator('.project-name', { hasText: 'Archive, Revised' }).waitFor({ timeout: 5000 });
       await fs.close();
     });
+    await step('writing in Review: a new line takes the cursor, + adds one below, a new character and a new item in one step, a number typed over', async () => {
+      // A fresh story: the steps above leave other ones open. Questions the page asks get a fixed answer.
+      await page.getByRole('button', { name: /Import/ }).click();
+      await page.getByRole('button', { name: 'The Locked Archive' }).first().click();
+      await page.locator('.passage-item').first().waitFor({ state: 'attached' });
+      await page.getByRole('button', { name: /Review/ }).click();
+      await page.locator('.passage-item', { hasText: 'Archive Entrance' }).click();
+      const lines = page.locator('.blocks .block');
+      const n = await lines.count();
+      // + Dialogue: an empty line at the end, the cursor in it, asking what the speaker says.
+      await page.locator('.add-bar').getByRole('button', { name: '+ Dialogue' }).click();
+      await page.waitForFunction((n) => document.querySelectorAll('.blocks .block').length === n + 1, n, { timeout: 5000 });
+      await page.waitForFunction(() => document.activeElement?.matches('.blocks .block textarea') && /^What does .+ say\?$/.test(document.activeElement.placeholder), null, { timeout: 5000 });
+      await page.keyboard.type('Is anyone there?');
+      // + on the dialogue line: a line just below it, with the cursor.
+      const said = lines.filter({ has: page.locator('select.speaker') }).first();
+      await said.getByRole('button', { name: 'Add a line below' }).click();
+      await page.waitForFunction(() => {
+        const all = [...document.querySelectorAll('.blocks .block')];
+        const i = all.findIndex((b) => b.contains(document.activeElement));
+        return i > 0 && all[i - 1].querySelector('select.speaker') && !all[i].querySelector('textarea').value;
+      }, null, { timeout: 5000 });
+      // + New character… gives the new line to a character made on the spot.
+      await page.evaluate(() => (window.prompt = () => 'Old Tom'));
+      const fresh = page.locator('.blocks .block', { has: page.locator('textarea:focus') });
+      await fresh.getByLabel('Who says this line').selectOption({ label: '+ New character…' });
+      await page.waitForFunction(() => [...document.querySelectorAll('.blocks select.speaker')].some((s) => s.selectedOptions[0]?.text === 'OLD TOM'), null, { timeout: 5000 });
+      // A new choice has its words selected; "the player has something new…" makes the item and needs it.
+      await page.getByRole('button', { name: '+ Add choice' }).click();
+      await page.waitForFunction(() => document.activeElement?.matches('.choice-text') && document.activeElement.selectionEnd - document.activeElement.selectionStart === document.activeElement.value.length, null, { timeout: 5000 });
+      await page.keyboard.type('Light the lantern');
+      await page.evaluate(() => (window.prompt = () => 'Lantern'));
+      const choice = page.locator('.flow .choice').last();
+      await choice.getByLabel('Add a condition: show this choice only when…').selectOption({ label: 'the player has something new…' });
+      await choice.locator('.chip', { hasText: 'the player has Lantern' }).waitFor({ timeout: 5000 });
+      // A number in a condition is typed over in place.
+      await choice.getByLabel('Add a condition: show this choice only when…').selectOption({ label: 'curiosity is at least 1' });
+      const number = choice.locator('.chip-number').first();
+      await number.fill('3');
+      await page.waitForFunction(() => [...document.querySelectorAll('.flow .choice')].at(-1)?.querySelector('.chip-number')?.value === '3', null, { timeout: 5000 });
+      if ((await page.locator('.choice-text').last().inputValue()) !== 'Light the lantern') throw new Error('the new choice’s words were not replaced by typing');
+    });
+    await step('the tools for game developers switch off and on from the Menu', async () => {
+      const tabs = () => page.locator('.tab').allInnerTexts();
+      if (!(await tabs()).some((t) => /Ink/.test(t))) throw new Error('the Ink tab is missing with the developer tools on');
+      await page.locator('.tb-menu').click();
+      await page.getByRole('button', { name: /Tools for game developers: on/ }).click();
+      await page.waitForFunction(() => document.documentElement.classList.contains('writer'), null, { timeout: 5000 });
+      if ((await tabs()).some((t) => /Ink/.test(t))) throw new Error('the Ink tab still shows in the writer’s view');
+      await page.getByRole('button', { name: /Tools for game developers: off/ }).click();
+      await page.waitForFunction(() => !document.documentElement.classList.contains('writer'), null, { timeout: 5000 });
+      if (!(await tabs()).some((t) => /Ink/.test(t))) throw new Error('the Ink tab did not come back');
+      await page.keyboard.press('Escape');
+    });
     if (errors.length) throw new Error(`console errors: ${errors.join(' | ')}`);
     console.log(`✓ ${name}: all checks passed (zip ${(zipBytes / 1024).toFixed(1)} KB)`);
   } catch (e) {
