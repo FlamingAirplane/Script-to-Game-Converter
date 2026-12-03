@@ -173,7 +173,7 @@ export function ReviewView({
                     )}
                     {project.conversations?.some((c) => c.id === p.id) && (
                       <Badge tone="accent" title="The conversation starts here: the player picks it from the world while it's open">
-                        starts here
+                        first scene
                       </Badge>
                     )}
                     {node?.isEnding && (
@@ -252,7 +252,7 @@ export function ReviewView({
             onNewScene={onNewScene}
           />
         ) : (
-          <p className="muted">Select a passage.</p>
+          <p className="muted">Pick a scene from the contents.</p>
         )}
         <details className="review-key small">
           <summary>What do the labels mean?</summary>
@@ -304,7 +304,7 @@ function ConversationBanner({ project, passage, onSelect, onChange }: { project:
       <div className="conv-banner-head">
         <span className="conv-banner-title">
           💬 <strong>{conv.title}</strong>
-          <span className="muted small">{starts ? ' · starts here' : ' · a scene of this conversation'}</span>
+          <span className="muted small">{starts ? ' · the conversation starts here' : ' · a scene of this conversation'}</span>
         </span>
         <span className="spacer" />
         {!starts && (
@@ -477,7 +477,7 @@ function PassageEditor({
   return (
     <div className="editor">
       <header className="editor-head">
-        <input className="title-input" value={passage.title} onChange={(e) => edit((p) => ((p.title = e.target.value), (p.origin = p.origin === 'source' ? 'user_authored' : p.origin)), `title:${pid}`)} aria-label="Passage title" />
+        <input className="title-input" value={passage.title} onChange={(e) => edit((p) => ((p.title = e.target.value), (p.origin = p.origin === 'source' ? 'user_authored' : p.origin)), `title:${pid}`)} aria-label="Scene title" />
         <div className="row wrap">
           <ProvenanceBadge origin={passage.origin} />
           {passage.sceneHeading && <span className="mono muted small">{passage.sceneHeading}</span>}
@@ -565,7 +565,7 @@ function PassageEditor({
             <button
               className="btn tiny danger"
               onClick={() => {
-                if (!confirm(`Delete passage "${passage.title}"? Choices that point here will be flagged.`)) return;
+                if (!confirm(`Delete the scene “${passage.title}”? Choices that lead here will be listed under Things to check. (Undo brings it back.)`)) return;
                 update((d) => deletePassage(d, pid));
                 onSelect(project.passages.find((p) => p.id !== pid)?.id ?? STORY_SETTINGS);
               }}

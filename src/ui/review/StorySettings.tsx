@@ -9,8 +9,12 @@ import { formatMinutes, storyStats } from '../../core/stats';
 import { DraftShelf } from '../Drafts';
 import { DialogueOnlySetting } from '../DialogueOnlySetting';
 import { type Update, mergeCharacter } from '../projectOps';
+import { useDevTools } from '../devTools';
 
 export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: { project: StoryProject; update: Update; onKeepDraft: (label: string) => Promise<void>; onRestoreDraft: (id: number) => void }) {
+  const dev = useDevTools();
+  /** How a value's type reads to a writer. */
+  const typeWords = (t: string) => (dev ? t : t === 'int' ? 'number' : t === 'bool' ? 'yes / no' : 'words');
   return (
     <div className="editor settings">
       <h2>Story settings</h2>
@@ -19,7 +23,8 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
         <span className="ex-libris-title">{project.project.title || 'Untitled'}</span>
         {project.project.author && <span className="ex-libris-by">by {project.project.author}</span>}
         <span className="ex-libris-meta">
-          {project.passages.length} passages · {project.characters.length} characters · {project.project.mode} edition
+          {project.passages.length} {project.passages.length === 1 ? 'scene' : 'scenes'} · {project.characters.length} {project.characters.length === 1 ? 'character' : 'characters'}
+          {dev && ` · ${project.project.mode} edition`}
         </span>
       </div>
       <div className="settings-grid">
@@ -37,12 +42,12 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
             {(project.conversations?.length || project.project.startPassage === 'LEAVE') && <option value="LEAVE">The world (the player picks a conversation)</option>}
             {project.passages.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.title} ({p.id})
+                {dev ? `${p.title} (${p.id})` : p.title}
               </option>
             ))}
           </select>
         </label>
-        <div className="field">
+        <div className="field dev-only">
           <span className="muted small">Mode · schema</span>
           <span>
             {project.project.mode} · ISR {project.schemaVersion}
@@ -59,8 +64,8 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
         <thead>
           <tr>
             <th className="dev-only">id</th>
-            <th>Display name</th>
-            <th>Aliases seen in source</th>
+            <th>Name</th>
+            <th>Also written as</th>
             <th>Same person as…</th>
             <th>Voice</th>
             <th>Portrait</th>
@@ -71,7 +76,7 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
             <tr key={c.id}>
               <td className="mono small dev-only">{c.id}</td>
               <td>
-                <input className="input small" value={c.displayName} onChange={(e) => update((d) => (d.characters[i].displayName = e.target.value), `settings:characters.displayName:${i}`)} />
+                <input className="input small" aria-label={`Character name: ${c.displayName}`} value={c.displayName} onChange={(e) => update((d) => (d.characters[i].displayName = e.target.value), `settings:characters.displayName:${i}`)} />
               </td>
               <td className="muted small">{c.aliases.join(', ') || '—'}</td>
               <td>
@@ -133,10 +138,10 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
         <thead>
           <tr>
             <th className="dev-only">id</th>
-            <th>Display name</th>
-            <th>Consumable</th>
+            <th>Name</th>
+            <th title="Taken away when a choice that needs it is picked">Used up</th>
             <th>Clue</th>
-            <th>Origin</th>
+            <th className="dev-only">Origin</th>
             <th />
           </tr>
         </thead>
@@ -145,10 +150,10 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
             <tr key={it.id}>
               <td className="mono small dev-only">{it.id}</td>
               <td>
-                <input className="input small" value={it.displayName} onChange={(e) => update((d) => (d.items[i].displayName = e.target.value), `settings:items.displayName:${i}`)} />
+                <input className="input small" aria-label={`Item name: ${it.displayName}`} value={it.displayName} onChange={(e) => update((d) => (d.items[i].displayName = e.target.value), `settings:items.displayName:${i}`)} />
               </td>
               <td>
-                <input type="checkbox" checked={it.consumable} onChange={(e) => update((d) => (d.items[i].consumable = e.target.checked))} />
+                <input type="checkbox" aria-label={`${it.displayName} is used up when a choice that needs it is picked`} checked={it.consumable} onChange={(e) => update((d) => (d.items[i].consumable = e.target.checked))} />
               </td>
               <td>
                 <input
@@ -158,11 +163,11 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
                   onChange={(e) => update((d) => (e.target.checked ? (d.items[i].clue = true) : delete d.items[i].clue))}
                 />
               </td>
-              <td>
+              <td className="dev-only">
                 <ProvenanceBadge origin={it.origin} />
               </td>
               <td>
-                <button className="icon" title="Remove (references will be flagged)" onClick={() => update((d) => d.items.splice(i, 1))}>
+                <button className="icon" title="Remove (anything that still uses it is listed under Things to check)" aria-label={`Remove ${it.displayName}`} onClick={() => update((d) => d.items.splice(i, 1))}>
                   ×
                 </button>
               </td>
@@ -171,7 +176,7 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
         </tbody>
       </table>
       <NewEntry
-        placeholder="new_item_id"
+        placeholder="A name, e.g. Lantern"
         label="+ Item"
         onAdd={(raw) =>
           update((d) => {
@@ -189,24 +194,25 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
       <table className="table">
         <thead>
           <tr>
-            <th className="dev-only">id</th>
+            <th>{dev ? 'id' : 'Name'}</th>
             <th>Type</th>
-            <th>Initial</th>
-            <th>Stat label</th>
+            <th>{dev ? 'Initial' : 'Starts at'}</th>
+            <th>{dev ? 'Stat label' : 'Players see it as'}</th>
             <th />
           </tr>
         </thead>
         <tbody>
           {project.variables.map((v, i) => (
             <tr key={v.id}>
-              <td className="mono small dev-only">{v.id}</td>
-              <td className="small">{v.type}</td>
+              <td className="mono small">{v.id}</td>
+              <td className="small">{typeWords(v.type)}</td>
               <td>
                 {v.type === 'bool' ? (
-                  <input type="checkbox" checked={v.initial === true} onChange={(e) => update((d) => (d.variables[i].initial = e.target.checked))} />
+                  <input type="checkbox" aria-label={`${v.id} starts as yes`} checked={v.initial === true} onChange={(e) => update((d) => (d.variables[i].initial = e.target.checked))} />
                 ) : (
                   <input
                     className="input small"
+                    aria-label={`What ${v.id} starts at`}
                     value={String(v.initial)}
                     onChange={(e) => update((d) => (d.variables[i].initial = v.type === 'int' ? parseInt(e.target.value || '0', 10) || 0 : e.target.value))}
                   />
@@ -224,7 +230,7 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
                 )}
               </td>
               <td>
-                <button className="icon" onClick={() => update((d) => d.variables.splice(i, 1))}>
+                <button className="icon" aria-label={`Remove ${v.id}`} title="Remove (anything that still uses it is listed under Things to check)" onClick={() => update((d) => d.variables.splice(i, 1))}>
                   ×
                 </button>
               </td>
@@ -233,8 +239,8 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
         </tbody>
       </table>
       <NewEntry
-        placeholder="trust"
-        label="+ Integer variable"
+        placeholder="A name, e.g. trust"
+        label={dev ? '+ Integer variable' : '+ Number'}
         onAdd={(raw) =>
           update((d) => {
             const id = uniqueId(raw, new Set([...d.variables.map((x) => x.id), ...d.items.map((x) => `has_${x.id}`)]), 'var');
@@ -318,7 +324,7 @@ function NewEntry({ placeholder, label, onAdd }: { placeholder: string; label: s
         setV('');
       }}
     >
-      <input className="input small mono" placeholder={placeholder} value={v} onChange={(e) => setV(e.target.value)} />
+      <input className="input small" aria-label={placeholder} placeholder={placeholder} value={v} onChange={(e) => setV(e.target.value)} />
       <button className="btn tiny" type="submit" disabled={!v.trim()}>
         {label}
       </button>

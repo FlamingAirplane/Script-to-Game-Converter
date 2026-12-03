@@ -624,6 +624,7 @@ input[type='checkbox'], input[type='radio'] { width: 16px; height: 16px; }
 .choice-bullet { flex: none; width: 26px; height: 26px; display: inline-grid; place-items: center; border-radius: 50%; border: 0; box-shadow: 0 0 0 1px var(--ring); background: transparent; color: var(--copper); font: 600 15px/1 var(--sans); cursor: pointer; transition: background-color var(--ui-time); }
 .choice-bullet:hover { background: color-mix(in srgb, var(--copper) 12%, transparent); }
 .choice-bullet.once { background: color-mix(in srgb, var(--copper) 16%, transparent); }
+.writer .choice-bullet { font-size: 12px; letter-spacing: -0.02em; }
 .choice-logic { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-left: 32px; min-height: 0; }
 .choice-logic select.tiny-select { width: auto; max-width: 7.5em; opacity: 0.7; transition: opacity var(--ui-time); }
 .choice:hover .choice-logic select.tiny-select, .choice-logic select.tiny-select:focus { opacity: 1; }
@@ -638,7 +639,7 @@ input[type='checkbox'], input[type='radio'] { width: 16px; height: 16px; }
 @media (max-width: 760px) {
   .view.review-view { padding: 0; }
   .passage-editor { padding: 12px 14px 40px; }
-  .contents-open { position: sticky; top: 0; z-index: 3; width: 100%; box-shadow: 0 6px 12px -8px color-mix(in srgb, var(--shadow) 40%, transparent); }
+  .contents-open { position: sticky; top: -12px; /* the editor's own top padding: stuck at the very edge, so no line shows above it */ z-index: 3; width: 100%; box-shadow: 0 6px 12px -8px color-mix(in srgb, var(--shadow) 40%, transparent); }
   .choice-main { flex-wrap: wrap; }
   .choice-main .choice-text { flex: 1 1 calc(100% - 40px); }
   .choice-main .choice-arrow { margin-left: 32px; }
@@ -700,3 +701,7 @@ html:not(.writer) .writer-only { display: none !important; }
 .chip-select, .chip-number { font: inherit; color: inherit; background: color-mix(in srgb, var(--paper-hi) 70%, transparent); border: 0; box-shadow: inset 0 0 0 1px var(--ring); border-radius: 6px; padding: 0 4px; height: 1.6em; }
 .chip-number { width: 4.2em; text-align: right; }
 .chip-select:focus-visible, .chip-number:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
+
+/* Plain links in running text take the pen colour in both themes, not the browser's blue (unreadable on the dark page).
+   Zero specificity: any styled link keeps its own colour. */
+:where(a) { color: var(--pen); text-underline-offset: 2px; }

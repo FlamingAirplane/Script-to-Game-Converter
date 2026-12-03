@@ -92,7 +92,7 @@ export function ConversationSetting({ project, passage, update }: { project: Sto
           </button>
         </>
       ) : conv ? (
-        <span className="muted small">Part of “{conv.title}”, which starts at its own passage.</span>
+        <span className="muted small">Part of “{conv.title}”, which starts at its own first scene.</span>
       ) : (
         <span className="muted small">
           Split the story into conversations the player picks from the world, opened by what they find. End one with “Back to the world”.

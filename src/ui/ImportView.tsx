@@ -366,7 +366,7 @@ export function ImportView({
             <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. The Locked Archive" />
           </label>
           <button className="btn primary big" disabled={!inputs.length || busy} aria-describedby={!inputs.length ? 'convert-hint' : undefined} onClick={() => onConvert(inputs, mode, title || undefined)}>
-            {busy ? 'Converting…' : `Convert ${inputs.length ? `${inputs.length} file${inputs.length > 1 ? 's' : ''}` : ''}`}
+            {busy ? 'Converting…' : files.length ? `Convert ${files.length} file${files.length > 1 ? 's' : ''}${paste.trim() ? ' and the pasted script' : ''}` : 'Convert'}
           </button>
           {!inputs.length && !busy && (
             <p className="muted small convert-hint" id="convert-hint">

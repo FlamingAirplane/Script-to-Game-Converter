@@ -162,7 +162,7 @@ export async function buildStory(inputs: SourceInput[], options: BuildOptions): 
         diagnostics.push(
           diag('INK_CONVERTED_PARTLY', 'warning', 'input_validation', `${input.fileName} was made editable, but ${features.length} line${features.length === 1 ? '' : 's'} use Ink the editor can't show (${kinds.slice(0, 4).join(', ')}${kinds.length > 4 ? '…' : ''}). They are kept as notes.`, {
             entityId: docId,
-            remediation: 'Check those passages in Review, or import the file again and choose "Keep the Ink exactly as written".',
+            remediation: 'Check those scenes in Review, or import the file again and choose "Keep the Ink exactly as written".',
             exportBlocked: false,
           }),
         );
@@ -256,7 +256,7 @@ function assemble(
     ifs.flatMap((f) => (!f.otherwise ? f.conditions : [{ type: 'not', condition: f.conditions.length === 1 ? f.conditions[0] : { type: 'and', conditions: f.conditions } } as Condition]));
   const closeIfs = (doc: SourceDocument, p: Passage | null) => {
     for (const f of ifs)
-      diagnostics.push(diag('IF_NOT_CLOSED', 'warning', 'parsing', `An "@if"${p ? ` in "${p.title}"` : ''} has no "@endif": it ends with its passage.`, { entityId: p?.id, source: { documentId: doc.id, line: f.line }, remediation: 'Add "@endif" after the lines it shows.', exportBlocked: false }));
+      diagnostics.push(diag('IF_NOT_CLOSED', 'warning', 'parsing', `An "@if"${p ? ` in "${p.title}"` : ''} has no "@endif": it ends with its scene.`, { entityId: p?.id, source: { documentId: doc.id, line: f.line }, remediation: 'Add "@endif" after the lines it shows.', exportBlocked: false }));
     ifs = [];
   };
 

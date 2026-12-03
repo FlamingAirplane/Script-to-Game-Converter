@@ -58,6 +58,15 @@ describe('plain words', () => {
     expect(`Needs ${describeNeed({ type: 'not', condition: { type: 'has_item', itemId: key.id } }, project)}`).toBe(`Needs to be without ${key.displayName}`);
     expect(describeNeed({ type: 'has_item', itemId: key.id }, project)).toBe(key.displayName);
   });
+
+  it('names a value by its stat label, and says the opposite of a comparison in words', async () => {
+    const { project } = await build('@stat charm "Charm" = 10\n@passage a A\nHi.\n@end\n');
+    const atLeast = { type: 'compare' as const, variableId: 'charm', op: '>=' as const, value: 30 };
+    expect(conditionInWords(atLeast, project)).toBe('Charm is at least 30');
+    expect(conditionInWords({ type: 'not', condition: atLeast }, project)).toBe('Charm is below 30');
+    expect(conditionInWords({ type: 'not', condition: { type: 'seen', passageId: 'a' } }, project)).toBe('the player hasn’t been to “A”');
+    expect(effectInWords({ type: 'add_var', variableId: 'charm', amount: 5 }, project)).toBe('Charm goes up by 5');
+  });
 });
 
 describe('engine exports', () => {

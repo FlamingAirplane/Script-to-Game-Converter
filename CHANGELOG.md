@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Fixes from a pass over every page.** On a phone, Playtest showed no story text (the toolbar squeezed it out) and its
+  choices spilled over the side panel: the story now has room, with the panel below it. The *Conversations* map listed
+  each conversation's scenes as things it "gives" (and called a scene by an item's name when they shared an id); the
+  *Outline* of a story with conversations listed them under *Not reached from the start*; it now shows each conversation
+  in turn. Conditions read in full, with a stat's own name (*Charm is at least 30*, and *Charm is below 30* rather than
+  *not charm at least 30*). In the writer's view: the tab shortcuts follow the tabs shown (⌘1–5), *Story settings* drops
+  developer details (and its variables can be told apart), the once-only marker is *1×* / *↻* rather than Ink's `*` / `+`,
+  the first scene of a conversation says so (not *starts here*), and the last few *passages* are *scenes*. *Show what to
+  check* and *Things to check* open the notes even after the Logbook was last shown. Plain links follow the theme, not
+  the browser's blue. Pasted text converts with **Convert**, not *Convert 1 file*. Unlabelled fields in Story settings
+  and Playtest have names for screen readers.
 - **Read, play, fix.** Playtest has **✎ Edit this scene**, which opens the scene you're reading in Review. Review says
   **After this scene** (or *If none of its choices can be picked*) instead of *Then* and *Fallback*, and the map's scene
   panel says **+ Pause here**, like Review's **+ Pause**.

@@ -1311,6 +1311,8 @@ section.drafts > h2 { margin-top: 26px; }
 .outline-join, .outline-end, .outline-next, .outline-otherwise { color: var(--faded); }
 .outline-next, .outline-otherwise { margin: 0 0 4px; }
 .outline-missing { color: var(--err); }
+.outline-conversation { margin: 20px 0 6px; font-size: 1rem; }
+.outline-conversation:first-child { margin-top: 0; }
 .outline-unreached { margin-top: 24px; border-top: 1px solid var(--rule); padding-top: 8px; }
 
 /* Forced choices on the story map. */
@@ -1433,3 +1435,9 @@ section.drafts > h2 { margin-top: 26px; }
 .conv-arrowhead { fill: var(--ink-2); }
 .conv-edge-label { font-size: 11px; fill: var(--rubric); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; }
 .conv-help { margin: 6px 8px; }
+/* A phone: the stage gets the whole screen and the panel comes after it (scroll down to it). Sharing one screen's
+   height squeezed the story's text to nothing under the toolbar and let the choices spill over the panel. */
+@media (max-width: 760px) {
+  .playtest-view { height: auto; grid-template-rows: auto auto; }
+  .playtest-view .transcript { flex: none; min-height: 160px; max-height: 60vh; max-height: 60dvh; }
+}

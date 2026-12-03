@@ -315,7 +315,7 @@ describe('second website review fixes', () => {
     const d = compileInk('Hello\nINCLUDE other.ink\n-> END').diagnostics[0];
     expect(d.message).toMatch(/^A line starting with INCLUDE asks Ink to read another file.*The line: “INCLUDE other.ink”/);
     expect(d.details?.inkLine).toBe(2);
-    expect(compileInk('Hi\n-> nowhere').diagnostics[0].message).toMatch(/^A “->” leads to a passage that doesn’t exist/);
+    expect(compileInk('Hi\n-> nowhere').diagnostics[0].message).toMatch(/^A “->” leads to a scene that doesn’t exist/);
   });
 
   it('keeps V.O. and O.S. in the Ink, the recording script and Twine', async () => {

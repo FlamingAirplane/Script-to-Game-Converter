@@ -314,7 +314,7 @@ export function LineToChoice({
         </select>
       </label>
       {dest === '__rest' && (
-        <p className="muted small">This passage will stop at the choice. What follows{passage.choices.length ? ', and its choices,' : ''} moves into the new scene.</p>
+        <p className="muted small">This scene will stop at the choice. What follows{passage.choices.length ? ', and its choices,' : ''} moves into the new scene.</p>
       )}
       {dest !== '__rest' && after > 0 && <p className="muted small">The lines after this one stay here; the player reads them before choosing.</p>}
       {error && <p className="error-text small">{error}</p>}

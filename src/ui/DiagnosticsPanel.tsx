@@ -84,7 +84,7 @@ export function DiagnosticsPanel({
           <button role="tab" aria-selected={view === 'notes'} className={`pane-tab ${view === 'notes' ? 'active' : ''}`} onClick={() => onView('notes')}>
             Things to check
           </button>
-          <button role="tab" aria-selected={view === 'log'} className={`pane-tab dev-only ${view === 'log' ? 'active' : ''}`} onClick={() => onView('log')}>
+          <button role="tab" aria-selected={view === 'log'} className={`pane-tab ${view === 'log' ? 'active' : 'dev-only'}`} onClick={() => onView('log')}>
             Logbook
           </button>
         </span>

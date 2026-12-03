@@ -45,13 +45,13 @@ type Tab = 'import' | 'review' | 'graph' | 'ink' | 'play' | 'export';
 // Tabs read as chapters of the book, numbered in roman numerals.
 const TAB_ICONS: Record<Tab, LucideIcon> = { import: FileUp, review: ListChecks, graph: Network, ink: Code2, play: Play, export: Package };
 
-const TABS: { id: Tab; label: string; key: string; numeral: string; about: string }[] = [
-  { id: 'import', label: 'Import', key: '1', numeral: 'I', about: 'Bring in a script, or try a sample' },
-  { id: 'review', label: 'Review', key: '2', numeral: 'II', about: 'Read and edit each scene of the story' },
-  { id: 'graph', label: 'Graph', key: '3', numeral: 'III', about: 'The story map: every scene and the choices between them' },
-  { id: 'ink', label: 'Ink', key: '4', numeral: 'IV', about: 'The story in Ink, the scripting language game engines read' },
-  { id: 'play', label: 'Playtest', key: '5', numeral: 'V', about: 'Play the story as a player would' },
-  { id: 'export', label: 'Export', key: '6', numeral: 'VI', about: 'Share it as a web page, or package it for Unity or Unreal' },
+const TABS: { id: Tab; label: string; numeral: string; about: string }[] = [
+  { id: 'import', label: 'Import', numeral: 'I', about: 'Bring in a script, or try a sample' },
+  { id: 'review', label: 'Review', numeral: 'II', about: 'Read and edit each scene of the story' },
+  { id: 'graph', label: 'Graph', numeral: 'III', about: 'The story map: every scene and the choices between them' },
+  { id: 'ink', label: 'Ink', numeral: 'IV', about: 'The story in Ink, the scripting language game engines read' },
+  { id: 'play', label: 'Playtest', numeral: 'V', about: 'Play the story as a player would' },
+  { id: 'export', label: 'Export', numeral: 'VI', about: 'Share it as a web page, or package it for Unity or Unreal' },
 ];
 
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
@@ -210,7 +210,7 @@ export function App() {
     {
       undo,
       redo,
-      tab: (n) => (dev || TABS[n - 1].id !== 'ink') && setTab(TABS[n - 1].id),
+      tab: (n) => shownTabs[n - 1] && setTab(shownTabs[n - 1].id),
       save: () => keys.current.save(),
       saveAs: () => keys.current.saveAs(),
       open: () => keys.current.open(),
@@ -219,7 +219,10 @@ export function App() {
         setPanelView('log');
         setShowDiag(true);
       },
-      toggleDiagnostics: () => setShowDiag((v) => !v),
+      toggleDiagnostics: () => {
+        setPanelView('notes');
+        setShowDiag((v) => !v);
+      },
       help: () => setShowKeys(true),
       dialogueOnly: () => keys.current.dialogueOnly(),
       showGated: () => keys.current.showGated(),
@@ -534,8 +537,8 @@ export function App() {
       )}
 
       <nav className="tabs" aria-label="Chapters">
-        {shownTabs.map((t) => (
-          <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} aria-current={tab === t.id ? 'page' : undefined} disabled={t.id !== 'import' && !processed} onClick={() => setTab(t.id)} aria-keyshortcuts={`Meta+${t.key} Control+${t.key}`} title={t.id !== 'import' && !processed ? `${t.about}. Import a script (or try a sample) first.` : `${t.about}. Shortcut: ${MOD}${IS_MAC ? "" : "+"}${t.key}`}>
+        {shownTabs.map((t, i) => (
+          <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} aria-current={tab === t.id ? 'page' : undefined} disabled={t.id !== 'import' && !processed} onClick={() => setTab(t.id)} aria-keyshortcuts={`Meta+${i + 1} Control+${i + 1}`} title={t.id !== 'import' && !processed ? `${t.about}. Import a script (or try a sample) first.` : `${t.about}. Shortcut: ${MOD}${IS_MAC ? "" : "+"}${i + 1}`}>
             <span className="tab-num" aria-hidden>{numeralOf(t.id)}</span>
             {(() => {
               const Icon = TAB_ICONS[t.id];
@@ -551,10 +554,11 @@ export function App() {
             className={`diag-toggle ${showDiag ? 'on' : ''}`}
             aria-expanded={narrow() ? diagOverlay : showDiag}
             onClick={() => {
+              setPanelView('notes');
               if (narrow()) {
                 setShowDiag(true);
                 setDiagOverlay(!diagOverlay);
-              } else setShowDiag(!showDiag);
+              } else setShowDiag(!showDiag || panelView === 'log');
             }}
           >
             {counts!.error > 0 && <span className="sev sev-error">● {counts!.error}</span>}
@@ -617,6 +621,7 @@ export function App() {
                 review: processed.diagnostics.filter((d) => d.severity === 'review').length,
               }}
               onDiagnostics={() => {
+                setPanelView('notes');
                 setShowDiag(true);
                 setDiagOverlay(narrow());
               }}

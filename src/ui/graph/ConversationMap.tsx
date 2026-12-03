@@ -19,11 +19,17 @@ const heightOf = (lines: number) => 52 + lines * 18;
 export function ConversationMap({ project, onOpen }: { project: StoryProject; onOpen: (id: string) => void }) {
   const map = useMemo(() => conversationMap(project), [project]);
   const opens = useMemo(() => new Map(conversationsOf(project).map((c) => [c.id, c.opens])), [project]);
+  // A link named by its kind: a scene and an item can share an id ("card"), so never look one up as the other.
   const name = (l: Link) => {
-    if (l.kind === 'variable') return l.id;
+    if (l.kind === 'variable') return project.variables.find((v) => v.id === l.id)?.stat ?? l.id;
+    if (l.kind === 'passage') return `a visit to “${project.passages.find((x) => x.id === l.id)?.title ?? l.id}”`;
     const it = project.items.find((i) => i.id === l.id);
     return it?.clue ? `“${it.displayName}”` : (it?.displayName ?? l.id);
   };
+  // What a card lists as given: its items, clues and values, and a visit to one of its scenes only when another
+  // conversation needs that visit ("seen"); every conversation "gives" visits to all its scenes, which would be noise.
+  const needed = new Set(map.nodes.flatMap((n) => n.needs.filter((l) => l.kind === 'passage').map((l) => l.id)));
+  const shown = (gives: Link[]) => gives.filter((l) => l.kind !== 'passage' || needed.has(l.id));
 
   // Columns: the opening (if it gives anything a conversation needs), then one per round, then the ones that never open.
   const rounds = [...new Set(map.nodes.flatMap((n) => (n.round === null ? [] : [n.round])))].sort((a, b) => a - b);
@@ -37,7 +43,7 @@ export function ConversationMap({ project, onOpen }: { project: StoryProject; on
   const lines = (id: string) => {
     if (id === '') return map.opening.length;
     const n = map.nodes.find((x) => x.id === id)!;
-    return 1 + n.gives.length + (n.ends ? 1 : 0);
+    return 1 + shown(n.gives).length + (n.ends ? 1 : 0);
   };
   const pos = new Map<string, { x: number; y: number; h: number }>();
   columns.forEach((col, ci) => {
@@ -138,13 +144,13 @@ export function ConversationMap({ project, onOpen }: { project: StoryProject; on
                 {need ? `needs ${clip(need, 32)}` : 'always open'}
                 {need && <title>needs {need}</title>}
               </text>
-              {n.gives.map((l, i) => (
+              {shown(n.gives).map((l, i) => (
                 <text key={i} x={12} y={62 + i * 18} className="conv-line">
                   gives {clip(name(l))}
                 </text>
               ))}
               {n.ends && (
-                <text x={12} y={62 + n.gives.length * 18} className="conv-line conv-ends">
+                <text x={12} y={62 + shown(n.gives).length * 18} className="conv-line conv-ends">
                   ■ ends the story
                 </text>
               )}

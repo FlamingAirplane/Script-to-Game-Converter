@@ -50,14 +50,14 @@ export function analyze(input: StoryProject): Analysis {
     if (byId.has(p.id)) ds.push(diag('DUPLICATE_PASSAGE_ID', 'error', VSTAGE, `Two scenes have the same id, “${p.id}”.`, { entityId: p.id, source: p.source, remediation: 'Give one of them another id, in its Scene settings.' }));
     else byId.set(p.id, p);
     if (p.id.toUpperCase() === LEAVE)
-      ds.push(diag('INVALID_PASSAGE_ID', 'error', VSTAGE, `"${p.id}" can't be a passage name: LEAVE means "back to the world".`, { entityId: p.id, remediation: 'Give the scene another id, in its Scene settings.' }));
+      ds.push(diag('INVALID_PASSAGE_ID', 'error', VSTAGE, `"${p.id}" can't be a scene's id: LEAVE means "back to the world".`, { entityId: p.id, remediation: 'Give the scene another id, in its Scene settings.' }));
     else if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(p.id))
       ds.push(diag('INVALID_PASSAGE_ID', 'error', VSTAGE, `"${p.id}" is not a valid Ink identifier.`, { entityId: p.id, remediation: 'Use letters, digits and underscores only.' }));
   }
 
   for (const c of conversationsOf(input))
     if (!byId.has(c.id))
-      ds.push(diag('CONVERSATION_NO_START', 'warning', VSTAGE, `The conversation "${c.title}" has no passage called "${c.id}" to start with, so it can't be started.`, { entityId: c.id, remediation: 'Add the scene, or remove the conversation.', exportBlocked: false }));
+      ds.push(diag('CONVERSATION_NO_START', 'warning', VSTAGE, `The conversation "${c.title}" has no scene called "${c.id}" to start with, so it can't be started.`, { entityId: c.id, remediation: 'Add the scene, or remove the conversation.', exportBlocked: false }));
 
   const start = project.project.startPassage;
   if (!byId.has(start))
@@ -74,7 +74,7 @@ export function analyze(input: StoryProject): Analysis {
   const checkCondition = (c: Condition, entityId: string) => {
     walkConditions(c, (x) => {
       if (x.type === 'seen' && !byId.has(x.passageId))
-        ds.push(diag('SEEN_UNKNOWN_PASSAGE', 'error', VSTAGE, `A condition asks whether the player has seen "${x.passageId}", but there is no such passage.`, { entityId, remediation: 'Use the id of a scene the story has.' }));
+        ds.push(diag('SEEN_UNKNOWN_PASSAGE', 'error', VSTAGE, `A condition asks whether the player has seen "${x.passageId}", but there is no such scene.`, { entityId, remediation: 'Use the id of a scene the story has.' }));
     });
     for (const id of conditionItemIds(c)) {
       usedItems.add(id);
