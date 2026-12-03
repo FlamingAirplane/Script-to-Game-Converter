@@ -71,7 +71,7 @@ export function PassageInspector({
           ×
         </button>
       </div>
-      <p className="muted small">Add a Continue break where the reader should click Continue before reading on.</p>
+      <p className="muted small">Add a pause where the reader should click Continue before reading on.</p>
       {content.length === 0 ? (
         <p className="muted small">This scene has no lines yet.</p>
       ) : (
@@ -86,7 +86,7 @@ export function PassageInspector({
                     <span className="pause-rule">
                       <span>Continue</span>
                     </span>
-                    <button className="btn tiny ghost" aria-label={`Remove the Continue break after line ${numbers[i]}`} onClick={() => update((d) => removeBreak(d, passageId, i))}>
+                    <button className="btn tiny ghost" aria-label={`Remove the pause after line ${numbers[i]}`} onClick={() => update((d) => removeBreak(d, passageId, i))}>
                       remove
                     </button>
                   </div>
@@ -96,8 +96,8 @@ export function PassageInspector({
                   </p>
                 )}
                 {b.type !== 'pause' && next && next.type !== 'pause' && (
-                  <button className="inspector-gap" aria-label={`Add a Continue break after line ${numbers[i]}`} onClick={() => update((d) => addBreak(d, passageId, i + 1))}>
-                    + Continue break
+                  <button className="inspector-gap" aria-label={`Add a pause here, after line ${numbers[i]}`} onClick={() => update((d) => addBreak(d, passageId, i + 1))}>
+                    + Pause here
                   </button>
                 )}
               </li>

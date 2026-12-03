@@ -799,7 +799,7 @@ function PassageEditor({
 
         <div className="then">
           <label>
-            <span className="muted small">{activeChoices.length ? 'Fallback when no choice is available' : 'Then'}</span>
+            <span className="muted small">{activeChoices.length ? 'If none of its choices can be picked' : 'After this scene'}</span>
             <select
               className="input small"
               value={passage.divert ? passage.divert : passage.isEnding ? '__end' : '__none'}

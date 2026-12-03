@@ -131,7 +131,7 @@ something new…*, which make the item and use it in one go, and a number in a c
   **Describe it** for players who use a screen reader. **Replace…** and **Remove** change it; Undo brings one back.
 - **Content:** each block is *action* (narration), *dialogue*, a *transition*, a *note* (kept as a comment) or an
   *effect* (such as giving an item). Click text to edit it. The **L12** link on each block jumps to that line of the
-  original script. Add blocks with **+ narration**, **+ dialogue**, **+ effect**, **+ Continue break** and **+ Exit to game**.
+  original script. Add lines with **+ Narration**, **+ Dialogue**, **+ Change** and **+ Pause** (and, with the tools for game developers on, **+ Exit to game** and **+ Cue**).
 - **Continue breaks:** a *break* line means the player clicks **Continue** before the next lines appear, so a long
   scene can be read a little at a time. Add them here or, more easily, from the Graph (section 5).
 - **Exits to the game:** for games with more than dialogue (exploring, fights, puzzles), an *Exit to game* block is
@@ -142,7 +142,7 @@ something new…*, which make the item and use it in one go, and a number in a c
   story show *The game takes over here* with a **Resume** button in its place. In Twine, an exit becomes a Continue link.
 - **Choices:** each has its wording, where it leads (→, with ↗ to jump there), conditions (**+ condition**, for example
   *has the brass key*), effects (**+ effect**), and **once only** (the choice disappears after it is picked). Add one with
-  **+ Add choice**. **Then** sets where the story goes when there are no choices, or **End the story here**.
+  **+ Add choice**. **After this scene** sets where the story goes when there are no choices, or **End the story here** (with choices it's **If none of its choices can be picked**).
 - **Turning a line into a choice (⑂):** the quickest way to branch, with no markers to learn. Press **⑂** beside a line
   of narration or dialogue, check the words on the button, and pick where it leads: **a new scene with the lines after
   this one** (the scene then stops at the choice, and what followed, with any choices it had, moves into the new
@@ -171,8 +171,8 @@ something new…*, which make the item and use it in one go, and a number in a c
   `act:<id>`, and Unity and Unreal get the list of acts and each scene's act in `StoryInfo`, for a chapter menu or
   save slots.
 - **New scenes:** **+ New scene** under the contents adds one after the selected scene, as a new choice in it, or on
-  its own (the same form as on the Graph, section 5). A choice's destination and **Then** also offer **+ A new
-  scene…**, which creates the scene and points that choice (or Then) at it.
+  its own (the same form as on the Graph, section 5). A choice's destination and **After this scene** also offer **+ A new
+  scene…**, which creates the scene and points that choice (or what comes after the scene) at it.
 
 ### Approving suggestions
 
@@ -236,7 +236,7 @@ routes that share a side spread out in the order of where they go. The **key** u
 Hover over a route to read its choice, and over a scene for a summary, including how many automated test plays ended
 there. **Key** in the toolbar hides or shows the key; your choice is remembered.
 
-- **Click** a scene to open its panel beside the map. It lists the scene's lines; click **+ Continue break**
+- **Click** a scene to open its panel beside the map. It lists the scene's lines; click **+ Pause here**
   between two lines to make the player click Continue there, or **remove** to take a break out. **Edit in Review**
   opens the scene for everything else, and Esc closes the panel.
 - **Double-click** a scene to open it in Review. **Drag** it to rearrange the map; your layout is saved with the
@@ -287,15 +287,16 @@ chapter.
 
 Click a choice (or press the number beside it, 1–9; Enter or Space goes on at a *Continue*) to play. After a choice the
 text scrolls to where the new part begins, so you read on from its first line. **Undo choice** (Backspace) steps back;
-**Restart** (R) begins again. **Voices**
-(V) reads the dialogue aloud; **All text / Dialogue only** (D) hides narration while you test. To hide it from players too, tick **Players see only
+**Restart** (R) begins again; **✎ Edit this scene** opens the scene you're reading in Review, to change it and come back.
+**Voices**
+(V) reads the dialogue aloud; **Dialogue only** (D) hides narration while you test. To hide it from players too, tick **Players see only
 the dialogue** in Story settings; Playtest then shows *players see dialogue only*.
 
 Choices you've taken before, in this read or an earlier one, are greyed out with a ✓ (you can still pick them), as
 players see them in the playable story and the Unity and Unreal story panels. They're remembered through Restart;
 **Forget chosen** makes every choice look new again.
 
-**Locked shown / Locked hidden** (G) controls the choices you can't take yet because they need an item or value. When
+**Show locked choices** (G) controls the choices you can't take yet because they need an item or value. When
 shown, each sits greyed out under the real choices with a 🔒 and what it needs, such as *needs Archive Key*, so you can
 see what the player is missing. Tick the item in the panel and it becomes a real choice. The same setting hides or shows
 the padlock routes on the Graph.

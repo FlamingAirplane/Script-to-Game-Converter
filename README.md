@@ -270,7 +270,7 @@ ships in the web app only once it beats the heuristics there.
   `+ [Back to the game: name] // note` followed by a gather `-`: a game (Unity's `NarrativeController`) stops there, raises
   `ExitReached(name)`, and goes on when the game calls `Resume()` or `ResumeAt("passage")`; players without a game show a
   Resume button. The Ink importer reads it back as an exit.
-- A Continue break (`@pause`, or **+ Continue break** on the Graph or in Review) is a single sticky choice `+ [Continue]`
+- A Continue break (`@pause`, or **+ Pause here** on the Graph and **+ Pause** in Review) is a single sticky choice `+ [Continue]`
   followed by a gather `-`. The Ink importer reads that exact pair back as a break, but only outside an open set of
   choices; hand-written gathers elsewhere still count as unsupported. Twine exports split the passage into
   `Name (continued)` parts joined by a `[[Continue->…]]` link, and the Twine importer joins them again.

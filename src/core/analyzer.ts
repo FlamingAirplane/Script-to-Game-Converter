@@ -152,7 +152,7 @@ export function analyze(input: StoryProject): Analysis {
       edges.push({ id: `${p.id}__divert`, from: p.id, to: p.divert, label: activeChoices.length ? 'fallback' : '', kind: activeChoices.length ? 'fallback' : 'divert', conditional: false, pending: false });
     }
     if (!p.isEnding && !p.divert && activeChoices.length === 0)
-      ds.push(diag('NO_AVAILABLE_CHOICES', 'warning', STAGE, `The player gets stuck at the end of “${p.title}”: it has no choices, doesn’t go on to another scene, and isn’t an ending.`, { entityId: p.id, remediation: 'Add a choice, choose where it goes next (“Then”), or make it an ending.', exportBlocked: false }));
+      ds.push(diag('NO_AVAILABLE_CHOICES', 'warning', STAGE, `The player gets stuck at the end of “${p.title}”: it has no choices, doesn’t go on to another scene, and isn’t an ending.`, { entityId: p.id, remediation: 'Add a choice, choose where it goes next (“After this scene”), or make it an ending.', exportBlocked: false }));
     else if (!p.divert && activeChoices.length > 0 && activeChoices.every((c) => c.conditions.length > 0))
       ds.push(diag('ALL_CHOICES_CONDITIONAL', 'warning', STAGE, `Every choice in “${p.title}” needs something; a player who has none of it is stuck there.`, { entityId: p.id, remediation: 'Add a choice that needs nothing, or choose where it goes when no choice is open.', exportBlocked: false }));
     if (p.content.filter((b) => b.type !== 'pause').length === 0 && passages.length > 1)
@@ -268,7 +268,7 @@ export function analyze(input: StoryProject): Analysis {
 
   const endings = passages.filter((p) => p.isEnding || p.divert === 'END' || p.choices.some((c) => isActive(c.review) && c.target === 'END')).map((p) => p.id);
   if (!project.inkPassthrough && !endings.some((e) => reachable.has(e)))
-    ds.push(diag('NO_REACHABLE_ENDING', 'warning', STAGE, 'No ending can be reached from the start passage.', { remediation: 'Make at least one scene an ending (“Then: End the story here” in Review).', exportBlocked: false }));
+    ds.push(diag('NO_REACHABLE_ENDING', 'warning', STAGE, 'No ending can be reached from the start passage.', { remediation: 'Make at least one scene an ending (“After this scene: End the story here” in Review).', exportBlocked: false }));
 
   // Conversations that can never open, in any order of play (see conversationMap), and a finale that never opens.
   if (conversationsOf(input).length && !project.inkPassthrough) {

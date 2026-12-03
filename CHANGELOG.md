@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Read, play, fix.** Playtest has **✎ Edit this scene**, which opens the scene you're reading in Review. Review says
+  **After this scene** (or *If none of its choices can be picked*) instead of *Then* and *Fallback*, and the map's scene
+  panel says **+ Pause here**, like Review's **+ Pause**.
 - **Writing in Review without detours.** New lines start empty with the cursor in them (dialogue goes to whoever is
   likely to speak next); **+** beside a line adds one just below it; *+ New character…* in the speaker list; new choices
   have their words selected; *the player has / gets something new…* make an item and use it at once; numbers in
