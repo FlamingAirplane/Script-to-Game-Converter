@@ -355,6 +355,13 @@ function assemble(
       continue;
     }
 
+    // A script with @passage notes: a forced heading (".INT. ARCHIVE - NIGHT") straight after @passage is that
+    // scene's heading (how Download your script writes one), not a line of narration.
+    const here = current as Passage | null; // (set by newPassage, which TypeScript can't follow)
+    if (hasPassageMarkers && b.kind === 'scene' && b.forced && here && !here.sceneHeading && !here.content.length) {
+      here.sceneHeading = b.text;
+      continue;
+    }
     if (b.kind === 'section' && b.depth === 1 && !title) {
       title = b.text;
       continue;

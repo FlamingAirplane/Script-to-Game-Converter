@@ -35,7 +35,7 @@ export type Marker =
 
 export type ParsedBlock = { line: number; endLine?: number; ambiguity?: string; transformed?: boolean } & (
   | { kind: 'title'; key: string; value: string }
-  | { kind: 'scene'; text: string; sceneNumber?: string }
+  | { kind: 'scene'; text: string; sceneNumber?: string; /** Written with Fountain's ".": a heading on purpose. */ forced?: boolean }
   | { kind: 'section'; text: string; depth: number; anchor?: string }
   | { kind: 'action'; text: string; id?: string }
   | { kind: 'dialogue'; character: string; extension?: string; parenthetical?: string; text: string; dual?: boolean; id?: string }

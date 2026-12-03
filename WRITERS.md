@@ -78,6 +78,11 @@ In the **Export** tab, under *Share your story*:
   their place: the page finds where they were in the new version (or the nearest point, if you cut that choice).
 - **Recording script** and **Translation sheet** are spreadsheets of every line, for voice actors and translators.
 
+
+**Your script, with your changes.** On *Export*, **Download your script** gives you the story as a screenplay again
+(a `.fountain` file that Final Draft, Highland, Fade In, WriterSolo and Beat open), with every change you made here.
+Your choices are written as short notes; bring the file back in any time and you get the same story.
+
 ## Handing off to a developer
 
 The simplest way: click **Save project** (top right) and send the file to whoever is building the game. They open it in

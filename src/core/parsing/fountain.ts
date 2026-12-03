@@ -118,7 +118,7 @@ export const fountainParser: Parser = {
           sceneNumber = num[1];
           heading = heading.slice(0, num.index);
         }
-        blocks.push({ kind: 'scene', text: heading.trim(), sceneNumber, line: ln });
+        blocks.push({ kind: 'scene', text: heading.trim(), sceneNumber, ...(t.startsWith('.') ? { forced: true } : {}), line: ln });
         continue;
       }
       // Centered text

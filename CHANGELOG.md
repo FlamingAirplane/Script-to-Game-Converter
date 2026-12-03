@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Download your script.** Export → *Your script* gives the story back as a screenplay (a Fountain file: Final Draft,
+  Highland, Fade In, WriterSolo and Beat open it) with every change made in Pen to Ink: edited lines, new scenes,
+  characters and choices, written as Pen to Ink's short notes. Bringing it back in gives the same story (tested for
+  every sample). Suggestions still waiting for your OK aren't included; pictures, voices and recordings stay in the project.
 - **Two ways in, at the top of the first page.** *Bring in your script…* and *Start writing from scratch* sit right
   under the introduction, so neither needs a scroll to find. After starting over a story with the same name, the note
   says the earlier one is kept (not *“Untitled story” was replaced by “Untitled story”*), and *Group from here…* waits
