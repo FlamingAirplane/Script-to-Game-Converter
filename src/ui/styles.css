@@ -1136,8 +1136,10 @@ section.drafts > h2 { margin-top: 26px; }
 @media (max-width: 760px) { .tb-word { display: none; } }
 
 /* Reminder to save a copy outside the browser */
-.save-reminder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 var(--page-margin) 8px; padding: 8px 14px; border-radius: var(--radius-card); background: var(--note-bg); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); color: var(--ink); font-size: 14px; }
-.save-reminder span { flex: 1 1 280px; }
+/* It floats over the bottom of the window, so the page doesn't jump down when it appears (or up when it goes). */
+.save-reminder { position: fixed; z-index: 40; right: 16px; bottom: 16px; max-width: min(520px, calc(100vw - 32px)); box-shadow: 0 10px 28px -10px color-mix(in srgb, var(--shadow) 70%, transparent); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; padding: 10px 14px; border-radius: var(--radius-card); background: var(--note-bg); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); color: var(--ink); font-size: 14px; }
+.save-reminder span { flex: 1 1 260px; }
+@media (max-width: 760px) { .save-reminder { left: 12px; right: 12px; bottom: 12px; max-width: none; } }
 
 /* Export: what the developer gets */
 .package-contents > summary { cursor: pointer; list-style: none; }

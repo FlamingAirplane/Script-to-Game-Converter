@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **The reminder to save a copy no longer moves the page.** It floats at the bottom of the window instead of pushing
+  the tabs and everything under them down when it appears.
 - **Fixes from a pass over every page.** On a phone, Playtest showed no story text (the toolbar squeezed it out) and its
   choices spilled over the side panel: the story now has room, with the panel below it. The *Conversations* map listed
   each conversation's scenes as things it "gives" (and called a scene by an item's name when they shared an id); the
