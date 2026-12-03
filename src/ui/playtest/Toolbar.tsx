@@ -21,6 +21,7 @@ export function Toolbar({
   canUndo,
   undo,
   restart,
+  editScene,
   chosenCount,
   forgetChosen,
 }: {
@@ -41,6 +42,8 @@ export function Toolbar({
   canUndo: boolean;
   undo: () => void;
   restart: () => void;
+  /** Opens the scene being read in Review, with its title for the button (absent: no scene yet). */
+  editScene?: { title: string; open: () => void };
   chosenCount: number;
   forgetChosen: () => void;
 }) {
@@ -112,6 +115,11 @@ export function Toolbar({
         <button className="btn tiny" onClick={restart}>
           Restart
         </button>
+        {editScene && (
+          <button className="btn tiny" onClick={editScene.open} title={`Change “${editScene.title}” in Review, then come back here to play it again`}>
+            ✎ Edit this scene
+          </button>
+        )}
         {chosenCount > 0 && (
           <button
             className="btn tiny"

@@ -102,7 +102,7 @@ To show a picture when a scene begins, open the scene in **Review** and click **
 picture*, or drop an image there.
 
 To make the player click **Continue** before the rest of a scene appears, open the scene in **Review** and click
-**+ Pause**, then move it up between the two lines; or on the **Graph**, click the scene and click **+ Continue break**
+**+ Pause**, then move it up between the two lines; or on the **Graph**, click the scene and click **+ Pause here**
 between two of its lines.
 
 If your story is part of a game with more than dialogue (exploring, fights, puzzles), turn on **Menu → Tools for game

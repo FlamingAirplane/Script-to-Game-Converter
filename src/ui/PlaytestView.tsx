@@ -483,6 +483,10 @@ export function PlaytestView({
           canUndo={history.length > 0}
           undo={undo}
           restart={restart}
+          editScene={(() => {
+            const p = processed.project.passages.find((x) => x.id === lastWhere);
+            return p ? { title: p.title, open: () => onOpen(p.id) } : undefined;
+          })()}
           chosenCount={chosenBefore.size}
           forgetChosen={() => keepChosen(new Set())}
         />

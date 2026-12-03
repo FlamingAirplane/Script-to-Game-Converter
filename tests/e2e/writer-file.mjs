@@ -283,8 +283,8 @@ for (const [name, type] of [['WebKit', webkit], ['Chromium', chromium]]) {
       await page.locator('g.node.start').first().click();
       const panel = page.locator('.map-inspector');
       await panel.waitFor();
-      await panel.getByRole('button', { name: /^Add a Continue break/ }).first().click();
-      await panel.getByRole('button', { name: /^Remove the Continue break/ }).waitFor();
+      await panel.getByRole('button', { name: /^Add a pause here/ }).first().click();
+      await panel.getByRole('button', { name: /^Remove the pause/ }).waitFor();
       await page.locator('.break-sign').first().waitFor();
       await page.keyboard.press('Escape');
       await page.getByRole('button', { name: /Playtest/ }).click();
