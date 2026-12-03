@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Two ways in, at the top of the first page.** *Bring in your script…* and *Start writing from scratch* sit right
+  under the introduction, so neither needs a scroll to find. After starting over a story with the same name, the note
+  says the earlier one is kept (not *“Untitled story” was replaced by “Untitled story”*), and *Group from here…* waits
+  until a story has more than three scenes.
 - **Long scene titles fit.** Where a choice leads shows the whole title (the box grows with it, and hovering shows it
   in full), and *Turn this line into a choice* lists scenes like the other scene lists: grouped in a long story.
 - **Scene lists that work in a long story.** Wherever you pick a scene (where a choice leads, *After this scene*, where

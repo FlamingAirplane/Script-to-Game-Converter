@@ -12,7 +12,7 @@ import { DraftShelf } from './Drafts';
 import type { FileHandle } from './platform';
 import { RecentFiles } from './RecentFiles';
 import { GettingStarted, USER_GUIDE_URL } from './GettingStarted';
-import { BookOpen, FileText, Info, SlidersHorizontal, Upload } from 'lucide-react';
+import { BookOpen, FileText, Info, PenLine, SlidersHorizontal, Upload } from 'lucide-react';
 import { Logo } from './Logo';
 import demoPicture from './assets/demo-playable.jpg';
 import { putClip } from './audioStore';
@@ -250,6 +250,15 @@ export function ImportView({
           </div>
         </div>
         <p className="lede">{words.lede}</p>
+        {/* The two ways in, before anything else: a script to bring, or none yet. */}
+        <div className="hero-start">
+          <button className="btn primary" disabled={busy} onClick={() => input.current?.click()}>
+            <Upload size={16} aria-hidden /> Bring in your script…
+          </button>
+          <button className="btn" disabled={busy} onClick={() => onStartBlank(title.trim() || undefined)} title="A story with one empty scene, open in Review with the cursor ready">
+            <PenLine size={16} aria-hidden /> Start writing from scratch
+          </button>
+        </div>
         <p className="hero-links small">
           <a href={`${SITE}making-of.html`}>
             <BookOpen size={14} aria-hidden /> How Pen to Ink was made

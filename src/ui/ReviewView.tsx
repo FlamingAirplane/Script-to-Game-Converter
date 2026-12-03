@@ -210,7 +210,8 @@ export function ReviewView({
         </div>
         );
         })}
-        {!conversationsOf(project).length && passage && actFirst(project, passage) !== passage.id && (
+        {/* Grouping only helps once there's a list to tidy. */}
+        {!conversationsOf(project).length && project.passages.length > 3 && passage && actFirst(project, passage) !== passage.id && (
           <button
             className="btn small"
             title="Start a new group at the scene you're editing: it and the ones after it (up to the next group) can then be folded, here and on the story map. It's an act: the story plays the same."
