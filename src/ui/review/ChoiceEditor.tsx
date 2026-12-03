@@ -4,6 +4,7 @@ import { type Choice, type CompareOp, type Condition, type Effect, type StoryPro
 import { Badge, ProvenanceBadge } from '../common';
 import { conditionInWords, describeCondition, effectInWords } from '../../core/gating';
 import { useDevTools } from '../devTools';
+import { askText } from '../ask';
 import { AutoText } from './ContentBlocks';
 
 export function ChoiceEditor({
@@ -225,9 +226,9 @@ export function AddCondition({
       className="input tiny-select"
       aria-label={label}
       value=""
-      onChange={(e) => {
+      onChange={async (e) => {
         if (e.target.value === NEW_ITEM) {
-          const name = prompt('What does the player need to have? (for example: a lantern)');
+          const name = await askText('What does the player need to have?', '', { placeholder: 'For example: a lantern', ok: 'Add it' });
           if (name?.trim()) onNewItem?.(name.trim());
         } else if (e.target.value) onAdd(options[+e.target.value].cond);
       }}
@@ -270,9 +271,9 @@ function AddEffect({
       className="input tiny-select"
       aria-label="Add an effect: what happens when picked"
       value=""
-      onChange={(e) => {
+      onChange={async (e) => {
         if (e.target.value === NEW_ITEM) {
-          const name = prompt('What does the player get? (for example: a lantern)');
+          const name = await askText('What does the player get?', '', { placeholder: 'For example: a lantern', ok: 'Add it' });
           if (name?.trim()) onNewItem?.(name.trim());
         } else if (e.target.value) onAdd(options[+e.target.value].e);
       }}

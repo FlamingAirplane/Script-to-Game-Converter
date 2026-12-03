@@ -39,6 +39,7 @@ import { sfx } from './sfx';
 import { IS_MAC, MOD, ShortcutSheet } from './Shortcuts';
 import { ThemeToggle } from './ThemeToggle';
 import { NewSceneSheet, type SceneRequest } from './NewScene';
+import { AskHost, askConfirm } from './ask';
 import { useProcessedStory } from './useProcessedStory';
 
 type Tab = 'import' | 'review' | 'graph' | 'ink' | 'play' | 'export';
@@ -234,7 +235,7 @@ export function App() {
     const d = await getDraft(id);
     if (!d) return;
     const replacing = project && project.project.id !== d.projectId;
-    if (replacing && !confirm(`Open “${d.title}” (${d.label})? The story that is open now is kept as a draft.`)) return;
+    if (replacing && !(await askConfirm(`Open “${d.title}” (${d.label})? The story that is open now is kept as a draft.`, { ok: 'Open it' }))) return;
     await keepBeforeReplacing(replacing ? 'Before opening another story' : `Before restoring “${d.label}”`);
     if (project && !replacing) {
       // Restoring is one undoable step within the same story.
@@ -709,6 +710,7 @@ export function App() {
         )}
       </div>
       {showKeys && <ShortcutSheet onClose={() => setShowKeys(false)} />}
+      <AskHost />
       {showProjects && (
         <ProjectsSheet
           project={project}

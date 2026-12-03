@@ -8,6 +8,7 @@ import { type ChoiceDestination, choiceTextFor } from '../projectOps';
 import { EffectEditor } from './ChoiceEditor';
 import { conditionToInk } from '../../core/inkgen';
 import { READER_NOTE_PREFIX } from '../../core/readerNotes';
+import { askText } from '../ask';
 import { conditionInWords } from '../../core/gating';
 
 /** Cues the game is likely to know, with what their value means (see NarrativeCuePlayer in the Unity package). */
@@ -106,9 +107,9 @@ export function BlockRow({
               className="input small speaker"
               aria-label="Who says this line"
               value={block.speakerId}
-              onChange={(e) => {
+              onChange={async (e) => {
                 if (e.target.value !== NEW_CHARACTER) return onChange(touched({ ...block, speakerId: e.target.value }));
-                const name = prompt('The new character’s name:');
+                const name = await askText('What is the new character’s name?', '', { ok: 'Add the character' });
                 if (name?.trim()) onNewSpeaker?.(name.trim());
               }}
             >

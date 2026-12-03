@@ -9,6 +9,7 @@ import { formatMinutes, storyStats } from '../../core/stats';
 import { DraftShelf } from '../Drafts';
 import { DialogueOnlySetting } from '../DialogueOnlySetting';
 import { type Update, mergeCharacter } from '../projectOps';
+import { askConfirm } from '../ask';
 import { useDevTools } from '../devTools';
 
 export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: { project: StoryProject; update: Update; onKeepDraft: (label: string) => Promise<void>; onRestoreDraft: (id: number) => void }) {
@@ -85,9 +86,9 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
                     className="input tiny-select"
                     value=""
                     aria-label={`Merge ${c.displayName} into another character`}
-                    onChange={(e) => {
+                    onChange={async (e) => {
                       const into = project.characters.find((x) => x.id === e.target.value);
-                      if (!into || !confirm(`Merge ${c.displayName} into ${into.displayName}? All of ${c.displayName}’s lines will be spoken by ${into.displayName}.`)) return;
+                      if (!into || !(await askConfirm(`Merge ${c.displayName} into ${into.displayName}? All of ${c.displayName}’s lines will be spoken by ${into.displayName}.`, { ok: 'Merge them' }))) return;
                       update((d) => mergeCharacter(d, c.id, into.id));
                     }}
                   >

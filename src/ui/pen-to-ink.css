@@ -710,3 +710,10 @@ html:not(.writer) .writer-only { display: none !important; }
 .block.reader-note .block-body { border-left: 3px solid var(--copper); background: color-mix(in srgb, var(--copper) 9%, transparent); border-radius: 0 6px 6px 0; padding: 4px 10px; }
 .block.reader-note .autotext { color: var(--ink); font-style: normal; }
 .block.reader-note .block-type { color: var(--copper); }
+
+/* Questions asked in the page (ask.tsx): a small card, the question in the story's type, the answer field full width. */
+.ask-backdrop { z-index: 60; }
+.sheet.ask-dialog { max-width: 440px; display: grid; gap: 14px; padding: 22px 22px 18px; }
+.ask-question { font: 400 20px/1.35 var(--serif); color: var(--ink); }
+.ask-input { width: 100%; font-size: 17px; padding: 10px 12px; }
+.ask-actions { justify-content: flex-end; gap: 8px; }

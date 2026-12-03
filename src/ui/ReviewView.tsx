@@ -19,6 +19,7 @@ import { conditionInWords, describeNeed } from '../core/gating';
 import { actOf, passagesByAct, startActAt } from '../core/acts';
 import { useFolded } from './useFolded';
 import { useDevTools } from './devTools';
+import { askConfirm, askText } from './ask';
 import { READER_NOTE_PREFIX } from '../core/readerNotes';
 
 /** Whether Passage settings is unfolded: remembered from passage to passage while the app is open. */
@@ -212,8 +213,8 @@ export function ReviewView({
           <button
             className="btn small"
             title="Start a new group at the scene you're editing: it and the ones after it (up to the next group) can then be folded, here and on the story map. It's an act: the story plays the same."
-            onClick={() => {
-              const title = prompt('The group’s name:', passage.title);
+            onClick={async () => {
+              const title = await askText('What is this group called?', passage.title, { ok: 'Make the group' });
               if (title?.trim()) update((d) => void startActAt(d, passage.id, title.trim()));
             }}
           >
@@ -571,8 +572,8 @@ function PassageEditor({
             </button>
             <button
               className="btn tiny danger"
-              onClick={() => {
-                if (!confirm(`Delete the scene “${passage.title}”? Choices that lead here will be listed under Things to check. (Undo brings it back.)`)) return;
+              onClick={async () => {
+                if (!(await askConfirm(`Delete the scene “${passage.title}”? Choices that lead here will be listed under Things to check. (Undo brings it back.)`, { ok: 'Delete the scene', danger: true }))) return;
                 update((d) => deletePassage(d, pid));
                 onSelect(project.passages.find((p) => p.id !== pid)?.id ?? STORY_SETTINGS);
               }}
@@ -691,12 +692,12 @@ function PassageEditor({
           <button
             className="btn tiny"
             title="A line of dialogue at the end of the scene, by whoever is likely to speak next (to add one between lines, use + on the line above)"
-            onClick={() => {
+            onClick={async () => {
+              // No characters yet: ask who speaks first (outside the change itself, which may be run more than once).
+              const name = project.characters.length ? undefined : await askText('Who says it? (a character’s name)', 'NARRATOR', { ok: 'Add the line' });
+              if (name === null) return;
               update((d) => {
-                if (!d.characters.length) {
-                  const name = prompt('Who says it? (a character’s name)', 'NARRATOR');
-                  addCharacter(d, name?.trim() || 'NARRATOR');
-                }
+                if (!d.characters.length) addCharacter(d, name?.trim() || 'NARRATOR');
                 const ps = d.passages.find((x) => x.id === pid)!;
                 const who = nextSpeaker(ps, ps.content.length - 1, d.characters.map((c) => c.id)) ?? d.characters[0].id;
                 ps.content.push({ type: 'dialogue', speakerId: who, text: '', origin: 'user_authored' });
@@ -709,9 +710,9 @@ function PassageEditor({
           <button
             className="btn tiny"
             title="Something changes here: the reader gets or loses an item, or a value goes up or down"
-            onClick={() => {
+            onClick={async () => {
               // A story with nothing to give yet: ask what the reader gets, and make it.
-              const name = !project.items.length && !project.variables.length ? prompt('What does the reader get here? (for example: a lantern)')?.trim() : undefined;
+              const name = !project.items.length && !project.variables.length ? (await askText('What does the reader get here?', '', { placeholder: 'For example: a lantern', ok: 'Add it' }))?.trim() : undefined;
               if (!project.items.length && !project.variables.length && !name) return;
               edit((p, d) =>
                 p.content.push({

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Questions asked in the page.** Naming a new character, item, act, group or conversation, and confirming a delete,
+  now happen in a small card in Pen to Ink's own style (Enter answers, Esc cancels) instead of the browser's box with the
+  site's address on it.
 - **Start writing from scratch.** No script needed: on Import, *start writing from scratch* (beside the sample) opens
   a story with one empty scene in Review, the cursor in its first line. A scene with no choices now says what comes
   after it (*the story ends after this scene*, *goes straight on*, or *nothing comes after this scene yet*).
