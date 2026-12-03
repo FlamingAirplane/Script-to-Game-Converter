@@ -25,7 +25,7 @@ export function ReaderNotesIn({ update }: { update: Update }) {
               result = addReaderNotes(d, parsed.notes);
             });
             const parts = [
-              `${result.placed} note${result.placed === 1 ? '' : 's'} from ${file.name} went in beside the lines they're about, as notes in Review`,
+              `${result.placed} note${result.placed === 1 ? '' : 's'} from ${file.name} went in beside the lines they're about, as notes in Review (its contents mark the scenes that have them with ✎)`,
               result.unplaced ? `${result.unplaced} on lines the script no longer has went at the start of the story` : '',
               result.duplicates ? `${result.duplicates} were already there` : '',
             ].filter(Boolean);

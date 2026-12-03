@@ -19,6 +19,7 @@ import { conditionInWords, describeNeed } from '../core/gating';
 import { actOf, passagesByAct, startActAt } from '../core/acts';
 import { useFolded } from './useFolded';
 import { useDevTools } from './devTools';
+import { READER_NOTE_PREFIX } from '../core/readerNotes';
 
 /** Whether Passage settings is unfolded: remembered from passage to passage while the app is open. */
 let passageSettingsOpen = false;
@@ -156,6 +157,7 @@ export function ReviewView({
           {shown.map((p) => {
             const issues = issuesByPassage.get(p.id);
             const pending = p.choices.filter((c) => c.review === 'pending').length;
+            const fromReaders = p.content.filter((b) => b.type === 'note' && b.text.startsWith(READER_NOTE_PREFIX)).length;
             const node = processed.analysis.graph.nodes.find((n) => n.id === p.id);
             return (
               <li key={p.id}>
@@ -189,6 +191,11 @@ export function ReviewView({
                     {pending > 0 && (
                       <Badge tone="review" title="Suggested choices here are waiting for you to approve or reject them">
                         {pending} to review
+                      </Badge>
+                    )}
+                    {fromReaders > 0 && (
+                      <Badge tone="accent" title="Notes readers left on this scene (brought in from Export → Share for feedback)">
+                        ✎ {fromReaders} from {fromReaders === 1 ? 'a reader' : 'readers'}
                       </Badge>
                     )}
                     {issues?.error ? <Badge tone="error">{issues.error} error</Badge> : null}
