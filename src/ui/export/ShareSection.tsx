@@ -14,6 +14,7 @@ import {
   type TwineKind,
 } from '../../core/export';
 import { translationSheet } from '../../core/export/translations';
+import { buildFountainScript, scriptFileName } from '../../core/export/fountainScript';
 import { normaliseUnityTheme, panelThemeOf } from '../../core/export/unityTheme';
 import { referencedAudio } from '../../core/audio';
 import { referencedImages } from '../../core/images';
@@ -136,6 +137,7 @@ export function ShareSection({ processed, stale, project, update }: { processed:
             <ReaderNotesIn update={update} />
           </details>
         </div>
+        <ScriptCard project={project} />
         <div className="card share-card">
           <h2>Recording script</h2>
           <p className="muted small">
@@ -232,5 +234,29 @@ export function ShareSection({ processed, stale, project, update }: { processed:
       {blocked && !stale && <p className="error-text small">Fix the items marked “must fix” in Diagnostics to enable these downloads.</p>}
       {error && <p className="error-text">{error}</p>}
     </>
+  );
+}
+
+/**
+ * Your script, with every change made here: a Fountain screenplay (Final Draft, Highland, Fade In, WriterSolo and Beat
+ * open it), with Pen to Ink's notes for the choices. Bringing it back in gives the same story.
+ */
+function ScriptCard({ project }: { project: StoryProject }) {
+  const waiting = project.passages.reduce((n, p) => n + p.choices.filter((c) => c.review === 'pending').length + p.content.filter((b) => b.type === 'effect' && b.review === 'pending').length, 0);
+  return (
+    <div className="card share-card">
+      <h2>Your script</h2>
+      <p className="muted small">
+        Your story as a screenplay again, with every change you made here, and choices written as short notes. Opens in Final Draft, Highland, Fade In,
+        WriterSolo or Beat (it's a Fountain file); bring it back in here any time and you get the same story.
+      </p>
+      <button className="btn" onClick={() => download(scriptFileName(project), buildFountainScript(project), 'text/plain')}>
+        Download your script (.fountain)
+      </button>
+      <p className="muted small">
+        {waiting > 0 && `${waiting} suggestion${waiting === 1 ? ' is' : 's are'} still waiting for your OK in Review, so ${waiting === 1 ? 'it isn’t' : 'they aren’t'} in it yet. `}
+        Pictures, voices and recordings stay in the project (Save project keeps them).
+      </p>
+    </div>
   );
 }
