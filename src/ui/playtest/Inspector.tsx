@@ -83,9 +83,9 @@ export function Inspector({
             <li key={n}>
               <span className="mono small">{n}</span>
               {typeof vars[n] === 'boolean' ? (
-                <input type="checkbox" checked={vars[n] as boolean} onChange={(e) => setVar(n, e.target.checked)} />
+                <input type="checkbox" aria-label={n} checked={vars[n] as boolean} onChange={(e) => setVar(n, e.target.checked)} />
               ) : typeof vars[n] === 'number' ? (
-                <input className="input tiny-num" type="number" value={vars[n] as number} onChange={(e) => setVar(n, parseInt(e.target.value || '0', 10))} />
+                <input className="input tiny-num" type="number" aria-label={n} value={vars[n] as number} onChange={(e) => setVar(n, parseInt(e.target.value || '0', 10) || 0)} />
               ) : (
                 <span className="mono small">{JSON.stringify(vars[n])}</span>
               )}

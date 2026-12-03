@@ -3,6 +3,9 @@ import { ArrowUpRight, Trash2 } from 'lucide-react';
 import { type Choice, type CompareOp, type Condition, type Effect, type StoryProject } from '../../core/isr';
 import { Badge, ProvenanceBadge } from '../common';
 import { conditionInWords, describeCondition, effectInWords } from '../../core/gating';
+import { useDevTools } from '../devTools';
+import { askText } from '../ask';
+import { SceneOptions } from '../SceneOptions';
 import { AutoText } from './ContentBlocks';
 
 export function ChoiceEditor({
@@ -27,6 +30,7 @@ export function ChoiceEditor({
   onNewItem?: (name: string, as: 'condition' | 'effect') => void;
 }) {
   const showForced = !!choice.forced || choice.conditions.length > 0;
+  const dev = useDevTools();
   return (
     <div className={`choice choice-${choice.review}`}>
       <div className="choice-main">
@@ -37,7 +41,8 @@ export function ChoiceEditor({
           title={choice.once ? 'Once only: it disappears after it has been picked. Click to let it be picked every time.' : 'Can be picked every time. Click to make it once only.'}
           onClick={() => onChange((c) => (c.once = !c.once))}
         >
-          {choice.once ? '*' : '+'}
+          {/* Ink's own marks for developers; for a writer, a "+" here would read as "add". */}
+          {dev ? (choice.once ? '*' : '+') : choice.once ? '1×' : '↻'}
         </button>
         <AutoText className="input choice-text" singleLine value={choice.text} onChange={(v) => onChange((c) => (c.text = v))} label="Choice text" />
         <span className="choice-arrow" aria-hidden>
@@ -45,14 +50,10 @@ export function ChoiceEditor({
         </span>
         <select className="input small target" aria-label="Where this choice leads" value={choice.target} onChange={(e) => (e.target.value === '__new' ? onNewTarget() : onChange((c) => (c.target = e.target.value)))}>
           {!project.passages.some((p) => p.id === choice.target) && choice.target !== 'END' && choice.target !== 'LEAVE' && <option value={choice.target}>⚠ {choice.target || '(none)'}</option>}
-          {project.passages.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.title}
-            </option>
-          ))}
           <option value="END">— End —</option>
           {(project.conversations?.length || choice.target === 'LEAVE') && <option value="LEAVE">— Back to the world —</option>}
           <option value="__new">+ A new scene…</option>
+          <SceneOptions project={project} heading="Leads to…" />
         </select>
         <button className="icon" title="Open the scene this leads to" aria-label="Open the scene this leads to" disabled={choice.target === 'END' || choice.target === 'LEAVE'} onClick={onGo}>
           <ArrowUpRight size={15} aria-hidden />
@@ -212,7 +213,7 @@ export function AddCondition({
       { label: i.clue ? `the player doesn’t know “${i.displayName}”` : `the player doesn’t have ${i.displayName}`, cond: { type: 'not', condition: { type: 'has_item', itemId: i.id } } as Condition },
     ]),
     ...project.variables.map((v) => ({
-      label: v.type === 'int' ? `${v.id} is at least 1` : v.type === 'bool' ? `${v.id} is yes` : `${v.id} is set`,
+      label: v.type === 'int' ? `${v.stat ?? v.id} is at least 1` : v.type === 'bool' ? `${v.stat ?? v.id} is yes` : `${v.stat ?? v.id} is set`,
       cond: { type: 'compare', variableId: v.id, op: (v.type === 'int' ? '>=' : '==') as CompareOp, value: v.type === 'int' ? 1 : v.type === 'bool' ? true : '' } as Condition,
     })),
   ];
@@ -222,9 +223,9 @@ export function AddCondition({
       className="input tiny-select"
       aria-label={label}
       value=""
-      onChange={(e) => {
+      onChange={async (e) => {
         if (e.target.value === NEW_ITEM) {
-          const name = prompt('What does the player need to have? (for example: a lantern)');
+          const name = await askText('What does the player need to have?', '', { placeholder: 'For example: a lantern', ok: 'Add it' });
           if (name?.trim()) onNewItem?.(name.trim());
         } else if (e.target.value) onAdd(options[+e.target.value].cond);
       }}
@@ -258,7 +259,7 @@ function AddEffect({
       { label: i.clue ? `the player forgets “${i.displayName}”` : `the player loses ${i.displayName}`, e: { type: 'take_item', itemId: i.id } as Effect },
     ]),
     ...project.variables.map((v) =>
-      v.type === 'int' ? { label: `${v.id} goes up by 1`, e: { type: 'add_var', variableId: v.id, amount: 1 } as Effect } : { label: v.type === 'bool' ? `${v.id} becomes yes` : `set ${v.id}`, e: { type: 'set_var', variableId: v.id, value: v.type === 'bool' ? true : '' } as Effect },
+      v.type === 'int' ? { label: `${v.stat ?? v.id} goes up by 1`, e: { type: 'add_var', variableId: v.id, amount: 1 } as Effect } : { label: v.type === 'bool' ? `${v.stat ?? v.id} becomes yes` : `set ${v.stat ?? v.id}`, e: { type: 'set_var', variableId: v.id, value: v.type === 'bool' ? true : '' } as Effect },
     ),
   ];
   if (!options.length && !onNewItem) return null;
@@ -267,9 +268,9 @@ function AddEffect({
       className="input tiny-select"
       aria-label="Add an effect: what happens when picked"
       value=""
-      onChange={(e) => {
+      onChange={async (e) => {
         if (e.target.value === NEW_ITEM) {
-          const name = prompt('What does the player get? (for example: a lantern)');
+          const name = await askText('What does the player get?', '', { placeholder: 'For example: a lantern', ok: 'Add it' });
           if (name?.trim()) onNewItem?.(name.trim());
         } else if (e.target.value) onAdd(options[+e.target.value].e);
       }}

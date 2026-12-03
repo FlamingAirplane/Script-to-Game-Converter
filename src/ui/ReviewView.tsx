@@ -19,6 +19,9 @@ import { conditionInWords, describeNeed } from '../core/gating';
 import { actOf, passagesByAct, startActAt } from '../core/acts';
 import { useFolded } from './useFolded';
 import { useDevTools } from './devTools';
+import { askConfirm, askText } from './ask';
+import { SceneOptions } from './SceneOptions';
+import { READER_NOTE_PREFIX } from '../core/readerNotes';
 
 /** Whether Passage settings is unfolded: remembered from passage to passage while the app is open. */
 let passageSettingsOpen = false;
@@ -156,6 +159,7 @@ export function ReviewView({
           {shown.map((p) => {
             const issues = issuesByPassage.get(p.id);
             const pending = p.choices.filter((c) => c.review === 'pending').length;
+            const fromReaders = p.content.filter((b) => b.type === 'note' && b.text.startsWith(READER_NOTE_PREFIX)).length;
             const node = processed.analysis.graph.nodes.find((n) => n.id === p.id);
             return (
               <li key={p.id}>
@@ -173,7 +177,7 @@ export function ReviewView({
                     )}
                     {project.conversations?.some((c) => c.id === p.id) && (
                       <Badge tone="accent" title="The conversation starts here: the player picks it from the world while it's open">
-                        starts here
+                        first scene
                       </Badge>
                     )}
                     {node?.isEnding && (
@@ -191,6 +195,11 @@ export function ReviewView({
                         {pending} to review
                       </Badge>
                     )}
+                    {fromReaders > 0 && (
+                      <Badge tone="accent" title="Notes readers left on this scene (brought in from Export → Share for feedback)">
+                        ✎ {fromReaders} from {fromReaders === 1 ? 'a reader' : 'readers'}
+                      </Badge>
+                    )}
                     {issues?.error ? <Badge tone="error">{issues.error} error</Badge> : null}
                   </span>
                 </button>
@@ -205,8 +214,8 @@ export function ReviewView({
           <button
             className="btn small"
             title="Start a new group at the scene you're editing: it and the ones after it (up to the next group) can then be folded, here and on the story map. It's an act: the story plays the same."
-            onClick={() => {
-              const title = prompt('The group’s name:', passage.title);
+            onClick={async () => {
+              const title = await askText('What is this group called?', passage.title, { ok: 'Make the group' });
               if (title?.trim()) update((d) => void startActAt(d, passage.id, title.trim()));
             }}
           >
@@ -252,7 +261,7 @@ export function ReviewView({
             onNewScene={onNewScene}
           />
         ) : (
-          <p className="muted">Select a passage.</p>
+          <p className="muted">Pick a scene from the contents.</p>
         )}
         <details className="review-key small">
           <summary>What do the labels mean?</summary>
@@ -304,7 +313,7 @@ function ConversationBanner({ project, passage, onSelect, onChange }: { project:
       <div className="conv-banner-head">
         <span className="conv-banner-title">
           💬 <strong>{conv.title}</strong>
-          <span className="muted small">{starts ? ' · starts here' : ' · a scene of this conversation'}</span>
+          <span className="muted small">{starts ? ' · the conversation starts here' : ' · a scene of this conversation'}</span>
         </span>
         <span className="spacer" />
         {!starts && (
@@ -477,7 +486,7 @@ function PassageEditor({
   return (
     <div className="editor">
       <header className="editor-head">
-        <input className="title-input" value={passage.title} onChange={(e) => edit((p) => ((p.title = e.target.value), (p.origin = p.origin === 'source' ? 'user_authored' : p.origin)), `title:${pid}`)} aria-label="Passage title" />
+        <input className="title-input" value={passage.title} onChange={(e) => edit((p) => ((p.title = e.target.value), (p.origin = p.origin === 'source' ? 'user_authored' : p.origin)), `title:${pid}`)} aria-label="Scene title" />
         <div className="row wrap">
           <ProvenanceBadge origin={passage.origin} />
           {passage.sceneHeading && <span className="mono muted small">{passage.sceneHeading}</span>}
@@ -564,8 +573,8 @@ function PassageEditor({
             </button>
             <button
               className="btn tiny danger"
-              onClick={() => {
-                if (!confirm(`Delete passage "${passage.title}"? Choices that point here will be flagged.`)) return;
+              onClick={async () => {
+                if (!(await askConfirm(`Delete the scene “${passage.title}”? Choices that lead here will be listed under Things to check. (Undo brings it back.)`, { ok: 'Delete the scene', danger: true }))) return;
                 update((d) => deletePassage(d, pid));
                 onSelect(project.passages.find((p) => p.id !== pid)?.id ?? STORY_SETTINGS);
               }}
@@ -684,12 +693,12 @@ function PassageEditor({
           <button
             className="btn tiny"
             title="A line of dialogue at the end of the scene, by whoever is likely to speak next (to add one between lines, use + on the line above)"
-            onClick={() => {
+            onClick={async () => {
+              // No characters yet: ask who speaks first (outside the change itself, which may be run more than once).
+              const name = project.characters.length ? undefined : await askText('Who says it? (a character’s name)', 'NARRATOR', { ok: 'Add the line' });
+              if (name === null) return;
               update((d) => {
-                if (!d.characters.length) {
-                  const name = prompt('Who says it? (a character’s name)', 'NARRATOR');
-                  addCharacter(d, name?.trim() || 'NARRATOR');
-                }
+                if (!d.characters.length) addCharacter(d, name?.trim() || 'NARRATOR');
                 const ps = d.passages.find((x) => x.id === pid)!;
                 const who = nextSpeaker(ps, ps.content.length - 1, d.characters.map((c) => c.id)) ?? d.characters[0].id;
                 ps.content.push({ type: 'dialogue', speakerId: who, text: '', origin: 'user_authored' });
@@ -702,9 +711,9 @@ function PassageEditor({
           <button
             className="btn tiny"
             title="Something changes here: the reader gets or loses an item, or a value goes up or down"
-            onClick={() => {
+            onClick={async () => {
               // A story with nothing to give yet: ask what the reader gets, and make it.
-              const name = !project.items.length && !project.variables.length ? prompt('What does the reader get here? (for example: a lantern)')?.trim() : undefined;
+              const name = !project.items.length && !project.variables.length ? (await askText('What does the reader get here?', '', { placeholder: 'For example: a lantern', ok: 'Add it' }))?.trim() : undefined;
               if (!project.items.length && !project.variables.length && !name) return;
               edit((p, d) =>
                 p.content.push({
@@ -748,7 +757,7 @@ function PassageEditor({
 
       <section className="flow">
         <h3>Choices</h3>
-        {passage.choices.length === 0 && <p className="muted small">No choices — the story continues automatically. To branch, press ⑂ beside a line above to turn it into a choice.</p>}
+        {passage.choices.length === 0 && <p className="muted small">No choices — {passage.isEnding || passage.divert === 'END' ? 'the story ends after this scene' : passage.divert ? 'the story goes straight on' : 'nothing comes after this scene yet'}. To branch, press ⑂ beside a line above to turn it into a choice.</p>}
         {madeChoice && (
           <p className="made-choice small" role="status">
             ⑂ “{choiceTextFor(madeChoice)}” is now a choice.{' '}
@@ -817,13 +826,7 @@ function PassageEditor({
               {(project.conversations?.length || passage.divert === 'LEAVE') && <option value="LEAVE">Back to the world (the conversation ends)</option>}
               <option value="__none">{activeChoices.some((c) => !c.conditions.length && !c.once) ? '— nothing (not needed: a choice is always open) —' : '— nothing (player may get stuck) —'}</option>
               <option value="__new">+ A new scene…</option>
-              {project.passages
-                .filter((p) => p.id !== pid)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    Continue to {p.title}{project.passages.some((x) => x !== p && x.title === p.title) ? ` (${p.id})` : ''}
-                  </option>
-                ))}
+              <SceneOptions project={project} exclude={pid} heading="Go on to…" />
             </select>
           </label>
           {passage.divert && passage.divert !== 'END' && passage.divert !== 'LEAVE' && (

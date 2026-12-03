@@ -70,7 +70,7 @@ export function foldGraph(graph: StoryGraph, groups: SceneGroup[], folded: Set<s
       const ms = g.members.map((m) => byId.get(m)).filter((m) => !!m);
       nodes.push({
         id: to,
-        title: `${g.title} (${g.members.length} passages)`,
+        title: `${g.title} (${g.members.length} ${g.members.length === 1 ? 'scene' : 'scenes'})`,
         isStart: ms.some((m) => m.isStart),
         isEnding: ms.some((m) => m.isEnding),
         reachable: ms.some((m) => m.reachable),

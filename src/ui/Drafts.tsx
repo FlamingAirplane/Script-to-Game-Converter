@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { StoryProject } from '../core/isr';
 import { CompareSheet } from './CompareSheet';
+import { askConfirm } from './ask';
 import { deleteDraft, listDrafts, onDraftsChanged, when, type DraftSummary } from './draftStore';
 
 function useDrafts(): DraftSummary[] | null {
@@ -88,7 +89,7 @@ export function DraftShelf({ projectId, current, onKeep, onRestore }: { projectI
                   <button
                     className="btn tiny ghost"
                     aria-label={`Delete draft ${d.label}`}
-                    onClick={() => confirm(`Delete the draft “${d.label}”? This can’t be undone.`) && void deleteDraft(d.id)}
+                    onClick={async () => (await askConfirm(`Delete the draft “${d.label}”? This can’t be undone.`, { ok: 'Delete the draft', danger: true })) && void deleteDraft(d.id)}
                   >
                     delete
                   </button>

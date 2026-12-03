@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+- **Scene lists that work in a long story.** Wherever you pick a scene (where a choice leads, *After this scene*, where
+  the story starts, a new scene's place), a story of more than a dozen scenes lists them under their conversation or
+  act, and each by its own title: no more *Continue to* in front of every one, so typing a title's first letters in an
+  open list jumps to it.
+- **Questions asked in the page.** Naming a new character, item, act, group or conversation, and confirming a delete,
+  now happen in a small card in Pen to Ink's own style (Enter answers, Esc cancels) instead of the browser's box with the
+  site's address on it.
+- **Start writing from scratch.** No script needed: on Import, *start writing from scratch* (beside the sample) opens
+  a story with one empty scene in Review, the cursor in its first line. A scene with no choices now says what comes
+  after it (*the story ends after this scene*, *goes straight on*, or *nothing comes after this scene yet*).
+- **The reminder to save a copy no longer moves the page.** It floats at the bottom of the window instead of pushing
+  the tabs and everything under them down when it appears.
+- **Fixes from a pass over every page.** On a phone, Playtest showed no story text (the toolbar squeezed it out) and its
+  choices spilled over the side panel: the story now has room, with the panel below it. The *Conversations* map listed
+  each conversation's scenes as things it "gives" (and called a scene by an item's name when they shared an id); the
+  *Outline* of a story with conversations listed them under *Not reached from the start*; it now shows each conversation
+  in turn. Conditions read in full, with a stat's own name (*Charm is at least 30*, and *Charm is below 30* rather than
+  *not charm at least 30*). In the writer's view: the tab shortcuts follow the tabs shown (⌘1–5), *Story settings* drops
+  developer details (and its variables can be told apart), the once-only marker is *1×* / *↻* rather than Ink's `*` / `+`,
+  the first scene of a conversation says so (not *starts here*), and the last few *passages* are *scenes*. *Show what to
+  check* and *Things to check* open the notes even after the Logbook was last shown. Plain links follow the theme, not
+  the browser's blue. Pasted text converts with **Convert**, not *Convert 1 file*. Unlabelled fields in Story settings
+  and Playtest have names for screen readers.
+- **Readers' notes stand out in Review.** A note brought in from a play link shows as a margin note, *a reader said*,
+  beside the line it's about, instead of faint grey text a writer could miss, and Review's contents mark each scene
+  that has some (*✎ 2 from readers*).
 - **Read, play, fix.** Playtest has **✎ Edit this scene**, which opens the scene you're reading in Review. Review says
   **After this scene** (or *If none of its choices can be picked*) instead of *Then* and *Fallback*, and the map's scene
   panel says **+ Pause here**, like Review's **+ Pause**.

@@ -6,7 +6,7 @@ import type { ConversionMode, StoryProject } from '../core/isr';
 import type { ConversionState } from '../core/pipeline';
 import { DiagnosticsPanel, type PanelView } from './DiagnosticsPanel';
 import { ImportView, SITE } from './ImportView';
-import { passageForEntity, STORY_SETTINGS } from './projectOps';
+import { focusLast, passageForEntity, STORY_SETTINGS } from './projectOps';
 import { useEditHistory } from './editHistory';
 import { loadSaved, useAutosave } from './useAutosave';
 import { useShortcuts } from './useShortcuts';
@@ -39,19 +39,20 @@ import { sfx } from './sfx';
 import { IS_MAC, MOD, ShortcutSheet } from './Shortcuts';
 import { ThemeToggle } from './ThemeToggle';
 import { NewSceneSheet, type SceneRequest } from './NewScene';
+import { AskHost, askConfirm } from './ask';
 import { useProcessedStory } from './useProcessedStory';
 
 type Tab = 'import' | 'review' | 'graph' | 'ink' | 'play' | 'export';
 // Tabs read as chapters of the book, numbered in roman numerals.
 const TAB_ICONS: Record<Tab, LucideIcon> = { import: FileUp, review: ListChecks, graph: Network, ink: Code2, play: Play, export: Package };
 
-const TABS: { id: Tab; label: string; key: string; numeral: string; about: string }[] = [
-  { id: 'import', label: 'Import', key: '1', numeral: 'I', about: 'Bring in a script, or try a sample' },
-  { id: 'review', label: 'Review', key: '2', numeral: 'II', about: 'Read and edit each scene of the story' },
-  { id: 'graph', label: 'Graph', key: '3', numeral: 'III', about: 'The story map: every scene and the choices between them' },
-  { id: 'ink', label: 'Ink', key: '4', numeral: 'IV', about: 'The story in Ink, the scripting language game engines read' },
-  { id: 'play', label: 'Playtest', key: '5', numeral: 'V', about: 'Play the story as a player would' },
-  { id: 'export', label: 'Export', key: '6', numeral: 'VI', about: 'Share it as a web page, or package it for Unity or Unreal' },
+const TABS: { id: Tab; label: string; numeral: string; about: string }[] = [
+  { id: 'import', label: 'Import', numeral: 'I', about: 'Bring in a script, or try a sample' },
+  { id: 'review', label: 'Review', numeral: 'II', about: 'Read and edit each scene of the story' },
+  { id: 'graph', label: 'Graph', numeral: 'III', about: 'The story map: every scene and the choices between them' },
+  { id: 'ink', label: 'Ink', numeral: 'IV', about: 'The story in Ink, the scripting language game engines read' },
+  { id: 'play', label: 'Playtest', numeral: 'V', about: 'Play the story as a player would' },
+  { id: 'export', label: 'Export', numeral: 'VI', about: 'Share it as a web page, or package it for Unity or Unreal' },
 ];
 
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
@@ -210,7 +211,7 @@ export function App() {
     {
       undo,
       redo,
-      tab: (n) => (dev || TABS[n - 1].id !== 'ink') && setTab(TABS[n - 1].id),
+      tab: (n) => shownTabs[n - 1] && setTab(shownTabs[n - 1].id),
       save: () => keys.current.save(),
       saveAs: () => keys.current.saveAs(),
       open: () => keys.current.open(),
@@ -219,7 +220,10 @@ export function App() {
         setPanelView('log');
         setShowDiag(true);
       },
-      toggleDiagnostics: () => setShowDiag((v) => !v),
+      toggleDiagnostics: () => {
+        setPanelView('notes');
+        setShowDiag((v) => !v);
+      },
       help: () => setShowKeys(true),
       dialogueOnly: () => keys.current.dialogueOnly(),
       showGated: () => keys.current.showGated(),
@@ -231,7 +235,7 @@ export function App() {
     const d = await getDraft(id);
     if (!d) return;
     const replacing = project && project.project.id !== d.projectId;
-    if (replacing && !confirm(`Open “${d.title}” (${d.label})? The story that is open now is kept as a draft.`)) return;
+    if (replacing && !(await askConfirm(`Open “${d.title}” (${d.label})? The story that is open now is kept as a draft.`, { ok: 'Open it' }))) return;
     await keepBeforeReplacing(replacing ? 'Before opening another story' : `Before restoring “${d.label}”`);
     if (project && !replacing) {
       // Restoring is one undoable step within the same story.
@@ -300,6 +304,34 @@ export function App() {
       setExportState(null);
       setJustImported(true);
       setTab('review');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // A story from scratch: one empty scene (an ending, so nothing is flagged until there's more), open in Review with
+  // the cursor in its first line. Built like any script, then emptied, so it's a project like every other.
+  const startBlank = async (title?: string) => {
+    setBusy(true);
+    try {
+      const { project: p, diagnostics } = await buildStory([{ fileName: 'new-story.txt', text: '@passage opening Opening\n@end\n' }], { mode: 'structured', title: title ?? 'Untitled story' });
+      const first = p.passages[0];
+      first.origin = 'user_authored';
+      delete first.source;
+      first.content = [{ type: 'action', text: '', origin: 'user_authored' }];
+      await keepBeforeReplacing('Before starting a new story');
+      setReplaced(project?.passages.length ? { project, parseDiagnostics, file: projectFile } : null);
+      setNewNote(false);
+      resetHistory();
+      setParseDiagnostics(diagnostics);
+      setProject(p);
+      detach();
+      void requestPersistence();
+      setSelected(first.id);
+      setExportState(null);
+      setJustImported(false);
+      setTab('review');
+      setTimeout(() => focusLast('.passage-editor .block .autotext'), 250);
     } finally {
       setBusy(false);
     }
@@ -534,8 +566,8 @@ export function App() {
       )}
 
       <nav className="tabs" aria-label="Chapters">
-        {shownTabs.map((t) => (
-          <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} aria-current={tab === t.id ? 'page' : undefined} disabled={t.id !== 'import' && !processed} onClick={() => setTab(t.id)} aria-keyshortcuts={`Meta+${t.key} Control+${t.key}`} title={t.id !== 'import' && !processed ? `${t.about}. Import a script (or try a sample) first.` : `${t.about}. Shortcut: ${MOD}${IS_MAC ? "" : "+"}${t.key}`}>
+        {shownTabs.map((t, i) => (
+          <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} aria-current={tab === t.id ? 'page' : undefined} disabled={t.id !== 'import' && !processed} onClick={() => setTab(t.id)} aria-keyshortcuts={`Meta+${i + 1} Control+${i + 1}`} title={t.id !== 'import' && !processed ? `${t.about}. Import a script (or try a sample) first.` : `${t.about}. Shortcut: ${MOD}${IS_MAC ? "" : "+"}${i + 1}`}>
             <span className="tab-num" aria-hidden>{numeralOf(t.id)}</span>
             {(() => {
               const Icon = TAB_ICONS[t.id];
@@ -551,10 +583,11 @@ export function App() {
             className={`diag-toggle ${showDiag ? 'on' : ''}`}
             aria-expanded={narrow() ? diagOverlay : showDiag}
             onClick={() => {
+              setPanelView('notes');
               if (narrow()) {
                 setShowDiag(true);
                 setDiagOverlay(!diagOverlay);
-              } else setShowDiag(!showDiag);
+              } else setShowDiag(!showDiag || panelView === 'log');
             }}
           >
             {counts!.error > 0 && <span className="sev sev-error">● {counts!.error}</span>}
@@ -583,7 +616,7 @@ export function App() {
               </button>
             </div>
           )}
-          {tab === 'import' && <ImportView onConvert={convert} busy={busy} onRestoreDraft={(id) => void restoreDraft(id)} onOpenProject={(f, h) => void openProject(f, h)} incoming={incoming} />}
+          {tab === 'import' && <ImportView onConvert={convert} onStartBlank={(t) => void startBlank(t)} busy={busy} onRestoreDraft={(id) => void restoreDraft(id)} onOpenProject={(f, h) => void openProject(f, h)} incoming={incoming} />}
           {tab === 'review' && replaced && (
             <div className="new-note card" role="status">
               <span>
@@ -617,6 +650,7 @@ export function App() {
                 review: processed.diagnostics.filter((d) => d.severity === 'review').length,
               }}
               onDiagnostics={() => {
+                setPanelView('notes');
                 setShowDiag(true);
                 setDiagOverlay(narrow());
               }}
@@ -676,6 +710,7 @@ export function App() {
         )}
       </div>
       {showKeys && <ShortcutSheet onClose={() => setShowKeys(false)} />}
+      <AskHost />
       {showProjects && (
         <ProjectsSheet
           project={project}

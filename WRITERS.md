@@ -12,6 +12,9 @@ This page is the short version. The [full user guide](https://github.com/Flaming
 
 That's it. It works without an internet connection, and your scripts are never uploaded anywhere.
 
+No script yet? Choose **start writing from scratch** (under *Drop files here*): you get one empty scene in Review with
+the cursor ready, and write the story there, scene by scene.
+
 ## What to bring
 
 - A **Final Draft** script (`.fdx`), or

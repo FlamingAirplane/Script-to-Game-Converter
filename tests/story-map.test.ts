@@ -101,7 +101,7 @@ The roof.
     ]);
     const { graph: f, of } = foldGraph(graph, groups, new Set(['hall']));
     expect(f.nodes.map((n) => n.id)).toEqual(['scene:hall', 'attic', 'roof']);
-    expect(f.nodes[0]).toMatchObject({ title: 'Hall (3 passages)', isStart: true });
+    expect(f.nodes[0]).toMatchObject({ title: 'Hall (3 scenes)', isStart: true });
     expect(of.get('landing')).toBe('scene:hall');
     // Routes inside the scene are left out; the two ways into the attic become one.
     expect(f.edges.map((e) => `${e.from}>${e.to}`)).toEqual(['scene:hall>attic', 'attic>roof']);

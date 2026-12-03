@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import {DEFAULT_UNITY_THEME, normaliseUnityTheme, panelRect, THEME_GROUPS, UNITY_THEME_FIELDS, UNITY_THEME_PRESETS, type ThemeField, type ThemeGroup, panelThemeOf } from '../core/export/unityTheme';
 import type { StoryProject, UnityTheme } from '../core/isr';
 import { usePicture } from './pictures';
+import { askConfirm } from './ask';
 import type { Update } from './projectOps';
 
 // The Export page's "Story UI" card: how the generated Unity panel looks and behaves, with a preview
@@ -60,9 +61,9 @@ export function UnityThemeEditor({ project, update, engine = 'unity' }: { projec
     const p = UNITY_THEME_PRESETS[preset];
     save({ ...theme, preset, panelOpacity: p.panelOpacity, ...Object.fromEntries(COLOUR_KEYS.map((k) => [k, p[k]])) });
   };
-  const reset = () => {
+  const reset = async () => {
     const p = theme.preset === 'custom' ? DEFAULT_UNITY_THEME : UNITY_THEME_PRESETS[theme.preset];
-    if (confirm('Put every Story UI setting back to its default?')) save({ ...p });
+    if (await askConfirm('Put every Story UI setting back to its default?', { ok: 'Put them back' })) save({ ...p });
   };
   const portraitCount = project.characters.filter((c) => c.portrait).length;
   // Each setting's default: the chosen look's (the Book look's for a custom one).

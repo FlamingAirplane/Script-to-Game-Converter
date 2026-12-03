@@ -4,6 +4,7 @@ import { conditionToInk } from '../../core/inkgen';
 import { conditionInWords } from '../../core/gating';
 import type { Passage, StoryProject } from '../../core/isr';
 import type { Update } from '../projectOps';
+import { askConfirm, askText } from '../ask';
 import { AddCondition } from './ChoiceEditor';
 
 const START_HERE = '__start_here__';
@@ -28,10 +29,10 @@ export function ConversationSetting({ project, passage, update }: { project: Sto
           className="input small"
           aria-label="The scene's conversation"
           value={conv?.id ?? ''}
-          onChange={(e) => {
+          onChange={async (e) => {
             const v = e.target.value;
             if (v === START_HERE) {
-              const title = prompt('What the player picks to start it (someone, or a place):', passage.title);
+              const title = await askText('What does the player pick to start it? (someone, or a place)', passage.title, { ok: 'Start the conversation' });
               if (title?.trim()) update((d) => startConversation(d, pid, title.trim()));
             } else update((d) => setPassageConversation(d, pid, v || undefined));
           }}
@@ -84,15 +85,15 @@ export function ConversationSetting({ project, passage, update }: { project: Sto
           />
           <button
             className="btn tiny"
-            onClick={() =>
-              confirm(`Remove the conversation "${conv.title}"? Its scenes stay, in no conversation.`) && update((d) => removeConversation(d, conv.id))
+            onClick={async () =>
+              (await askConfirm(`Remove the conversation “${conv.title}”? Its scenes stay, in no conversation.`, { ok: 'Remove the conversation' })) && update((d) => removeConversation(d, conv.id))
             }
           >
             Remove conversation
           </button>
         </>
       ) : conv ? (
-        <span className="muted small">Part of “{conv.title}”, which starts at its own passage.</span>
+        <span className="muted small">Part of “{conv.title}”, which starts at its own first scene.</span>
       ) : (
         <span className="muted small">
           Split the story into conversations the player picks from the world, opened by what they find. End one with “Back to the world”.

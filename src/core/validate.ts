@@ -48,7 +48,7 @@ export function compileInk(ink: string, sourceMap: SourceMapEntry[] = []): Compi
 export function plainCompilerMessage(message: string): string | undefined {
   if (/FileHandler|INCLUDE/i.test(message)) return 'A line starting with INCLUDE asks Ink to read another file, which can’t happen here.';
   if (/already (?:been )?(?:declared|defined)|duplicate|declared more than once/i.test(message)) return 'The same name is declared twice.';
-  if (/Divert target not found|target not found|not found.*divert/i.test(message)) return 'A “->” leads to a passage that doesn’t exist.';
+  if (/Divert target not found|target not found|not found.*divert/i.test(message)) return 'A “->” leads to a scene that doesn’t exist.';
   if (/Unresolved variable|variable .* not found|not a variable/i.test(message)) return 'A line uses a name Ink doesn’t know.';
   if (/^Expected|Unexpected|Unknown/i.test(message)) return 'Ink couldn’t read a line: a word or symbol in it means something special to Ink.';
   return undefined;

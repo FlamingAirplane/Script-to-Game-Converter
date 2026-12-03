@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useDevTools } from './devTools';
 
 // Keyboard shortcuts: shared helpers and the "?" reference card.
 
@@ -29,13 +30,13 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
   {
     title: 'Anywhere',
     keys: [
-      [`${MOD} 1 – 6`, 'Go to chapter I – VI'],
+      [`${MOD} 1 – 6`, 'Go to chapter I – VI'], // the writer's view, without the Ink tab: 1 – 5 (see ShortcutSheet)
       [`${MOD} S`, 'Save project'],
       [`⇧ ${MOD} S`, 'Save as… (Chrome, Edge)'],
       [`${MOD} O`, 'Open project'],
       [`${MOD} Z  /  ⇧ ${MOD} Z`, 'Undo / redo'],
-      [`${MOD} F`, 'Find (passages, text, map)'],
-      [`${MOD} .`, 'Show or hide Diagnostics'],
+      [`${MOD} F`, 'Find (scenes, text, map)'],
+      [`${MOD} .`, 'Show or hide Things to check'],
       [`${MOD} L`, 'Open the Logbook'],
       ['?', 'This card'],
     ],
@@ -73,6 +74,8 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
 ];
 
 export function ShortcutSheet({ onClose }: { onClose: () => void }) {
+  const dev = useDevTools();
+  const groups = dev ? GROUPS : GROUPS.map((g) => ({ ...g, keys: g.keys.map(([k, what]): [string, string] => (k === `${MOD} 1 – 6` ? [`${MOD} 1 – 5`, 'Go to chapter I – V'] : [k, what])) }));
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     close.current?.focus();
@@ -96,7 +99,7 @@ export function ShortcutSheet({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <div className="sheet-grid">
-          {GROUPS.map((g) => (
+          {groups.map((g) => (
             <section key={g.title}>
               <h3>{g.title}</h3>
               <dl>

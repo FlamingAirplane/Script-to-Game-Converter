@@ -173,12 +173,15 @@ function VersionCheck() {
 
 export function ImportView({
   onConvert,
+  onStartBlank,
   busy,
   onRestoreDraft,
   onOpenProject,
   incoming,
 }: {
   onConvert: (inputs: SourceInput[], mode: ConversionMode, title?: string) => void;
+  /** Starts a story with nothing in it yet: one empty scene to write in. */
+  onStartBlank: (title?: string) => void;
   busy: boolean;
   onRestoreDraft: (id: number) => void;
   /** Reopens a recent project file. */
@@ -295,6 +298,11 @@ export function ImportView({
             <button className="link" disabled={busy} onClick={() => onConvert([{ fileName: FEATURED.fileName, text: FEATURED.text }], FEATURED.mode)}>
               Try the sample “{FEATURED.name}”
             </button>
+            , or{' '}
+            <button className="link" disabled={busy} onClick={() => onStartBlank(title.trim() || undefined)} title="A story with one empty scene, open in Review with the cursor ready: write it there, scene by scene">
+              start writing from scratch
+            </button>
+            .
           </p>
           {error && <p className="error-text">{error}</p>}
           {files.length > 0 && (
@@ -366,7 +374,7 @@ export function ImportView({
             <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. The Locked Archive" />
           </label>
           <button className="btn primary big" disabled={!inputs.length || busy} aria-describedby={!inputs.length ? 'convert-hint' : undefined} onClick={() => onConvert(inputs, mode, title || undefined)}>
-            {busy ? 'Converting…' : `Convert ${inputs.length ? `${inputs.length} file${inputs.length > 1 ? 's' : ''}` : ''}`}
+            {busy ? 'Converting…' : files.length ? `Convert ${files.length} file${files.length > 1 ? 's' : ''}${paste.trim() ? ' and the pasted script' : ''}` : 'Convert'}
           </button>
           {!inputs.length && !busy && (
             <p className="muted small convert-hint" id="convert-hint">

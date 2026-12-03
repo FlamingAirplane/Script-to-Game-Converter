@@ -554,17 +554,22 @@ for (const [name, type] of [['WebKit', webkit], ['Chromium', chromium]]) {
         return i > 0 && all[i - 1].querySelector('select.speaker') && !all[i].querySelector('textarea').value;
       }, null, { timeout: 5000 });
       // + New character… gives the new line to a character made on the spot.
-      await page.evaluate(() => (window.prompt = () => 'Old Tom'));
       const fresh = page.locator('.blocks .block', { has: page.locator('textarea:focus') });
       await fresh.getByLabel('Who says this line').selectOption({ label: '+ New character…' });
+      // The question is asked in the page (not the browser's prompt box), and Enter answers it.
+      const ask = page.getByRole('dialog', { name: 'What is the new character’s name?' });
+      await ask.getByRole('textbox').fill('Old Tom');
+      await ask.getByRole('textbox').press('Enter');
       await waitLabelled('OLD TOM speaking the new line', () => [...document.querySelectorAll('.blocks select.speaker')].some((s) => s.selectedOptions[0]?.text === 'OLD TOM'), null, { timeout: 5000 });
       // A new choice has its words selected; "the player has something new…" makes the item and needs it.
       await page.getByRole('button', { name: '+ Add choice' }).click();
       await waitLabelled('the new choice’s words selected', () => document.activeElement?.matches('.choice-text') && document.activeElement.selectionEnd - document.activeElement.selectionStart === document.activeElement.value.length, null, { timeout: 5000 });
       await page.keyboard.type('Light the lantern');
-      await page.evaluate(() => (window.prompt = () => 'Lantern'));
       const choice = page.locator('.flow .choice').last();
       await choice.getByLabel('Add a condition: show this choice only when…').selectOption({ label: 'the player has something new…' });
+      const need = page.getByRole('dialog', { name: 'What does the player need to have?' });
+      await need.getByRole('textbox').fill('Lantern');
+      await need.getByRole('button', { name: 'Add it' }).click();
       await choice.locator('.chip', { hasText: 'the player has Lantern' }).waitFor({ timeout: 5000 });
       // A number in a condition is typed over in place.
       await choice.getByLabel('Add a condition: show this choice only when…').selectOption({ label: 'curiosity is at least 1' });

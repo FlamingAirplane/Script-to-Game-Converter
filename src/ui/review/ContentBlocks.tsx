@@ -7,6 +7,8 @@ import type { AudioRef } from '../../core/audio';
 import { type ChoiceDestination, choiceTextFor } from '../projectOps';
 import { EffectEditor } from './ChoiceEditor';
 import { conditionToInk } from '../../core/inkgen';
+import { READER_NOTE_PREFIX } from '../../core/readerNotes';
+import { askText } from '../ask';
 import { conditionInWords } from '../../core/gating';
 
 /** Cues the game is likely to know, with what their value means (see NarrativeCuePlayer in the Unity package). */
@@ -65,10 +67,12 @@ export function BlockRow({
   onToChoice?: () => void;
 }) {
   const touched = (b: ContentBlock): ContentBlock => ({ ...b, origin: b.origin === 'generated' ? 'generated' : 'user_authored' }) as ContentBlock;
+  // A note a reader left (brought in from Export → Share for feedback): shown as a margin note to stand out.
+  const fromReader = block.type === 'note' && block.text.startsWith(READER_NOTE_PREFIX);
   return (
-    <div className={`block block-${block.type}`}>
+    <div className={`block block-${block.type}${fromReader ? ' reader-note' : ''}`}>
       <div className="block-gutter">
-        <span className="block-type">{BLOCK_NAMES[block.type]}</span>
+        <span className="block-type">{fromReader ? 'a reader said' : BLOCK_NAMES[block.type]}</span>
         {block.source && (
           <button className="link mono small" onClick={() => onFocusLine(block.source!.line)} title="Show in source">
             L{block.source.line}
@@ -103,9 +107,9 @@ export function BlockRow({
               className="input small speaker"
               aria-label="Who says this line"
               value={block.speakerId}
-              onChange={(e) => {
+              onChange={async (e) => {
                 if (e.target.value !== NEW_CHARACTER) return onChange(touched({ ...block, speakerId: e.target.value }));
-                const name = prompt('The new character’s name:');
+                const name = await askText('What is the new character’s name?', '', { ok: 'Add the character' });
                 if (name?.trim()) onNewSpeaker?.(name.trim());
               }}
             >
@@ -143,7 +147,7 @@ export function BlockRow({
           <AutoText
             value={block.text}
             onChange={(text) => onChange(touched({ ...block, text } as ContentBlock))}
-            serif={block.type !== 'note'}
+            serif={block.type !== 'note' || fromReader}
             autoFocus={focusText}
             label={`${block.type === 'dialogue' ? 'Dialogue' : block.type === 'note' ? 'Note' : block.type === 'transition' ? 'Transition' : 'Narration'} text`}
             placeholder={
@@ -314,7 +318,7 @@ export function LineToChoice({
         </select>
       </label>
       {dest === '__rest' && (
-        <p className="muted small">This passage will stop at the choice. What follows{passage.choices.length ? ', and its choices,' : ''} moves into the new scene.</p>
+        <p className="muted small">This scene will stop at the choice. What follows{passage.choices.length ? ', and its choices,' : ''} moves into the new scene.</p>
       )}
       {dest !== '__rest' && after > 0 && <p className="muted small">The lines after this one stay here; the player reads them before choosing.</p>}
       {error && <p className="error-text small">{error}</p>}

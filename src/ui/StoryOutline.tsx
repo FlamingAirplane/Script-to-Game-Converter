@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { plainText } from '../core/emphasis';
-import { describeCondition } from '../core/gating';
+import { conversationsOf } from '../core/conversations';
+import { describeCondition, describeNeed } from '../core/gating';
 import { isActive, type Passage, type StoryProject } from '../core/isr';
 import { sceneHeadingOf } from '../core/scenes';
 
@@ -170,8 +171,21 @@ export function StoryOutline({ project, onOpen, selected }: { project: StoryProj
     return out;
   };
 
-  const start = byId.has(project.project.startPassage) ? project.project.startPassage : project.passages[0]?.id;
+  // A story with conversations has no one beginning: the world offers each conversation while it's open. So the
+  // outline is its start scene (when it doesn't start in the world), then each conversation from its first scene.
+  const conversations = conversationsOf(project).filter((c) => byId.has(c.id));
+  const start = byId.has(project.project.startPassage) ? project.project.startPassage : conversations.length ? undefined : project.passages[0]?.id;
   const main = start ? run(start) : [];
+  for (const c of conversations) {
+    if (written.has(c.id)) continue;
+    const needs = c.opens.map((x) => describeNeed(x, project)).join(' and ');
+    main.push(
+      <h3 key={`conv-${c.id}`} className="outline-conversation">
+        💬 {c.title} <span className="muted small">{needs ? `· opens with ${needs}` : '· always open'}</span>
+      </h3>,
+      ...run(c.id),
+    );
+  }
   const rest = project.passages.filter((p) => !written.has(p.id));
   const unreached: ReactNode[] = [];
   for (const p of rest) if (!written.has(p.id)) unreached.push(...run(p.id));

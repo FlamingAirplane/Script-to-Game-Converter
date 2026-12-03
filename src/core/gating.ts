@@ -45,6 +45,17 @@ function passageTitle(project: StoryProject, id: string): string {
   return project.passages.find((p) => p.id === id)?.title ?? id;
 }
 
+/** How a value is named in words: its stat label ("Charm") when it has one, else its id. */
+function valueName(project: StoryProject, id: string): string {
+  return project.variables.find((v) => v.id === id)?.stat ?? id;
+}
+
+const VALUE_WORDS = (v: unknown) => (typeof v === 'string' ? `"${v}"` : v === true ? 'yes' : v === false ? 'no' : String(v));
+/** A comparison as a clause: "Charm is at least 30". */
+const IS_WORDS: Record<string, string> = { '==': 'is', '!=': 'is not', '<': 'is below', '<=': 'is at most', '>': 'is above', '>=': 'is at least' };
+/** The opposite comparison, so "not (Charm is at least 30)" reads "Charm is below 30". */
+const OPPOSITE: Record<string, string> = { '==': '!=', '!=': '==', '<': '>=', '<=': '>', '>': '<=', '>=': '<' };
+
 /** How an item is named in words: its name, or for a clue (@learn) what was learned, in quotes. */
 function itemWords(project: StoryProject, id: string): { name: string; clue: boolean } {
   const it = project.items.find((i) => i.id === id);
@@ -70,7 +81,7 @@ export function describeCondition(c: Condition, project: StoryProject): string {
       return c.conditions.map(part).join(' or ');
     case 'compare': {
       const words: Record<string, string> = { '==': 'is', '!=': 'is not', '<': 'below', '<=': 'at most', '>': 'above', '>=': 'at least' };
-      return `${c.variableId} ${words[c.op]} ${value(c.value)}`;
+      return `${valueName(project, c.variableId)} ${words[c.op]} ${value(c.value)}`;
     }
   }
 }
@@ -98,13 +109,15 @@ export function conditionInWords(c: Condition, project: StoryProject): string {
       return itemWords(project, c.itemId).clue ? `the player knows ${itemWords(project, c.itemId).name}` : `the player has ${item(c.itemId)}`;
     case 'not':
       if (c.condition.type === 'has_item' && itemWords(project, c.condition.itemId).clue) return `the player doesn’t know ${itemWords(project, c.condition.itemId).name}`;
+      if (c.condition.type === 'compare') return conditionInWords({ ...c.condition, op: OPPOSITE[c.condition.op] as typeof c.condition.op }, project);
+      if (c.condition.type === 'seen') return `the player hasn’t been to “${passageTitle(project, c.condition.passageId)}”`;
       return c.condition.type === 'has_item' ? `the player doesn’t have ${item(c.condition.itemId)}` : `not ${part(c.condition)}`;
     case 'and':
       return c.conditions.map(part).join(' and ');
     case 'or':
       return c.conditions.map(part).join(' or ');
     case 'compare':
-      return describeCondition(c, project);
+      return `${valueName(project, c.variableId)} ${IS_WORDS[c.op]} ${VALUE_WORDS(c.value)}`;
   }
 }
 
@@ -117,9 +130,9 @@ export function effectInWords(e: Effect, project: StoryProject): string {
     case 'take_item':
       return itemWords(project, e.itemId).clue ? `the player forgets ${itemWords(project, e.itemId).name}` : `the player loses ${item(e.itemId)}`;
     case 'set_var':
-      return `${e.variableId} becomes ${typeof e.value === 'string' ? `"${e.value}"` : e.value === true ? 'yes' : e.value === false ? 'no' : e.value}`;
+      return `${valueName(project, e.variableId)} becomes ${typeof e.value === 'string' ? `"${e.value}"` : e.value === true ? 'yes' : e.value === false ? 'no' : e.value}`;
     case 'add_var':
-      return `${e.variableId} goes ${e.amount < 0 ? 'down' : 'up'} by ${Math.abs(e.amount)}`;
+      return `${valueName(project, e.variableId)} goes ${e.amount < 0 ? 'down' : 'up'} by ${Math.abs(e.amount)}`;
   }
 }
 

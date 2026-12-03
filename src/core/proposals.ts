@@ -79,7 +79,7 @@ export function applyProposals(project: StoryProject, proposals: Proposal[]): Di
     const drop = (check: ProposalCheck, reason: string) => {
       const passage = typeof proposal?.passageId === 'string' ? byId.get(proposal.passageId) : undefined;
       const kind = PROPOSAL_KINDS.includes(proposal?.kind) ? KIND_LABEL[proposal.kind] : 'choice';
-      const where = passage ? `"${passage.title}"` : typeof proposal?.passageId === 'string' ? `"${proposal.passageId}"` : 'a passage';
+      const where = passage ? `"${passage.title}"` : typeof proposal?.passageId === 'string' ? `"${proposal.passageId}"` : 'a scene';
       dropped.push(
         diag(SUGGESTION_DROPPED, 'info', 'story_validation', `A suggested ${kind} for ${where} was set aside: ${reason}.`, {
           entityId: passage?.id ?? (typeof proposal?.passageId === 'string' ? proposal.passageId : undefined),

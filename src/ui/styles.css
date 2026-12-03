@@ -1136,8 +1136,10 @@ section.drafts > h2 { margin-top: 26px; }
 @media (max-width: 760px) { .tb-word { display: none; } }
 
 /* Reminder to save a copy outside the browser */
-.save-reminder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 var(--page-margin) 8px; padding: 8px 14px; border-radius: var(--radius-card); background: var(--note-bg); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); color: var(--ink); font-size: 14px; }
-.save-reminder span { flex: 1 1 280px; }
+/* It floats over the bottom of the window, so the page doesn't jump down when it appears (or up when it goes). */
+.save-reminder { position: fixed; z-index: 40; right: 16px; bottom: 16px; max-width: min(520px, calc(100vw - 32px)); box-shadow: 0 10px 28px -10px color-mix(in srgb, var(--shadow) 70%, transparent); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; padding: 10px 14px; border-radius: var(--radius-card); background: var(--note-bg); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); color: var(--ink); font-size: 14px; }
+.save-reminder span { flex: 1 1 260px; }
+@media (max-width: 760px) { .save-reminder { left: 12px; right: 12px; bottom: 12px; max-width: none; } }
 
 /* Export: what the developer gets */
 .package-contents > summary { cursor: pointer; list-style: none; }
@@ -1311,6 +1313,8 @@ section.drafts > h2 { margin-top: 26px; }
 .outline-join, .outline-end, .outline-next, .outline-otherwise { color: var(--faded); }
 .outline-next, .outline-otherwise { margin: 0 0 4px; }
 .outline-missing { color: var(--err); }
+.outline-conversation { margin: 20px 0 6px; font-size: 1rem; }
+.outline-conversation:first-child { margin-top: 0; }
 .outline-unreached { margin-top: 24px; border-top: 1px solid var(--rule); padding-top: 8px; }
 
 /* Forced choices on the story map. */
@@ -1433,3 +1437,9 @@ section.drafts > h2 { margin-top: 26px; }
 .conv-arrowhead { fill: var(--ink-2); }
 .conv-edge-label { font-size: 11px; fill: var(--rubric); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; }
 .conv-help { margin: 6px 8px; }
+/* A phone: the stage gets the whole screen and the panel comes after it (scroll down to it). Sharing one screen's
+   height squeezed the story's text to nothing under the toolbar and let the choices spill over the panel. */
+@media (max-width: 760px) {
+  .playtest-view { height: auto; grid-template-rows: auto auto; }
+  .playtest-view .transcript { flex: none; min-height: 160px; max-height: 60vh; max-height: 60dvh; }
+}

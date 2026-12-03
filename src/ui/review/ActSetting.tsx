@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { actToFollowing, actsOf, addAct, removeAct, renameAct, setPassageAct } from '../../core/acts';
 import type { Passage, StoryProject } from '../../core/isr';
+import { askConfirm, askText } from '../ask';
 import type { Update } from '../projectOps';
 
 const NEW_ACT = '__new_act__';
@@ -24,10 +25,10 @@ export function ActSetting({ project, passage, update }: { project: StoryProject
           className="input small"
           aria-label="The scene's act"
           value={act?.id ?? ''}
-          onChange={(e) => {
+          onChange={async (e) => {
             const v = e.target.value;
             if (v === NEW_ACT) {
-              const title = prompt('The new act’s title:', `Act ${acts.length + 1}`);
+              const title = await askText('What is the new act called?', `Act ${acts.length + 1}`, { ok: 'Make the act' });
               if (title?.trim()) update((d) => void addAct(d, title.trim(), pid));
             } else update((d) => setPassageAct(d, pid, v || undefined));
           }}
@@ -60,7 +61,7 @@ export function ActSetting({ project, passage, update }: { project: StoryProject
           )}
           <button
             className="btn tiny"
-            onClick={() => confirm(`Remove the act "${act.title}"? Its scenes stay, in no act.`) && update((d) => removeAct(d, act.id))}
+            onClick={async () => (await askConfirm(`Remove the act “${act.title}”? Its scenes stay, in no act.`, { ok: 'Remove the act' })) && update((d) => removeAct(d, act.id))}
           >
             Remove act
           </button>
