@@ -7,6 +7,7 @@ import type { AudioRef } from '../../core/audio';
 import { type ChoiceDestination, choiceTextFor } from '../projectOps';
 import { EffectEditor } from './ChoiceEditor';
 import { conditionToInk } from '../../core/inkgen';
+import { READER_NOTE_PREFIX } from '../../core/readerNotes';
 import { conditionInWords } from '../../core/gating';
 
 /** Cues the game is likely to know, with what their value means (see NarrativeCuePlayer in the Unity package). */
@@ -65,10 +66,12 @@ export function BlockRow({
   onToChoice?: () => void;
 }) {
   const touched = (b: ContentBlock): ContentBlock => ({ ...b, origin: b.origin === 'generated' ? 'generated' : 'user_authored' }) as ContentBlock;
+  // A note a reader left (brought in from Export → Share for feedback): shown as a margin note to stand out.
+  const fromReader = block.type === 'note' && block.text.startsWith(READER_NOTE_PREFIX);
   return (
-    <div className={`block block-${block.type}`}>
+    <div className={`block block-${block.type}${fromReader ? ' reader-note' : ''}`}>
       <div className="block-gutter">
-        <span className="block-type">{BLOCK_NAMES[block.type]}</span>
+        <span className="block-type">{fromReader ? 'a reader said' : BLOCK_NAMES[block.type]}</span>
         {block.source && (
           <button className="link mono small" onClick={() => onFocusLine(block.source!.line)} title="Show in source">
             L{block.source.line}
@@ -143,7 +146,7 @@ export function BlockRow({
           <AutoText
             value={block.text}
             onChange={(text) => onChange(touched({ ...block, text } as ContentBlock))}
-            serif={block.type !== 'note'}
+            serif={block.type !== 'note' || fromReader}
             autoFocus={focusText}
             label={`${block.type === 'dialogue' ? 'Dialogue' : block.type === 'note' ? 'Note' : block.type === 'transition' ? 'Transition' : 'Narration'} text`}
             placeholder={

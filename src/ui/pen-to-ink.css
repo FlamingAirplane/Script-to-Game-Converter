@@ -705,3 +705,8 @@ html:not(.writer) .writer-only { display: none !important; }
 /* Plain links in running text take the pen colour in both themes, not the browser's blue (unreadable on the dark page).
    Zero specificity: any styled link keeps its own colour. */
 :where(a) { color: var(--pen); text-underline-offset: 2px; }
+
+/* A reader's note, brought in from a play link: a margin note in the pen's colour, easy to spot among the lines. */
+.block.reader-note .block-body { border-left: 3px solid var(--copper); background: color-mix(in srgb, var(--copper) 9%, transparent); border-radius: 0 6px 6px 0; padding: 4px 10px; }
+.block.reader-note .autotext { color: var(--ink); font-style: normal; }
+.block.reader-note .block-type { color: var(--copper); }

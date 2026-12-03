@@ -13,6 +13,8 @@
   check* and *Things to check* open the notes even after the Logbook was last shown. Plain links follow the theme, not
   the browser's blue. Pasted text converts with **Convert**, not *Convert 1 file*. Unlabelled fields in Story settings
   and Playtest have names for screen readers.
+- **Readers' notes stand out in Review.** A note brought in from a play link shows as a margin note, *a reader said*,
+  beside the line it's about, instead of faint grey text a writer could miss.
 - **Read, play, fix.** Playtest has **✎ Edit this scene**, which opens the scene you're reading in Review. Review says
   **After this scene** (or *If none of its choices can be picked*) instead of *Then* and *Fallback*, and the map's scene
   panel says **+ Pause here**, like Review's **+ Pause**.
