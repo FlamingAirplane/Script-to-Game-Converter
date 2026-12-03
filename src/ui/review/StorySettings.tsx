@@ -10,6 +10,7 @@ import { DraftShelf } from '../Drafts';
 import { DialogueOnlySetting } from '../DialogueOnlySetting';
 import { type Update, mergeCharacter } from '../projectOps';
 import { askConfirm } from '../ask';
+import { SceneOptions } from '../SceneOptions';
 import { useDevTools } from '../devTools';
 
 export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: { project: StoryProject; update: Update; onKeepDraft: (label: string) => Promise<void>; onRestoreDraft: (id: number) => void }) {
@@ -41,11 +42,7 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
           <span className="muted small">Start scene</span>
           <select className="input" value={project.project.startPassage} onChange={(e) => update((d) => (d.project.startPassage = e.target.value))}>
             {(project.conversations?.length || project.project.startPassage === 'LEAVE') && <option value="LEAVE">The world (the player picks a conversation)</option>}
-            {project.passages.map((p) => (
-              <option key={p.id} value={p.id}>
-                {dev ? `${p.title} (${p.id})` : p.title}
-              </option>
-            ))}
+            <SceneOptions project={project} withIds={dev} />
           </select>
         </label>
         <div className="field dev-only">

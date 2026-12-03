@@ -5,6 +5,7 @@ import { Badge, ProvenanceBadge } from '../common';
 import { conditionInWords, describeCondition, effectInWords } from '../../core/gating';
 import { useDevTools } from '../devTools';
 import { askText } from '../ask';
+import { SceneOptions } from '../SceneOptions';
 import { AutoText } from './ContentBlocks';
 
 export function ChoiceEditor({
@@ -49,14 +50,10 @@ export function ChoiceEditor({
         </span>
         <select className="input small target" aria-label="Where this choice leads" value={choice.target} onChange={(e) => (e.target.value === '__new' ? onNewTarget() : onChange((c) => (c.target = e.target.value)))}>
           {!project.passages.some((p) => p.id === choice.target) && choice.target !== 'END' && choice.target !== 'LEAVE' && <option value={choice.target}>⚠ {choice.target || '(none)'}</option>}
-          {project.passages.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.title}
-            </option>
-          ))}
           <option value="END">— End —</option>
           {(project.conversations?.length || choice.target === 'LEAVE') && <option value="LEAVE">— Back to the world —</option>}
           <option value="__new">+ A new scene…</option>
+          <SceneOptions project={project} heading="Leads to…" />
         </select>
         <button className="icon" title="Open the scene this leads to" aria-label="Open the scene this leads to" disabled={choice.target === 'END' || choice.target === 'LEAVE'} onClick={onGo}>
           <ArrowUpRight size={15} aria-hidden />

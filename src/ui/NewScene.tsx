@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { StoryProject } from '../core/isr';
+import { SceneOptions } from './SceneOptions';
 import { addScene, goesStraightOn, type NewScene, type SceneLink, type Update } from './projectOps';
 
 /** A readable title from a passage id: "boat_house" → "Boat House". */
@@ -80,7 +81,6 @@ export function NewSceneSheet({
   const keepsPath = effectiveLink === 'choice' && !!fromPassage && straight && !!fromPassage.divert && fromPassage.divert !== 'END';
   const defaultThen = effectiveLink === 'continue' ? (fromNext ?? 'END') : 'END';
   const thenValue = then || defaultThen;
-  const others = useMemo(() => project.passages.map((p) => ({ id: p.id, title: p.title })), [project.passages]);
 
   const create = () => {
     const scene = {
@@ -148,11 +148,7 @@ export function NewSceneSheet({
               <span className="muted small">After</span>
               <select className="input" value={from} onChange={(e) => (setFrom(e.target.value), setError(''), link === 'none' && e.target.value && setLink('continue'))}>
                 <option value="">(choose a scene)</option>
-                {others.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title}
-                  </option>
-                ))}
+                <SceneOptions project={project} />
               </select>
             </label>
           )}
@@ -203,11 +199,7 @@ export function NewSceneSheet({
           <select className="input" value={thenValue} onChange={(e) => setThen(e.target.value)}>
             <option value="END">the story ends</option>
             {!!project.conversations?.length && <option value="LEAVE">back to the world (the conversation ends)</option>}
-            {others.map((p) => (
-              <option key={p.id} value={p.id}>
-                it goes on to “{p.title}”
-              </option>
-            ))}
+            <SceneOptions project={project} heading="It goes on to…" />
           </select>
         </label>
         {error && (

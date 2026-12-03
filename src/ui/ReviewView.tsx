@@ -20,6 +20,7 @@ import { actOf, passagesByAct, startActAt } from '../core/acts';
 import { useFolded } from './useFolded';
 import { useDevTools } from './devTools';
 import { askConfirm, askText } from './ask';
+import { SceneOptions } from './SceneOptions';
 import { READER_NOTE_PREFIX } from '../core/readerNotes';
 
 /** Whether Passage settings is unfolded: remembered from passage to passage while the app is open. */
@@ -825,13 +826,7 @@ function PassageEditor({
               {(project.conversations?.length || passage.divert === 'LEAVE') && <option value="LEAVE">Back to the world (the conversation ends)</option>}
               <option value="__none">{activeChoices.some((c) => !c.conditions.length && !c.once) ? '— nothing (not needed: a choice is always open) —' : '— nothing (player may get stuck) —'}</option>
               <option value="__new">+ A new scene…</option>
-              {project.passages
-                .filter((p) => p.id !== pid)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    Continue to {p.title}{project.passages.some((x) => x !== p && x.title === p.title) ? ` (${p.id})` : ''}
-                  </option>
-                ))}
+              <SceneOptions project={project} exclude={pid} heading="Go on to…" />
             </select>
           </label>
           {passage.divert && passage.divert !== 'END' && passage.divert !== 'LEAVE' && (

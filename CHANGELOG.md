@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Scene lists that work in a long story.** Wherever you pick a scene (where a choice leads, *After this scene*, where
+  the story starts, a new scene's place), a story of more than a dozen scenes lists them under their conversation or
+  act, and each by its own title: no more *Continue to* in front of every one, so typing a title's first letters in an
+  open list jumps to it.
 - **Questions asked in the page.** Naming a new character, item, act, group or conversation, and confirming a delete,
   now happen in a small card in Pen to Ink's own style (Enter answers, Esc cancels) instead of the browser's box with the
   site's address on it.
