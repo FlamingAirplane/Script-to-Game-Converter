@@ -450,8 +450,12 @@ function PassageEditor({
   /** The line being turned into a choice, and what the last one became (for the note under Choices). */
   const [choiceFrom, setChoiceFrom] = useState<number | null>(null);
   const [madeChoice, setMadeChoice] = useState('');
-  /** The line just added (its index), which takes the typing cursor. */
-  const [newLine, setNewLine] = useState<number | null>(null);
+  /**
+   * The line just added (its index), which takes the typing cursor; `n` counts the requests, so adding a line where the
+   * last one went still moves the cursor there.
+   */
+  const [newLine, setNewLineState] = useState<{ at: number; n: number } | null>(null);
+  const setNewLine = (at: number | null) => setNewLineState((prev) => (at === null ? null : { at, n: (prev?.n ?? 0) + 1 }));
   const pid = passage.id;
   useEffect(() => {
     setChoiceFrom(null);
@@ -617,7 +621,7 @@ function PassageEditor({
               })
             }
             onToChoice={canBecomeChoice(b) ? () => (setChoiceFrom(choiceFrom === i ? null : i), setMadeChoice('')) : undefined}
-            focusText={newLine === i}
+            focusText={newLine?.at === i ? newLine.n : 0}
             onAddBelow={
               b.type === 'dialogue' || b.type === 'action' || b.type === 'transition'
                 ? () => {

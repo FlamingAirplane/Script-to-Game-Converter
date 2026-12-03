@@ -53,8 +53,8 @@ export function BlockRow({
   onAddBelow?: () => void;
   /** Makes a new character with this name and gives them this line. */
   onNewSpeaker?: (name: string) => void;
-  /** Just added: put the typing cursor in its words. */
-  focusText?: boolean;
+  /** Just added: put the typing cursor in its words (a new number each time it's asked). */
+  focusText?: number;
   onChange: (b: ContentBlock) => void;
   onDelete: () => void;
   onMove: (dir: -1 | 1) => void;
@@ -348,8 +348,8 @@ export function AutoText({
   className?: string;
   singleLine?: boolean;
   placeholder?: string;
-  /** Put the typing cursor here when this becomes true (a line just added). */
-  autoFocus?: boolean;
+  /** Put the typing cursor here whenever this changes to a new truthy value (a line just added). */
+  autoFocus?: number | boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
