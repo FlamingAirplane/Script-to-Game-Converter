@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Long scene titles fit.** Where a choice leads shows the whole title (the box grows with it, and hovering shows it
+  in full), and *Turn this line into a choice* lists scenes like the other scene lists: grouped in a long story.
 - **Scene lists that work in a long story.** Wherever you pick a scene (where a choice leads, *After this scene*, where
   the story starts, a new scene's place), a story of more than a dozen scenes lists them under their conversation or
   act, and each by its own title: no more *Continue to* in front of every one, so typing a title's first letters in an

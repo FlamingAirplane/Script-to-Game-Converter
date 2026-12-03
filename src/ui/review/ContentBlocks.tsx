@@ -9,6 +9,7 @@ import { EffectEditor } from './ChoiceEditor';
 import { conditionToInk } from '../../core/inkgen';
 import { READER_NOTE_PREFIX } from '../../core/readerNotes';
 import { askText } from '../ask';
+import { SceneOptions } from '../SceneOptions';
 import { conditionInWords } from '../../core/gating';
 
 /** Cues the game is likely to know, with what their value means (see NarrativeCuePlayer in the Unity package). */
@@ -306,15 +307,9 @@ export function LineToChoice({
             </option>
           )}
           <option value="__new">A new, empty scene</option>
-          {project.passages
-            .filter((p) => p.id !== passage.id)
-            .map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.title}
-              </option>
-            ))}
           <option value="END">The end of the story</option>
           {!!project.conversations?.length && <option value="LEAVE">Back to the world (the conversation ends)</option>}
+          <SceneOptions project={project} exclude={passage.id} heading="A scene already written" />
         </select>
       </label>
       {dest === '__rest' && (

@@ -618,7 +618,8 @@ input[type='checkbox'], input[type='radio'] { width: 16px; height: 16px; }
 .choice-main { align-items: flex-start; }
 .choice-main > .choice-bullet, .choice-main > .choice-arrow, .choice-main > .icon, .choice-main > .target { margin-top: 3px; }
 .choice-main > .choice-arrow { margin-top: 9px; }
-.choice-main .target { flex: 0 1 170px; min-width: 92px; max-width: 220px; }
+/* Wide enough for a real scene title (a long story's titles were cut to a few words), up to near half the row. */
+.choice-main .target { flex: 0 1 auto; min-width: 120px; max-width: 45%; text-overflow: ellipsis; }
 .choice-main .icon { flex: none; }
 .choice-arrow { color: var(--ink-2); flex: none; }
 .choice-bullet { flex: none; width: 26px; height: 26px; display: inline-grid; place-items: center; border-radius: 50%; border: 0; box-shadow: 0 0 0 1px var(--ring); background: transparent; color: var(--copper); font: 600 15px/1 var(--sans); cursor: pointer; transition: background-color var(--ui-time); }
