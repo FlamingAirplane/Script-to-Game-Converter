@@ -6,7 +6,7 @@ import type { ConversionMode, StoryProject } from '../core/isr';
 import type { ConversionState } from '../core/pipeline';
 import { DiagnosticsPanel, type PanelView } from './DiagnosticsPanel';
 import { ImportView, SITE } from './ImportView';
-import { passageForEntity, STORY_SETTINGS } from './projectOps';
+import { focusLast, passageForEntity, STORY_SETTINGS } from './projectOps';
 import { useEditHistory } from './editHistory';
 import { loadSaved, useAutosave } from './useAutosave';
 import { useShortcuts } from './useShortcuts';
@@ -308,6 +308,34 @@ export function App() {
     }
   };
 
+  // A story from scratch: one empty scene (an ending, so nothing is flagged until there's more), open in Review with
+  // the cursor in its first line. Built like any script, then emptied, so it's a project like every other.
+  const startBlank = async (title?: string) => {
+    setBusy(true);
+    try {
+      const { project: p, diagnostics } = await buildStory([{ fileName: 'new-story.txt', text: '@passage opening Opening\n@end\n' }], { mode: 'structured', title: title ?? 'Untitled story' });
+      const first = p.passages[0];
+      first.origin = 'user_authored';
+      delete first.source;
+      first.content = [{ type: 'action', text: '', origin: 'user_authored' }];
+      await keepBeforeReplacing('Before starting a new story');
+      setReplaced(project?.passages.length ? { project, parseDiagnostics, file: projectFile } : null);
+      setNewNote(false);
+      resetHistory();
+      setParseDiagnostics(diagnostics);
+      setProject(p);
+      detach();
+      void requestPersistence();
+      setSelected(first.id);
+      setExportState(null);
+      setJustImported(false);
+      setTab('review');
+      setTimeout(() => focusLast('.passage-editor .block .autotext'), 250);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const bringBack = async () => {
     if (!replaced) return;
     await keepBeforeReplacing('Before bringing back the previous story');
@@ -587,7 +615,7 @@ export function App() {
               </button>
             </div>
           )}
-          {tab === 'import' && <ImportView onConvert={convert} busy={busy} onRestoreDraft={(id) => void restoreDraft(id)} onOpenProject={(f, h) => void openProject(f, h)} incoming={incoming} />}
+          {tab === 'import' && <ImportView onConvert={convert} onStartBlank={(t) => void startBlank(t)} busy={busy} onRestoreDraft={(id) => void restoreDraft(id)} onOpenProject={(f, h) => void openProject(f, h)} incoming={incoming} />}
           {tab === 'review' && replaced && (
             <div className="new-note card" role="status">
               <span>

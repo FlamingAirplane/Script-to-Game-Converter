@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Start writing from scratch.** No script needed: on Import, *start writing from scratch* (beside the sample) opens
+  a story with one empty scene in Review, the cursor in its first line. A scene with no choices now says what comes
+  after it (*the story ends after this scene*, *goes straight on*, or *nothing comes after this scene yet*).
 - **The reminder to save a copy no longer moves the page.** It floats at the bottom of the window instead of pushing
   the tabs and everything under them down when it appears.
 - **Fixes from a pass over every page.** On a phone, Playtest showed no story text (the toolbar squeezed it out) and its

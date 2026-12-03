@@ -755,7 +755,7 @@ function PassageEditor({
 
       <section className="flow">
         <h3>Choices</h3>
-        {passage.choices.length === 0 && <p className="muted small">No choices — the story continues automatically. To branch, press ⑂ beside a line above to turn it into a choice.</p>}
+        {passage.choices.length === 0 && <p className="muted small">No choices — {passage.isEnding || passage.divert === 'END' ? 'the story ends after this scene' : passage.divert ? 'the story goes straight on' : 'nothing comes after this scene yet'}. To branch, press ⑂ beside a line above to turn it into a choice.</p>}
         {madeChoice && (
           <p className="made-choice small" role="status">
             ⑂ “{choiceTextFor(madeChoice)}” is now a choice.{' '}
