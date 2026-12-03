@@ -532,8 +532,9 @@ for (const [name, type] of [['WebKit', webkit], ['Chromium', chromium]]) {
     await step('writing in Review: a new line takes the cursor, + adds one below, a new character and a new item in one step, a number typed over', async () => {
       // A fresh story: the steps above leave other ones open. Questions the page asks get a fixed answer.
       await page.getByRole('button', { name: /Import/ }).click();
-      await page.getByRole('button', { name: 'The Locked Archive' }).first().click();
-      await page.locator('.passage-item').first().waitFor({ state: 'attached' });
+      // The sample's own card (drafts and recent files of the same name sit above it by now).
+      await page.locator('.sample', { hasText: 'The Locked Archive' }).click();
+      await page.locator('.passage-item', { hasText: 'Archive Entrance' }).waitFor({ state: 'attached', timeout: 8000 });
       await page.getByRole('button', { name: /Review/ }).click();
       await page.locator('.passage-item', { hasText: 'Archive Entrance' }).click();
       const lines = page.locator('.blocks .block');
