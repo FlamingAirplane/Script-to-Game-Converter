@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Conversations that stand on their own.** For a game where the player talks to anyone in any order: Story settings →
+  *Each conversation stands on its own* (or `@standalone` in a script). The game starts each conversation itself, so
+  none has to be reached from the start, opened by another, or lead to an ending, and *Things to check* stops asking for
+  that (something only the game gives becomes a note). The whole game's dialogue stays in the one file the game gets.
+  Test any conversation by itself: Playtest's new *Play* list (next to Voices), and on the playable page's title page.
+  The playable page's large first letter no longer lands on a speaker's name.
 - **Your script as Final Draft.** Export → *Your script* now also downloads a Final Draft (.fdx) file: the same script as
   the Fountain download, in Final Draft's own elements (scene headings, action, characters, parentheticals, dialogue,
   transitions, bold and italic), with Pen to Ink's notes as General paragraphs. Importing it again gives the same

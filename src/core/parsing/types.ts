@@ -7,6 +7,8 @@ export type Marker =
   | { type: 'start'; id: string }
   | { type: 'end' }
   | { type: 'cutscene' }
+  /** @standalone: each conversation stands on its own (StoryProject.standaloneConversations). */
+  | { type: 'standalone' }
   /** The passages after it are in this act (no id: in no act). */
   | { type: 'act'; id?: string; title?: string }
   /** A conversation, starting with a passage of the same id (no id: the passages after it are in none). */

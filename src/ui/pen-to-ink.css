@@ -720,3 +720,8 @@ html:not(.writer) .writer-only { display: none !important; }
 .ask-question { font: 400 20px/1.35 var(--serif); color: var(--ink); }
 .ask-input { width: 100%; font-size: 17px; padding: 10px 12px; }
 .ask-actions { justify-content: flex-end; gap: 8px; }
+
+/* Playtest, one conversation by itself: where it ends (it went back to the world; in the game, the player walks on). */
+.conversation-over { display: grid; justify-items: center; gap: 6px; padding: 18px 12px; text-align: center; }
+.conversation-over-mark { font: italic 400 18px/1.4 var(--story); color: var(--copper); margin: 0; }
+.conversation-over .row { gap: 8px; justify-content: center; flex-wrap: wrap; }

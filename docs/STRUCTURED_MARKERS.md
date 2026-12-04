@@ -101,6 +101,7 @@ don't start with a digit: `archive_key`, `act2_finale`.
 | `@cutscene` | This passage is a cutscene: only its dialogue, playing by itself. |
 | `@conversation id Optional Title` | Starts a conversation, and its first passage (same id). A bare `@conversation` ends it. |
 | `@opens {condition}` | The conversation is offered only while the condition is true. |
+| `@standalone` | Each conversation stands on its own: the game starts each one, so none has to be reached from the start, opened by another, or lead to an ending. Put it near the top. (Story settings → *Each conversation stands on its own*.) |
 | `-> LEAVE` | Ends the conversation: back to the world, where the player picks the next one. |
 | `@exit name Note for the game` | An exit to the game: the dialogue stops until the game resumes it. |
 | `@cue name value` | A cue for the game, such as music or a screen shake (an Ink tag `#name:value`). |

@@ -2,6 +2,7 @@ import type { ProcessedStory } from '../pipeline';
 import { audioFileName, bytesToBase64, referencedAudio, type AudioAssets } from '../audio';
 import { imageFileName, portraitFiles, referencedImages } from '../images';
 import { log } from '../log';
+import { conversationsOf } from '../conversations';
 import { EXIT_PREFIX, fileBase } from '../isr';
 import { cueSounds } from '../cues';
 import { translationEntries } from './translations';
@@ -113,6 +114,12 @@ export function buildPlayableHtml(story: ProcessedStory, inkRuntimeJs: string, a
       journal: story.generated.info.journal,
       // Stats (@stat): shown under the running head, and each change noted on the page.
       stats: story.generated.info.stats,
+      // Conversations that stand on their own: the title page offers each one to play by itself.
+      one: story.project.standaloneConversations
+        ? conversationsOf(story.project)
+            .filter((c) => story.project.passages.some((x) => x.id === c.id))
+            .map((c) => ({ id: c.id, t: c.title }))
+        : [],
     }),
   );
   const clipJson = jsonSafe(JSON.stringify(clips));
@@ -141,6 +148,7 @@ export function buildPlayableHtml(story: ProcessedStory, inkRuntimeJs: string, a
       <button id="resume" class="btn primary" hidden>Continue reading</button>
       <button id="begin" class="btn">Begin</button>
     </div>
+    <div id="one" class="cover-one" hidden><p class="colophon">Or play one conversation by itself:</p><div id="one-list" class="one-list"></div></div>
     <p id="endings-found" class="colophon" hidden></p>
     <p class="colophon">An interactive story. Your progress is saved in this browser.</p>
   </section>
@@ -188,7 +196,7 @@ font-size:13px;font-variant:small-caps;text-transform:lowercase;letter-spacing:.
 .tools{display:flex;gap:14px;letter-spacing:.06em}
 .link{background:none;border:0;padding:0;font:inherit;color:var(--pen);cursor:pointer}.link:disabled{color:var(--rule);cursor:default}
 .text p{margin:0 0 4px;text-indent:1.4em;text-align:justify;hyphens:auto}
-.text>p:first-child{text-indent:0}.text>p:first-child::first-letter{float:left;font-size:3.3em;line-height:.9;padding:4px 8px 0 0;color:var(--rubric)}
+.text>p:first-child{text-indent:0}.text>p:first-child:not(.dialogue)::first-letter{float:left;font-size:3.3em;line-height:.9;padding:4px 8px 0 0;color:var(--rubric)}
 .scene{display:block;text-align:center;text-indent:0;font-size:13px;font-variant:small-caps;text-transform:lowercase;letter-spacing:.2em;color:var(--faded);margin:24px 0 10px}
 .picture{margin:18px 0 22px;text-align:center}.game-exit{border:1px dashed #2f6458;border-radius:3px;padding:12px 16px;text-align:center}.game-exit p{margin:0 0 10px;font-style:italic}.game-played{text-align:center;color:#2f6458}.dialogue.with-portrait{display:flow-root}.portrait{float:left;width:64px;height:64px;object-fit:cover;border-radius:50%;margin:2px 14px 4px 0;box-shadow:0 1px 4px rgba(40,54,24,.25)}.picture img{max-width:100%;max-height:60vh;border-radius:2px;box-shadow:0 2px 10px rgba(40,54,24,.18)}
 .scene:before{content:'❧';display:block;color:var(--rubric);font-size:18px;letter-spacing:0}
@@ -212,7 +220,7 @@ padding:10px 8px 10px 30px;cursor:pointer}.choice:before{content:'❧';position:
 .text [data-at]{scroll-margin-top:24px}.text .fresh{animation:fresh .5s ease-out both}@keyframes fresh{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.text .fresh{animation:none}}
 #language{font:inherit;font-size:inherit;background:none;border:0;color:inherit;letter-spacing:inherit;cursor:pointer}
 .end{text-align:center;color:var(--rubric);font-style:italic;font-size:22px;margin:30px 0 10px;letter-spacing:.1em}
-.end-actions{text-align:center}.endings{text-align:center;font-size:15px;font-style:italic;color:var(--faded);margin:0 0 14px}
+.end-actions{text-align:center}.cover-one{margin-top:18px}.one-list{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.endings{text-align:center;font-size:15px;font-style:italic;color:var(--faded);margin:0 0 14px}
 .text-size{display:inline-flex;gap:8px}.text-size .link{font-variant:normal;text-transform:none;letter-spacing:0}body{font-size:calc(18px * var(--size,1))}
 .notice{font-size:15px;font-style:italic;color:var(--ink2);background:rgba(221,161,94,.16);border-left:2px solid var(--rubric);padding:8px 12px;margin:0 0 18px}
 .note-box{margin:22px 0 0;padding:12px 14px;border:1px dashed var(--rule);border-radius:3px;background:rgba(255,253,241,.6)}
@@ -516,6 +524,8 @@ const PLAYER_JS = `
       var raw = (story.Continue() || '').trim();
       noteStats(); // what changed before this line, noted before it
       var tags = story.currentTags || [];
+      // One conversation by itself: back in the world, it's over (in the game, the player walks on).
+      if (only && tags.indexOf('world') >= 0) { worldReached = true; break; }
       // Cues for the game (#music:calm) come before the line they're on, or alone at the end of a passage.
       cuesIn(tags).forEach(function (c) { lines.push({ cue: c.tag }); });
       if (!raw) continue;
@@ -632,6 +642,20 @@ const PLAYER_JS = `
       $('undo').disabled = !history.length;
       return;
     }
+    if (only && worldReached) {
+      nav.appendChild(el('p', 'end', '— End of the conversation —'));
+      nav.appendChild(el('p', 'endings', 'In the game, the player is back in the world now, free to talk to someone else.'));
+      var acts = el('div', 'end-actions');
+      var again1 = el('button', 'btn', 'Play it again');
+      again1.onclick = function () { beginOne(only); };
+      var cover = el('button', 'btn', 'Back to the title page');
+      cover.onclick = toCover;
+      acts.appendChild(again1);
+      acts.appendChild(cover);
+      nav.appendChild(acts);
+      $('undo').disabled = !history.length;
+      return;
+    }
     var choices = story.currentChoices;
     if (!choices.length) {
       if (lines.length) chime();
@@ -674,7 +698,7 @@ const PLAYER_JS = `
     $('undo').disabled = !history.length;
   }
 
-  function save() { store(false, { version: meta.version, state: story.state.toJson(), lines: lines, history: history }); }
+  function save() { if (only) return; store(false, { version: meta.version, state: story.state.toJson(), lines: lines, history: history }); }
 
   // A save from another version of the story: read it again from the start, making the same
   // choices, so the new version's text and variables apply. Stops at the first choice the new
@@ -751,6 +775,7 @@ const PLAYER_JS = `
     if (!h) return;
     story.state.LoadJson(h.state);
     lines = h.lines;
+    worldReached = false;
     stopCutscene();
     render();
     save();
@@ -763,11 +788,35 @@ const PLAYER_JS = `
   function begin() {
     stopVoices();
     notice('');
+    only = null; worldReached = false;
     newStory(); lines = []; history = [];
     continueStory(); render(); save(); open();
   }
 
+  // One conversation by itself, as when the game starts it: not saved, and over when it goes back to the world.
+  var only = null, worldReached = false;
+  function beginOne(id) {
+    stopVoices();
+    notice('');
+    only = id; worldReached = false;
+    newStory(); lines = []; history = [];
+    try { story.ChoosePathString(id); } catch (e) {}
+    continueStory(); render(); open();
+  }
+
+  function toCover() { stopVoices(); only = null; $('reader').hidden = true; $('cover').hidden = false; window.scrollTo(0, 0); }
+
+  if (meta.one && meta.one.length) {
+    $('one').hidden = false;
+    meta.one.forEach(function (c) {
+      var b = el('button', 'btn', '💬 ' + c.t);
+      b.onclick = function () { beginOne(c.id); };
+      $('one-list').appendChild(b);
+    });
+  }
+
   function startOver() {
+    if (only) { beginOne(only); return; }
     if (history.length && !confirm('Start the story again from the beginning?')) return;
     store(false, null);
     begin();

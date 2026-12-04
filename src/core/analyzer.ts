@@ -60,6 +60,9 @@ export function analyze(input: StoryProject): Analysis {
       ds.push(diag('CONVERSATION_NO_START', 'warning', VSTAGE, `The conversation "${c.title}" has no scene called "${c.id}" to start with, so it can't be started.`, { entityId: c.id, remediation: 'Add the scene, or remove the conversation.', exportBlocked: false }));
 
   const start = project.project.startPassage;
+  // Conversations that stand on their own: the game starts each one, so each is a beginning, and none has to open
+  // another or lead to an ending (it goes back to the game).
+  const standalone = !!input.standaloneConversations && conversationsOf(input).length > 0;
   if (!byId.has(start))
     ds.push(diag('START_MISSING', 'error', VSTAGE, `The story starts at “${start}”, but there is no such scene.`, { entityId: start, remediation: 'Choose where the story starts in Story settings (Review).' }));
 
@@ -253,7 +256,7 @@ export function analyze(input: StoryProject): Analysis {
   const reachable = new Set<string>();
   const adj = new Map<string, string[]>();
   for (const e of edges) if (!e.pending) (adj.get(e.from) ?? adj.set(e.from, []).get(e.from)!).push(e.to);
-  const queue = byId.has(start) ? [start] : [];
+  const queue = [...(byId.has(start) ? [start] : []), ...(standalone ? conversationsOf(input).map((c) => c.id) : [])];
   while (queue.length) {
     const id = queue.shift()!;
     if (reachable.has(id) || !byId.has(id)) continue;
@@ -261,17 +264,17 @@ export function analyze(input: StoryProject): Analysis {
     queue.push(...(adj.get(id) ?? []));
   }
   for (const p of passages)
-    if (!reachable.has(p.id) && byId.has(start) && p.hub)
+    if (!reachable.has(p.id) && byId.has(start) && p.hub && !standalone)
       ds.push(diag('WORLD_UNREACHABLE', 'warning', STAGE, 'Nothing leads back to the world, so no conversation can be started.', { remediation: 'Have a scene go “Back to the world” (or a choice lead there), or start the story with a conversation.', exportBlocked: false }));
-    else if (!reachable.has(p.id) && byId.has(start))
+    else if (!reachable.has(p.id) && byId.has(start) && !p.hub)
       ds.push(diag('UNREACHABLE_PASSAGE', 'warning', STAGE, `No choice or path from the start leads to “${p.title}”.`, { entityId: p.id, remediation: 'Add a choice that leads here, have another scene go on to it, or delete it.', exportBlocked: false }));
 
   const endings = passages.filter((p) => p.isEnding || p.divert === 'END' || p.choices.some((c) => isActive(c.review) && c.target === 'END')).map((p) => p.id);
-  if (!project.inkPassthrough && !endings.some((e) => reachable.has(e)))
+  if (!project.inkPassthrough && !standalone && !endings.some((e) => reachable.has(e)))
     ds.push(diag('NO_REACHABLE_ENDING', 'warning', STAGE, 'No ending can be reached from the start passage.', { remediation: 'Make at least one scene an ending (“After this scene: End the story here” in Review).', exportBlocked: false }));
 
   // Conversations that can never open, in any order of play (see conversationMap), and a finale that never opens.
-  if (conversationsOf(input).length && !project.inkPassthrough) {
+  if (conversationsOf(input).length && !project.inkPassthrough && !standalone) {
     const map = conversationMap(input);
     for (const n of map.nodes.filter((x) => x.round === null)) {
       const why = n.blockedBy.map((c) => {
@@ -311,6 +314,8 @@ export function analyze(input: StoryProject): Analysis {
       const giver = pendingGivers.get(id);
       if (giver)
         ds.push(diag('ITEM_GIVEN_ONLY_BY_SUGGESTION', 'review', STAGE, `Only ${giver.label} gives "${id}", and it's still waiting for approval. Until you approve it, the choice that needs "${id}" can't be taken.`, { entityId: giver.entityId, details: { passageId: giver.passageId, itemId: id }, remediation: 'Approve it in the Review tab.', exportBlocked: false }));
+      else if (standalone)
+        ds.push(diag('ITEM_NEVER_ACQUIRED', 'info', STAGE, `Nothing in the story gives “${items.get(id)?.displayName ?? id}”: with conversations that stand on their own, the game gives it.`, { entityId: id, remediation: 'Nothing to do, if the game gives it. Otherwise give it in a conversation.', exportBlocked: false }));
       else if (items.get(id)?.clue)
         ds.push(diag('ITEM_NEVER_ACQUIRED', 'warning', STAGE, `Nothing ever tells the player “${items.get(id)!.displayName}” (${id}), so what needs it can never happen.`, { entityId: id, remediation: `Let the player find it out somewhere they can reach: + Change in Review (or write "@learn ${id}" in the script).`, exportBlocked: false }));
       else

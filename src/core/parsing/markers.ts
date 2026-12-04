@@ -19,13 +19,14 @@ import type { Marker } from './types';
 //   … -> target @cost <var> <n>      a choice that needs var >= n, and takes n off when picked
 //   @if {cond} … [@else …] @endif    lines shown only while the condition holds (or, after @else, while it doesn't)
 //   @pause                           a Continue break: what follows waits for the reader
+//   @standalone                      each conversation stands on its own: the game starts each one
 //   @exit fight [note]               an exit to the game: the dialogue stops until the game resumes it
 //   * [Choice text] -> target        once-only choice
 //   + {has key} [Choice text] -> target @take key     sticky, gated choice with effects
 //   + {has key} [Choice text] -> target @forced       while it's open, the only choice in the passage
 //   - [Choice text](#target)         Markdown link form
 
-const KEYWORDS = new Set(['passage', 'start', 'end', 'cutscene', 'act', 'conversation', 'opens', 'learn', 'stat', 'if', 'else', 'endif', 'pause', 'exit', 'cue', 'item', 'var', 'give', 'take', 'set', 'add']);
+const KEYWORDS = new Set(['passage', 'start', 'end', 'cutscene', 'standalone', 'act', 'conversation', 'opens', 'learn', 'stat', 'if', 'else', 'endif', 'pause', 'exit', 'cue', 'item', 'var', 'give', 'take', 'set', 'add']);
 
 export function isMarkerLine(line: string): boolean {
   const t = line.trim();
@@ -131,6 +132,8 @@ export function parseMarker(line: string): Marker | null {
       return { type: 'end' };
     case 'cutscene':
       return { type: 'cutscene' };
+    case 'standalone':
+      return { type: 'standalone' };
     case 'act': {
       // @act act_one The Storm: the passages after it are in this act. A bare @act ends it (the passages after are in none).
       if (!rest.trim()) return { type: 'act' };

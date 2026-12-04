@@ -543,6 +543,7 @@ export function ImportView({
 @act act_one The Storm                       the scenes after it are in this act (a bare @act ends it)
 @conversation bartender The Bartender        a conversation the player picks from the world (a bare one ends it)
 @opens {has card}                            the conversation is open only while this holds
+@standalone                                  each conversation stands on its own: the game starts each one
 -> LEAVE                                     the conversation ends: back to the world
 @learn back_room "The back room has a game"  the player learns something (Journal); test it with {knows back_room}
 @stat charm "Charm" = 10                     a number the player sees, noted when it changes

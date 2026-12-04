@@ -396,6 +396,14 @@ The Unreal project gives the developer the same: a story panel, saves that survi
 locked choices, and tests that replay every ending. Opened in Unreal, it brings the story in by itself, and with the
 runnable demo ticked, pressing Play shows the story.
 
+**Conversations that stand on their own.** In a game where the player can talk to anyone in any order, tick **Each
+conversation stands on its own** in Story settings (or write `@standalone` near the top of the script). The game starts
+each conversation itself (a Conversation Trigger on each character, or `StartConversation`), so none has to be reached
+from the start, opened by another, or lead to an ending, and *Things to check* stops asking for that; something only
+the game gives (a pass, a key) becomes a note rather than a warning. Every conversation is still in the one story file
+the game gets. To try one by itself, pick it in Playtest's **Play** list (next to *Voices*); the playable page's title
+page lists them too. It plays from that conversation's first line and stops when it goes back to the world.
+
 **Picking a conversation up partway.** Both packages come with an **Enter Dialogue Trigger**. The developer puts it on
 a character or a spot in the level and picks a scene and the **line of dialogue** the player picks up on, from a list
 of your lines as they read. For example, a gardener asks the player for flowers and the player goes off to find some.
