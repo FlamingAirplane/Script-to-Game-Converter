@@ -24,6 +24,9 @@ export function Toolbar({
   editScene,
   chosenCount,
   forgetChosen,
+  conversations = [],
+  only = '',
+  setOnly,
 }: {
   processed: ProcessedStory;
   voicesOn: boolean;
@@ -46,6 +49,11 @@ export function Toolbar({
   editScene?: { title: string; open: () => void };
   chosenCount: number;
   forgetChosen: () => void;
+  /** The story's conversations, to play one by itself. */
+  conversations?: { id: string; title: string }[];
+  /** The conversation being played by itself ('' = the whole story). */
+  only?: string;
+  setOnly?: (id: string) => void;
 }) {
   return (
     <div className="stage-head">
@@ -91,6 +99,24 @@ export function Toolbar({
                 {languageName(l)}
               </option>
             ))}
+          </select>
+        )}
+        {conversations.length > 0 && setOnly && (
+          <select
+            className="input small play-one"
+            value={only}
+            onChange={(e) => setOnly(e.target.value)}
+            aria-label="Play"
+            title="Play the whole story from the start, or one conversation by itself (as when the game starts it)"
+          >
+            <option value="">The whole story</option>
+            <optgroup label="One conversation by itself">
+              {conversations.map((c) => (
+                <option key={c.id} value={c.id}>
+                  💬 {c.title}
+                </option>
+              ))}
+            </optgroup>
           </select>
         )}
         <button

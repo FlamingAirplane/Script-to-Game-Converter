@@ -232,6 +232,7 @@ function assemble(
 
   let title = options.title?.trim() || '';
   let author: string | undefined;
+  let standalone = false;
   const taken = new Set<string>();
   const passages: Passage[] = [];
   const characters = new Map<string, Character>();
@@ -367,7 +368,7 @@ function assemble(
       continue;
     }
     // Global declarations never force an "Opening" passage into existence.
-    if (!current && b.kind === 'marker' && ['item', 'var', 'start'].includes(b.marker.type)) {
+    if (!current && b.kind === 'marker' && ['item', 'var', 'start', 'standalone'].includes(b.marker.type)) {
       toContent(doc, b, null as unknown as Passage);
       continue;
     }
@@ -423,6 +424,9 @@ function assemble(
             return null;
           case 'cutscene':
             p.cutscene = true;
+            return null;
+          case 'standalone':
+            standalone = true;
             return null;
           case 'heading':
             if (!p.sceneHeading) p.sceneHeading = m.text;
@@ -648,6 +652,7 @@ function assemble(
     passages,
     ...(acts.size ? { acts: [...acts.values()].map(({ id, title }) => ({ id, title })) } : {}),
     ...(conversations.size ? { conversations: [...conversations.values()] } : {}),
+    ...(standalone && conversations.size ? { standaloneConversations: true as const } : {}),
     inkPassthrough: isInk ? parsed.map((p) => p.doc.text).join('\n') : undefined,
   };
   ensureIds(story);

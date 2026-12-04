@@ -255,6 +255,12 @@ export interface StoryProject {
   acts?: Act[];
   /** The story's conversations, in order (absent or empty = none). Passages name theirs in Passage.conversation. */
   conversations?: Conversation[];
+  /**
+   * Each conversation stands on its own (@standalone in a script; Story settings): the game starts each one, whenever it
+   * likes, and none has to be reached from the start or opened by another. Checks treat every conversation as a
+   * beginning, and Playtest can play any one by itself. See conversations.ts.
+   */
+  standaloneConversations?: true;
   // When importing Ink, the original Ink is passed through instead of regenerated.
   inkPassthrough?: string;
   /** Passage positions dragged by hand on the story map (UI only; absent = automatic layout). */

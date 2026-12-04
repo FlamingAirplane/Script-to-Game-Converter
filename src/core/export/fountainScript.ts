@@ -172,6 +172,7 @@ export function scriptParts(project: StoryProject): ScriptPart[] {
 
   parts.push({ kind: 'title', title: project.project.title || 'Untitled story', ...(project.project.author ? { author: project.project.author } : {}) });
 
+  if (project.standaloneConversations && project.conversations?.length) line('@standalone');
   // What the story keeps track of, before the first scene.
   for (const v of project.variables) {
     if (v.seen) continue; // made from "seen" conditions; never written

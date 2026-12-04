@@ -8,6 +8,7 @@ import { RecordingsImport } from '../RecordingsImport';
 import { formatMinutes, storyStats } from '../../core/stats';
 import { DraftShelf } from '../Drafts';
 import { DialogueOnlySetting } from '../DialogueOnlySetting';
+import { StandaloneSetting } from '../StandaloneSetting';
 import { type Update, mergeCharacter } from '../projectOps';
 import { askConfirm } from '../ask';
 import { SceneOptions } from '../SceneOptions';
@@ -53,6 +54,7 @@ export function StorySettings({ project, update, onKeepDraft, onRestoreDraft }: 
         </div>
       </div>
       <DialogueOnlySetting project={project} update={update} />
+      <StandaloneSetting project={project} update={update} />
 
       <AtAGlance project={project} />
       <DraftShelf projectId={project.project.id} current={project} onKeep={onKeepDraft} onRestore={onRestoreDraft} />

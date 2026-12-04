@@ -69,6 +69,10 @@ character speaks, which helps when you plan a voice recording session.
 Your browser may offer to install it as an app (in Chrome or Edge, the install icon in the address bar; on iPhone or iPad,
 Share → *Add to Home Screen*).
 
+**A game where the player talks to anyone, in any order.** In Story settings, tick **Each conversation stands on its
+own**. Each conversation is then its own piece of dialogue that the game starts when it likes, all of them in one story
+file. In Playtest, the **Play** list next to *Voices* plays any one of them by itself.
+
 ## Sharing your story
 
 In the **Export** tab, under *Share your story*:

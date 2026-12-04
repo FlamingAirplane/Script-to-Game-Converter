@@ -24,6 +24,7 @@ import { Toolbar } from './playtest/Toolbar';
 import { Transcript } from './playtest/Transcript';
 import { Choices } from './playtest/Choices';
 import { Inspector } from './playtest/Inspector';
+import { conversationsOf, worldId } from '../core/conversations';
 import {
   cuesOf,
   isCutscene,
@@ -244,16 +245,27 @@ export function PlaytestView({
     return s;
   }, [json]);
 
+  // One conversation played by itself, as when the game starts it ('' = the whole story from its start).
+  const [only, setOnly] = useState('');
+  const conversationList = useMemo(() => conversationsOf(processed.project).filter((c) => processed.project.passages.some((p) => p.id === c.id)), [processed.project]);
+  const playingOne = conversationList.some((c) => c.id === only) ? only : '';
+
   const restart = useCallback(() => {
     voiceQueue.current.stop();
     if (!json) return;
-    freshStory();
+    const s = freshStory();
+    if (playingOne)
+      try {
+        s.ChoosePathString(playingOne);
+      } catch {
+        /* not in this build of the story: the whole story instead */
+      }
     setHistory([]);
     setNotice('');
     setFreshFrom(null);
     newFrom.current = 0; // the top
     advance([]);
-  }, [json, freshStory, advance]);
+  }, [json, freshStory, advance, playingOne]);
 
   useEffect(() => {
     restart();
@@ -402,6 +414,16 @@ export function PlaytestView({
     const file = l.tags.find((t) => t.startsWith('image:'))?.slice(6);
     return file ? pictures.get(file) : undefined;
   };
+  // Playing one conversation, and it went back to the world: in the game, the player walks on.
+  const world = worldId(processed.project);
+  const conversationOver = !!playingOne && where === world;
+  // …and without the world's own lines ("Where to next?") after it: the conversation is all there is.
+  let shownLines = lines;
+  if (conversationOver) {
+    let end = lines.length;
+    while (end > 0 && lines[end - 1].passage === world) end--;
+    shownLines = lines.slice(0, end);
+  }
   const ended = choices.length === 0 && !playing;
   // The last passage read, still known once the story has ended (to add a scene after it).
   const lastWhere = where || ([...lines].reverse().find((l) => l.passage)?.passage ?? '');
@@ -489,9 +511,12 @@ export function PlaytestView({
           })()}
           chosenCount={chosenBefore.size}
           forgetChosen={() => keepChosen(new Set())}
+          conversations={conversationList}
+          only={playingOne}
+          setOnly={setOnly}
         />
         <Transcript
-          lines={lines}
+          lines={shownLines}
           visible={visible}
           dialogueOnly={dialogueOnly}
           fresh={fresh}
@@ -505,6 +530,20 @@ export function PlaytestView({
           transcript={transcript}
           bottom={bottom}
         />
+        {conversationOver ? (
+          <div className="conversation-over" role="status">
+            <p className="conversation-over-mark">— End of the conversation —</p>
+            <p className="muted small">In the game, the player is back in the world now, free to talk to someone else.</p>
+            <div className="row">
+              <button className="btn small" onClick={restart}>
+                Play it again
+              </button>
+              <button className="btn small ghost" onClick={() => setOnly('')}>
+                Play the whole story
+              </button>
+            </div>
+          </div>
+        ) : (
         <Choices
           choices={choices}
           playing={playing}
@@ -520,6 +559,7 @@ export function PlaytestView({
           lastWhere={lastWhere}
           onNewScene={onNewScene}
         />
+        )}
         {errors.length > 0 && (
           <div className="error-box">
             {errors.map((e, i) => (
