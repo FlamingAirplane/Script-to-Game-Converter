@@ -85,23 +85,92 @@ function actionLine(line: string): string {
   return capitals || special || SCENE_LIKE.test(t) || TRANSITION_LIKE.test(t) ? `!${line}` : line;
 }
 
+/**
+ * One piece of the script, before it's written in a format: Fountain (buildFountainScript) or Final Draft
+ * (buildFdxScript, in fdxScript.ts) render the same parts, so both say the same thing.
+ */
+export type ScriptPart =
+  | { kind: 'title'; title: string; author?: string }
+  /** A line of Pen to Ink's notes (@passage, a choice, @give…), written as it is. */
+  | { kind: 'note-line'; text: string }
+  | { kind: 'heading'; text: string }
+  /** Narration, with emphasis tags (see emphasis.ts). */
+  | { kind: 'action'; text: string }
+  | { kind: 'dialogue'; name: string; extension?: string; parenthetical?: string; text: string }
+  | { kind: 'transition'; text: string }
+  /** A writer's note: [[…]] in Fountain. */
+  | { kind: 'comment'; text: string }
+  /** A blank line between groups (Fountain only). */
+  | { kind: 'gap' };
+
 /** Writes the story as a Fountain screenplay with Pen to Ink's notes. */
 export function buildFountainScript(project: StoryProject): string {
-  const items = new Map(project.items.map((i) => [i.id, i]));
-  const clue = (id: string) => !!items.get(id)?.clue;
-  const names = new Map(project.characters.map((c) => [c.id, c.displayName]));
-  const acts = new Map((project.acts ?? []).map((a) => [a.id, a]));
-  const conversations = new Map((project.conversations ?? []).map((c) => [c.id, c]));
   const out: string[] = [];
   const line = (s = '') => out.push(s);
   const gap = () => {
     if (out.length && out[out.length - 1] !== '') line();
   };
+  for (const part of scriptParts(project))
+    switch (part.kind) {
+      case 'title':
+        line(`Title: ${part.title}`);
+        if (part.author) line(`Author: ${part.author}`);
+        line();
+        break;
+      case 'note-line':
+        line(part.text);
+        break;
+      case 'gap':
+        gap();
+        break;
+      case 'heading':
+        line(`.${part.text}`);
+        break;
+      case 'action':
+        gap();
+        for (const l of tagsToFountain(part.text).split(/\n+/)) line(actionLine(l));
+        line();
+        break;
+      case 'dialogue': {
+        gap();
+        const cue = `${part.name}${part.extension ? ` (${part.extension})` : ''}`;
+        // A name not in capitals is marked with "@" so it's still read as a character.
+        line(part.name === part.name.toUpperCase() ? cue : `@${cue}`);
+        if (part.parenthetical) line(`(${part.parenthetical})`);
+        for (const l of tagsToFountain(part.text).split(/\n+/)) line(l);
+        line();
+        break;
+      }
+      case 'transition':
+        gap();
+        line(`> ${part.text}`);
+        line();
+        break;
+      case 'comment':
+        gap();
+        line(`[[${part.text}]]`);
+        line();
+        break;
+    }
+  const text = out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+  log('export').info('Built the script', { format: 'fountain', lines: text.split('\n').length });
+  return text;
+}
 
-  // Title page.
-  line(`Title: ${project.project.title || 'Untitled story'}`);
-  if (project.project.author) line(`Author: ${project.project.author}`);
-  line();
+/** The story as script parts, in order (see ScriptPart). */
+export function scriptParts(project: StoryProject): ScriptPart[] {
+  const items = new Map(project.items.map((i) => [i.id, i]));
+  const clue = (id: string) => !!items.get(id)?.clue;
+  const names = new Map(project.characters.map((c) => [c.id, c.displayName]));
+  const acts = new Map((project.acts ?? []).map((a) => [a.id, a]));
+  const conversations = new Map((project.conversations ?? []).map((c) => [c.id, c]));
+  const parts: ScriptPart[] = [];
+  const line = (text: string) => parts.push({ kind: 'note-line', text });
+  const gap = () => {
+    if (parts.length && parts[parts.length - 1].kind !== 'gap') parts.push({ kind: 'gap' });
+  };
+
+  parts.push({ kind: 'title', title: project.project.title || 'Untitled story', ...(project.project.author ? { author: project.project.author } : {}) });
 
   // What the story keeps track of, before the first scene.
   for (const v of project.variables) {
@@ -152,9 +221,9 @@ export function buildFountainScript(project: StoryProject): string {
       }
       line(`@passage ${p.id} ${p.title}`);
     }
-    if (p.sceneHeading) line(`.${p.sceneHeading}`);
+    if (p.sceneHeading) parts.push({ kind: 'heading', text: p.sceneHeading });
     if (p.cutscene) line('@cutscene');
-    line();
+    gap();
     writeContent(p.content);
     writeFlow(p, order[i + 1]);
   });
@@ -203,31 +272,23 @@ export function buildFountainScript(project: StoryProject): string {
   function writeBlock(b: ContentBlock) {
     switch (b.type) {
       case 'action':
-        gap();
-        for (const l of tagsToFountain(b.text).split(/\n+/)) line(actionLine(l));
-        line();
+        parts.push({ kind: 'action', text: b.text.replace(/\n{2,}/g, '\n') });
         return;
-      case 'dialogue': {
-        gap();
-        const name = names.get(b.speakerId) ?? b.speakerId;
-        const cue = `${name}${b.extension ? ` (${b.extension})` : ''}`;
-        // A name not in capitals is marked with "@" so it's still read as a character.
-        line(name === name.toUpperCase() ? cue : `@${cue}`);
-        if (b.parenthetical) line(`(${b.parenthetical.replace(/^\(|\)$/g, '')})`);
-        for (const l of tagsToFountain(b.text || '…').split(/\n+/)) line(l);
-        line();
+      case 'dialogue':
+        parts.push({
+          kind: 'dialogue',
+          name: names.get(b.speakerId) ?? b.speakerId,
+          ...(b.extension ? { extension: b.extension } : {}),
+          ...(b.parenthetical ? { parenthetical: b.parenthetical.replace(/^\(|\)$/g, '') } : {}),
+          text: (b.text || '…').replace(/\n{2,}/g, '\n'),
+        });
         return;
-      }
       case 'transition':
-        gap();
-        line(`> ${b.text.trim()}`);
-        line();
+        parts.push({ kind: 'transition', text: b.text.trim() });
         return;
       case 'note':
       case 'unsupported':
-        gap();
-        line(`[[${b.text.replace(/\s*\n\s*/g, ' ').replace(/\]\]/g, '] ]')}]]`);
-        line();
+        parts.push({ kind: 'comment', text: b.text.replace(/\s*\n\s*/g, ' ').replace(/\]\]/g, '] ]') });
         return;
       case 'effect':
         line(effect(b.effect, clue));
@@ -268,7 +329,5 @@ export function buildFountainScript(project: StoryProject): string {
     line(actual === 'END' ? '@end' : `-> ${actual}`);
   }
 
-  const text = out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
-  log('export').info('Built the script', { passages: order.length, lines: text.split('\n').length });
-  return text;
+  return parts;
 }

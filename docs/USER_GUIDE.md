@@ -344,9 +344,10 @@ The panel beside the story shows:
     see notes, and in the Ink they're comments. Notes on a line the script no longer has go at the start of the story,
     with the line they were about. Bringing the same file in twice adds nothing. Delete a note once you've dealt with it.
 
-- **Download your script (.fountain):** the story as a screenplay again, with every change made in Pen to Ink (edited
+- **Your script: Final Draft (.fdx) or Fountain (.fountain):** the story as a screenplay again, with every change made in Pen to Ink (edited
   lines, new scenes, characters and choices; choices, items and conditions as the short notes on the Import page).
-  Final Draft, Highland, Fade In, WriterSolo and Beat open it, and importing it again gives the same story.
+  The .fdx opens in Final Draft; the .fountain in Highland, Fade In, WriterSolo and Beat. Importing either again gives
+  the same story. (In Final Draft, Pen to Ink's notes are General paragraphs; you can type new ones the same way.)
   Suggestions still waiting for your OK aren't included; pictures, voices and recordings stay in the project.
 - **Download recording script (.csv):** every line of dialogue in story order, by character, with its direction
   (V.O., O.S. and the parenthetical) and the file name each recording should be saved as (`hall_001.wav`, `hall_002.wav`…
