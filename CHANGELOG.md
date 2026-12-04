@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **No more big gaps around the tabs.** A banner shown between the top bar and the tabs (an older save reminder, a
+  new-edition notice) moved the tabs into the row meant for the page, leaving large empty bands above and below them.
+  The page is now laid out as a column, so a banner only takes its own height.
 - **Conversations that stand on their own.** For a game where the player talks to anyone in any order: Story settings →
   *Each conversation stands on its own* (or `@standalone` in a script). The game starts each conversation itself, so
   none has to be reached from the start, opened by another, or lead to an ending, and *Things to check* stops asking for

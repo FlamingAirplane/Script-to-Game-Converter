@@ -59,15 +59,25 @@ for (const [name, type] of [['WebKit', webkit], ['Chromium', chromium]]) {
     await step('theme toggle switches to dark and survives a reload', async () => {
       const paper = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--paper').trim());
       const light = await paper();
-      // Theme lives in the top bar's Menu, which stays open while it's switched.
-      const menu = () => page.locator('.tb-menu').click();
+      // Theme lives in the top bar's Menu, which stays open while it's switched. Right after a reload the page may
+      // still be settling, so the Menu is opened until it really is (and says what it found if it never is).
+      const menu = async () => {
+        for (let i = 0; i < 5; i++) {
+          if ((await page.locator('.tb-menu').getAttribute('aria-expanded')) !== 'true') await page.locator('.tb-menu').click();
+          if (await page.getByRole('button', { name: /Theme:/ }).isVisible()) return;
+          await page.waitForTimeout(400);
+        }
+        const labels = await page.locator('#tb-actions button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label') || b.textContent.trim()));
+        throw new Error(`the Menu didn't open (it has: ${labels.join(', ') || 'nothing'})`);
+      };
       await menu();
       await page.getByRole('button', { name: /Theme:/ }).click(); // auto → light
       await page.getByRole('button', { name: /Theme:/ }).click(); // light → dark
       if ((await paper()) === light) throw new Error('dark theme did not apply');
       await page.reload();
       await menu();
-      await page.getByRole('button', { name: 'Theme: dark' }).waitFor({ timeout: 5000 });
+      const after = await page.getByRole('button', { name: /Theme:/ }).getAttribute('aria-label');
+      if (after !== 'Theme: dark') throw new Error(`after a reload the theme button says "${after}"`);
       if ((await paper()) === light) throw new Error('dark theme was not remembered');
       await page.getByRole('button', { name: /Theme:/ }).click(); // dark → auto (system light in tests)
       await page.keyboard.press('Escape'); // close the Menu
