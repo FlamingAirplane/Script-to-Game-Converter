@@ -143,7 +143,7 @@ export function fdxToFountain(xml: string): string {
 // ---------------------------------------------------------------------------------------------
 // Word (.docx): word/document.xml paragraphs, classified by their paragraph style.
 
-type DocxKind = 'scene' | 'character' | 'dialogue' | 'paren' | 'transition' | 'h1' | 'h2' | 'h3' | 'body';
+type DocxKind = 'scene' | 'character' | 'dialogue' | 'paren' | 'transition' | 'action' | 'h1' | 'h2' | 'h3' | 'body';
 
 function docxKind(styleId: string, styleName: string): DocxKind {
   const s = `${styleId} ${styleName}`.toLowerCase().replace(/[\s_-]+/g, '');
@@ -152,6 +152,7 @@ function docxKind(styleId: string, styleName: string): DocxKind {
   if (/character/.test(s)) return 'character';
   if (/dialog/.test(s)) return 'dialogue';
   if (/transition/.test(s)) return 'transition';
+  if (/^(action)+$/.test(s)) return 'action'; // a style called "Action" (its id and name both)
   if (/heading1|^title|title$/.test(s)) return 'h1';
   if (/heading2|subtitle/.test(s)) return 'h2';
   if (/heading[3-6]/.test(s)) return 'h3';
@@ -194,7 +195,8 @@ export async function docxToText(bytes: Uint8Array | ArrayBuffer): Promise<{ tex
     paras.push({ kind: docxKind(styleId, styleNames.get(styleId) ?? ''), text: text.replace(/[ \t]+$/gm, ''), marked: marked.replace(/[ \t]+$/gm, '') });
   }
 
-  const styled = paras.some((p) => p.kind === 'scene' || p.kind === 'character');
+  // A screenplay's own styles: a heading, a character, or narration in an "Action" style (a script without dialogue).
+  const styled = paras.some((p) => p.kind === 'scene' || p.kind === 'character' || p.kind === 'action');
   const plainScreenplay = !styled && paras.some((p) => SCENE_START.test(p.text.trim()));
   if (styled) return { text: docxScreenplayToFountain(paras), format: 'fountain' };
   if (plainScreenplay) {
@@ -221,7 +223,8 @@ function docxScreenplayToFountain(paras: { kind: DocxKind; text: string; marked:
     if (!t) continue;
     switch (p.kind) {
       case 'scene':
-        block(lines, SCENE_START.test(t) ? t.toUpperCase() : `.${t}`);
+        // Always forced ("."): the style says it's a heading (and after @passage, that scene's heading).
+        block(lines, `.${SCENE_START.test(t) ? t.toUpperCase() : t}`);
         break;
       case 'character':
         block(lines, `@${t}`);
@@ -242,7 +245,11 @@ function docxScreenplayToFountain(paras: { kind: DocxKind; text: string; marked:
         block(lines, `# ${t}`);
         break;
       default:
-        block(lines, fountainAction(p.marked.trim()));
+        // Pen to Ink's own notes (@passage, a choice, @give…) and whole-line [[notes]] stay as they are, so a script
+        // written in Word (or downloaded from here as .docx) can carry them; anything else is narration. A title
+        // page written as "Title:" / "Author:" lines at the very top stays one too.
+        if (isMarkerLine(t) || /^\[\[[\s\S]*\]\]$/.test(t) || (!lines.length && /^Title:/i.test(t))) block(lines, t);
+        else block(lines, fountainAction(p.marked.trim()));
     }
     prev = p.kind;
   }

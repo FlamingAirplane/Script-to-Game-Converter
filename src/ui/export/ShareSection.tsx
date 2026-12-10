@@ -16,6 +16,7 @@ import {
 import { translationSheet } from '../../core/export/translations';
 import { buildFountainScript, scriptFileName } from '../../core/export/fountainScript';
 import { buildFdxScript, fdxFileName } from '../../core/export/fdxScript';
+import { buildDocxScript, docxFileName } from '../../core/export/docxScript';
 import { normaliseUnityTheme, panelThemeOf } from '../../core/export/unityTheme';
 import { referencedAudio } from '../../core/audio';
 import { referencedImages } from '../../core/images';
@@ -254,6 +255,13 @@ function ScriptCard({ project }: { project: StoryProject }) {
       <div className="row wrap">
         <button className="btn" onClick={() => download(fdxFileName(project), buildFdxScript(project), 'application/xml')} title="For Final Draft">
           Final Draft (.fdx)
+        </button>
+        <button
+          className="btn"
+          onClick={() => void buildDocxScript(project).then((bytes) => download(docxFileName(project), bytes, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'))}
+          title="For Word, Pages or Google Docs, in screenplay styles"
+        >
+          Word (.docx)
         </button>
         <button className="btn" onClick={() => download(scriptFileName(project), buildFountainScript(project), 'text/plain')} title="For Highland, Fade In, WriterSolo, Beat (and Final Draft)">
           Fountain (.fountain)

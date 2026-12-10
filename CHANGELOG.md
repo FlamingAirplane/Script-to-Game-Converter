@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Your script as Word.** Export → *Your script* also downloads a Word (.docx) file: the same script in screenplay
+  styles (Scene Heading, Action, Character, Parenthetical, Dialogue, Transition, in Courier at the usual indents), with
+  Pen to Ink's notes as General paragraphs and bold, italic and underline kept. Word, Pages and Google Docs open it;
+  importing it again gives the same story. Notes typed into a Word script (`@passage`, `+ [Choice] -> scene`…) are now
+  read too, and a Word script without dialogue, written in an *Action* style, is read as a screenplay.
 - **No more big gaps around the tabs.** A banner shown between the top bar and the tabs (an older save reminder, a
   new-edition notice) moved the tabs into the row meant for the page, leaving large empty bands above and below them.
   The page is now laid out as a column, so a banner only takes its own height.
