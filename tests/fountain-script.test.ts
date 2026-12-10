@@ -3,6 +3,7 @@ import { reviewAll } from '../src/core/adapt';
 import { buildStory } from '../src/core/builder';
 import { buildFountainScript } from '../src/core/export/fountainScript';
 import { buildFdxScript } from '../src/core/export/fdxScript';
+import { buildDocxScript, docxBody } from '../src/core/export/docxScript';
 import { prepareInput } from '../src/core/parsing/convert';
 import { isActive, type ContentBlock, type StoryProject } from '../src/core/isr';
 import { SAMPLES } from '../src/samples';
@@ -15,10 +16,13 @@ import { SAMPLES } from '../src/samples';
 const fromFountain = async (project: StoryProject) => (await buildStory([{ fileName: 'story.fountain', text: buildFountainScript(project) }], { mode: 'structured' })).project;
 /** Through Final Draft: the .fdx file read the way the app reads a dropped one. */
 const fromFdx = async (project: StoryProject) => (await buildStory([await prepareInput('story.fdx', buildFdxScript(project))], { mode: 'structured' })).project;
-/** Both downloads must give the story back. */
+/** Through Word: the .docx file read the way the app reads a dropped one. */
+const fromDocx = async (project: StoryProject) => (await buildStory([await prepareInput('story.docx', await buildDocxScript(project))], { mode: 'structured' })).project;
+/** Every download must give the story back. */
 const formats = [
   ['Fountain', fromFountain],
   ['Final Draft', fromFdx],
+  ['Word', fromDocx],
 ] as const;
 const again = fromFountain;
 
@@ -194,5 +198,28 @@ describe('Download your script as Final Draft', () => {
   it('keeps bold and italic as Final Draft styles', async () => {
     const { project } = await buildStory([{ fileName: 'a.fountain', text: 'INT. HALL - NIGHT\n\nThe hall is **very** *dark*.\n' }], { mode: 'structured' });
     expect(buildFdxScript(project)).toContain('<Text>The hall is </Text><Text Style="Bold">very</Text><Text> </Text><Text Style="Italic">dark</Text><Text>.</Text>');
+  });
+});
+
+describe('Download your script as Word', () => {
+  it('uses screenplay styles, General paragraphs for the notes, and a Title/Author title page', async () => {
+    const sample = SAMPLES.find((x) => x.id === 'archive')!;
+    const { project } = await buildStory([{ fileName: sample.fileName, text: sample.text }], { mode: sample.mode });
+    project.project.author = 'A. Writer & Co';
+    const body = docxBody(project).join('\n');
+    expect(body).toContain('<w:pStyle w:val="Character"/></w:pPr><w:r><w:t xml:space="preserve">MIRA</w:t></w:r>');
+    expect(body).toContain('<w:pStyle w:val="General"/></w:pPr><w:r><w:t xml:space="preserve">@passage find_key Reading Room</w:t></w:r>');
+    expect(body).toContain('Title: The Locked Archive</w:t><w:br/><w:t xml:space="preserve">Author: A. Writer &amp; Co');
+    const back = await fromDocx(project);
+    expect(back.project.title).toBe('The Locked Archive');
+    expect(back.project.author).toBe('A. Writer & Co');
+  });
+
+  it('keeps bold, italic and underline as Word formatting', async () => {
+    const { project } = await buildStory([{ fileName: 'a.fountain', text: 'INT. HALL - NIGHT\n\nThe hall is **very** *dark* and _cold_.\n' }], { mode: 'structured' });
+    const body = docxBody(project).join('');
+    expect(body).toContain('<w:rPr><w:b/></w:rPr><w:t xml:space="preserve">very</w:t>');
+    expect(body).toContain('<w:rPr><w:i/></w:rPr><w:t xml:space="preserve">dark</w:t>');
+    expect(body).toContain('<w:rPr><w:u w:val="single"/></w:rPr><w:t xml:space="preserve">cold</w:t>');
   });
 });

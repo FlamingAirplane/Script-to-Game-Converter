@@ -4,6 +4,7 @@ import { analyze } from '../src/core/analyzer';
 import { buildPlayableHtml } from '../src/core/export';
 import { buildFountainScript } from '../src/core/export/fountainScript';
 import { buildFdxScript } from '../src/core/export/fdxScript';
+import { buildDocxScript } from '../src/core/export/docxScript';
 import { prepareInput } from '../src/core/parsing/convert';
 import { buildStory } from '../src/core/builder';
 import { processProject } from '../src/core/pipeline';
@@ -67,6 +68,7 @@ describe('conversations that stand on their own', () => {
     expect(buildFountainScript(project)).toMatch(/^@standalone$/m);
     expect((await buildStory([{ fileName: 's.fountain', text: buildFountainScript(project) }], { mode: 'structured' })).project.standaloneConversations).toBe(true);
     expect((await buildStory([await prepareInput('s.fdx', buildFdxScript(project))], { mode: 'structured' })).project.standaloneConversations).toBe(true);
+    expect((await buildStory([await prepareInput('s.docx', await buildDocxScript(project))], { mode: 'structured' })).project.standaloneConversations).toBe(true);
   });
 
   it('plays any conversation by itself from the one Ink story, back to the world at its end', async () => {

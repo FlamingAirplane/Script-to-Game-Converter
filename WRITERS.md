@@ -84,7 +84,8 @@ In the **Export** tab, under *Share your story*:
 
 
 **Your script, with your changes.** On *Export*, **Your script** gives you the story as a screenplay again, with every change you made
-here: as a Final Draft file (`.fdx`), or a Fountain file (`.fountain`) for Highland, Fade In, WriterSolo or Beat.
+here: as a Final Draft file (`.fdx`), a Word file (`.docx`, in screenplay styles; Pages and Google Docs open it
+too), or a Fountain file (`.fountain`) for Highland, Fade In, WriterSolo or Beat.
 Your choices are written as short notes; bring the file back in any time and you get the same story.
 
 ## Handing off to a developer
