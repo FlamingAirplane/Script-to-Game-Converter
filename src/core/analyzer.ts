@@ -159,7 +159,7 @@ export function analyze(input: StoryProject): Analysis {
     else if (!p.divert && activeChoices.length > 0 && activeChoices.every((c) => c.conditions.length > 0))
       ds.push(diag('ALL_CHOICES_CONDITIONAL', 'warning', STAGE, `Every choice in “${p.title}” needs something; a player who has none of it is stuck there.`, { entityId: p.id, remediation: 'Add a choice that needs nothing, or choose where it goes when no choice is open.', exportBlocked: false }));
     if (p.content.filter((b) => b.type !== 'pause').length === 0 && passages.length > 1)
-      ds.push(diag('EMPTY_PASSAGE', 'info', STAGE, `"${p.title}" has no narrative content.`, { entityId: p.id, exportBlocked: false }));
+      ds.push(diag('EMPTY_PASSAGE', 'info', STAGE, `“${p.title}” has no lines yet.`, { entityId: p.id, exportBlocked: false }));
     // A scene picture rides on the passage's first line of text (#image), so it needs one.
     if (p.image && !p.content.some((b) => b.type === 'action' || b.type === 'dialogue' || b.type === 'transition'))
       ds.push(diag('IMAGE_WITHOUT_TEXT', 'warning', STAGE, `The picture for “${p.title}” won’t show: the scene has no words for it to open.`, { entityId: p.id, remediation: 'Add a line of narration or dialogue to the scene.', exportBlocked: false }));
