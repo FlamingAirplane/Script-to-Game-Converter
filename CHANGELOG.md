@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Your edits, marked in the contents.** In Review, a scene you added since bringing your script in is marked *new*,
+  and one you changed is marked *edited*. An empty scene says it has no lines yet (not *no narrative content*).
 - **What changed since you brought it in.** Export → *Your script* says what you've changed since the script came in
   (*2 scenes changed · 1 new scene · 1 new character*), or that it's your script as it was; *See what changed* shows each
   scene's lines and choices, old and new, the way comparing a draft does. Worked out from the script the project keeps.

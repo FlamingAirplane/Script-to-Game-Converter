@@ -1,6 +1,6 @@
 // The engine-only Ink runtime (~125 KB), embedded in playable-story exports.
 import inkRuntime from '../../../node_modules/inkjs/dist/ink.js?raw';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   buildPlayableHtml,
   buildRecordingScript,
@@ -17,8 +17,8 @@ import { translationSheet } from '../../core/export/translations';
 import { buildFountainScript, scriptFileName } from '../../core/export/fountainScript';
 import { buildFdxScript, fdxFileName } from '../../core/export/fdxScript';
 import { buildDocxScript, docxFileName } from '../../core/export/docxScript';
-import { asImported } from '../../core/asImported';
-import { compareProjects, type StoryComparison } from '../../core/compare';
+import type { StoryComparison } from '../../core/compare';
+import { useSinceImport } from '../useSinceImport';
 import { CompareBody } from '../CompareSheet';
 import { normaliseUnityTheme, panelThemeOf } from '../../core/export/unityTheme';
 import { referencedAudio } from '../../core/audio';
@@ -248,7 +248,7 @@ export function ShareSection({ processed, stale, project, update }: { processed:
  */
 function ScriptCard({ project }: { project: StoryProject }) {
   const waiting = project.passages.reduce((n, p) => n + p.choices.filter((c) => c.review === 'pending').length + p.content.filter((b) => b.type === 'effect' && b.review === 'pending').length, 0);
-  const changes = useChangesSinceImport(project);
+  const changes = useSinceImport(project);
   const [showChanges, setShowChanges] = useState(false);
   return (
     <div className="card share-card">
@@ -310,28 +310,6 @@ function ScriptCard({ project }: { project: StoryProject }) {
       </p>
     </div>
   );
-}
-
-/**
- * What changed since the writer brought the script in (null: nothing to compare with, such as a story started from
- * scratch; undefined: still working it out). Worked out a moment after the story stops changing.
- */
-function useChangesSinceImport(project: StoryProject): StoryComparison | null | undefined {
-  const [changes, setChanges] = useState<StoryComparison | null | undefined>(undefined);
-  useEffect(() => {
-    let live = true;
-    const t = setTimeout(() => {
-      void asImported(project).then(
-        (before) => live && setChanges(before ? compareProjects(before, project) : null),
-        () => live && setChanges(null),
-      );
-    }, 300);
-    return () => {
-      live = false;
-      clearTimeout(t);
-    };
-  }, [project]);
-  return changes;
 }
 
 /** "2 scenes changed · 1 new scene · 1 new character", or '' when nothing changed. */

@@ -576,7 +576,7 @@ function assemble(
       origin: 'transformed',
       review: 'approved',
     });
-    diagnostics.push(diag('INPUT_EMPTY', 'warning', 'parsing', 'No narrative content was found in the input.', { exportBlocked: false }));
+    diagnostics.push(diag('INPUT_EMPTY', 'warning', 'parsing', 'No story text was found in the script.', { exportBlocked: false }));
   }
 
   // Auto-declare items and variables referenced by effects (flagged as transformed, never silently).

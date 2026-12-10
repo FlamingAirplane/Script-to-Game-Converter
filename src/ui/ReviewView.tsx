@@ -18,6 +18,7 @@ import { conversationMap, conversationOf, conversationsOf, passagesByConversatio
 import { conditionInWords, describeNeed } from '../core/gating';
 import { actOf, passagesByAct, startActAt } from '../core/acts';
 import { useFolded } from './useFolded';
+import { useSinceImport } from './useSinceImport';
 import { useDevTools } from './devTools';
 import { askConfirm, askText } from './ask';
 import { SceneOptions } from './SceneOptions';
@@ -79,6 +80,9 @@ export function ReviewView({
   const groups = contentsGroups(project, visible);
   const foldable = groups.flatMap((g) => (g.foldId ? [g.foldId] : []));
   const [folded, setFolded] = useFolded(project.project.id);
+  // Scenes that are new, or changed, since the script came in (marked in the contents).
+  const since = useSinceImport(project);
+  const sinceImport = new Map(since?.passages.map((p) => [p.id, p.status]));
 
   return (
     <div className={`view review-view ${showSource && passage?.source ? 'with-source' : ''}`}>
@@ -193,6 +197,16 @@ export function ReviewView({
                     {pending > 0 && (
                       <Badge tone="review" title="Suggested choices here are waiting for you to approve or reject them">
                         {pending} to review
+                      </Badge>
+                    )}
+                    {sinceImport.get(p.id) === 'added' && (
+                      <Badge tone="accent" title="Not in the script you brought in. Export → Your script says what changed.">
+                        new
+                      </Badge>
+                    )}
+                    {sinceImport.get(p.id) === 'changed' && (
+                      <Badge tone="accent" title="Different from the script you brought in. Export → Your script says what changed.">
+                        edited
                       </Badge>
                     )}
                     {fromReaders > 0 && (
@@ -605,7 +619,7 @@ function PassageEditor({
 
       <section className="blocks">
         <h3>Content</h3>
-        {passage.content.length === 0 && <p className="muted small">No narrative content.</p>}
+        {passage.content.length === 0 && <p className="muted small">Nothing here yet. Add a line below.</p>}
         {dialogueOnly && passage.content.some((b) => b.type !== 'dialogue' && b.type !== 'pause') && (
           <p className="muted small dialogue-only-note">
             Showing dialogue only — {passage.content.filter((b) => b.type !== 'dialogue' && b.type !== 'pause').length} other block(s) hidden.{' '}
