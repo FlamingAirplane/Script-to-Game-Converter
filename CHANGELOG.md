@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **What changed since you brought it in.** Export → *Your script* says what you've changed since the script came in
+  (*2 scenes changed · 1 new scene · 1 new character*), or that it's your script as it was; *See what changed* shows each
+  scene's lines and choices, old and new, the way comparing a draft does. Worked out from the script the project keeps.
 - **Your script as Word.** Export → *Your script* also downloads a Word (.docx) file: the same script in screenplay
   styles (Scene Heading, Action, Character, Parenthetical, Dialogue, Transition, in Courier at the usual indents), with
   Pen to Ink's notes as General paragraphs and bold, italic and underline kept. Word, Pages and Google Docs open it;

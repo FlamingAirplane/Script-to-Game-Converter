@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { compareProjects, type LineChange } from '../core/compare';
+import { compareProjects, type LineChange, type StoryComparison } from '../core/compare';
 import type { StoryProject } from '../core/isr';
 import { getDraft, when, type Draft } from './draftStore';
 
@@ -51,15 +51,7 @@ export function CompareSheet({ draftId, project, onRestore, onClose }: { draftId
     void getDraft(draftId).then((d) => setDraft(d ?? null), () => setDraft(null));
   }, [draftId]);
   const cmp = useMemo(() => (draft ? compareProjects(draft.project, project) : null), [draft, project]);
-  const [open, setOpen] = useState<Set<string>>(new Set());
-  const toggle = (id: string) => setOpen((s) => new Set(s.has(id) ? [...s].filter((x) => x !== id) : [...s, id]));
 
-  const counts = cmp && {
-    added: cmp.passages.filter((p) => p.status === 'added').length,
-    removed: cmp.passages.filter((p) => p.status === 'removed').length,
-    changed: cmp.passages.filter((p) => p.status === 'changed').length,
-  };
-  const diffWords = cmp ? cmp.words.after - cmp.words.before : 0;
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
@@ -73,67 +65,13 @@ export function CompareSheet({ draftId, project, onRestore, onClose }: { draftId
         </div>
         {draft === undefined && <p className="muted">Reading the draft…</p>}
         {draft === null && <p className="sev-error">This draft couldn’t be read. It may have been deleted.</p>}
-        {draft && cmp && counts && (
+        {draft && cmp && (
           <>
             <p className="muted small">
               The draft was kept {when(draft.savedAt)}. Lines marked <span className="diff-added-chip">+</span> are new since then; lines marked{' '}
               <span className="diff-removed-chip">−</span> were in the draft but aren’t now.
             </p>
-            <p className="compare-summary" role="status">
-              {cmp.passages.length === 0
-                ? 'Nothing has changed since this draft.'
-                : [
-                    counts.changed && `${counts.changed} scene${counts.changed === 1 ? '' : 's'} changed`,
-                    counts.added && `${counts.added} added`,
-                    counts.removed && `${counts.removed} removed`,
-                    `${cmp.unchanged} the same`,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-              {diffWords !== 0 && ` · ${diffWords > 0 ? '+' : '−'}${Math.abs(diffWords).toLocaleString()} words (${cmp.words.after.toLocaleString()} now)`}
-            </p>
-            {(cmp.characters.added.length > 0 || cmp.characters.removed.length > 0 || cmp.startChanged) && (
-              <ul className="small compare-notes">
-                {cmp.characters.added.length > 0 && <li>New characters: {cmp.characters.added.join(', ')}</li>}
-                {cmp.characters.removed.length > 0 && <li>Characters no longer in the story: {cmp.characters.removed.join(', ')}</li>}
-                {cmp.startChanged && (
-                  <li>
-                    The story now starts at “{cmp.startChanged.after}” (it started at “{cmp.startChanged.before}”).
-                  </li>
-                )}
-              </ul>
-            )}
-            {cmp.passages.length > 0 && (
-              <div className="row wrap">
-                <button className="btn tiny ghost" onClick={() => setOpen(new Set(cmp.passages.map((p) => p.id + p.status)))}>
-                  Open all
-                </button>
-                <button className="btn tiny ghost" onClick={() => setOpen(new Set())}>
-                  Close all
-                </button>
-              </div>
-            )}
-            <ol className="compare-list">
-              {cmp.passages.map((p) => {
-                const key = p.id + p.status;
-                const isOpen = open.has(key) || cmp.passages.length <= 3;
-                return (
-                  <li key={key} className={`compare-passage compare-${p.status}`}>
-                    <button className="compare-head" aria-expanded={isOpen} onClick={() => toggle(key)}>
-                      <span className="compare-status">{p.status === 'added' ? 'New' : p.status === 'removed' ? 'Removed' : 'Changed'}</span>
-                      <span className="compare-title">
-                        {p.title}
-                        {p.oldTitle && <span className="muted small"> (was “{p.oldTitle}”)</span>}
-                      </span>
-                      <span className="muted small compare-count">
-                        {p.added > 0 && `+${p.added}`} {p.removed > 0 && `−${p.removed}`}
-                      </span>
-                    </button>
-                    {isOpen && (p.added || p.removed ? <Lines lines={p.lines} /> : <p className="muted small diff-only-title">Only its title changed.</p>)}
-                  </li>
-                );
-              })}
-            </ol>
+            <CompareBody cmp={cmp} />
             <div className="row">
               <span className="spacer" />
               <button
@@ -150,5 +88,76 @@ export function CompareSheet({ draftId, project, onRestore, onClose }: { draftId
         )}
       </div>
     </div>
+  );
+}
+
+/** What changed between two versions of the story: the summary, then each scene changed, added or removed. */
+export function CompareBody({ cmp }: { cmp: StoryComparison }) {
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const counts = {
+    added: cmp.passages.filter((p) => p.status === 'added').length,
+    removed: cmp.passages.filter((p) => p.status === 'removed').length,
+    changed: cmp.passages.filter((p) => p.status === 'changed').length,
+  };
+  const diffWords = cmp.words.after - cmp.words.before;
+  const toggle = (id: string) => setOpen((s) => new Set(s.has(id) ? [...s].filter((x) => x !== id) : [...s, id]));
+  return (
+    <>
+    <p className="compare-summary" role="status">
+      {cmp.passages.length === 0
+        ? 'Nothing has changed since this draft.'
+        : [
+            counts.changed && `${counts.changed} scene${counts.changed === 1 ? '' : 's'} changed`,
+            counts.added && `${counts.added} added`,
+            counts.removed && `${counts.removed} removed`,
+            `${cmp.unchanged} the same`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+      {diffWords !== 0 && ` · ${diffWords > 0 ? '+' : '−'}${Math.abs(diffWords).toLocaleString()} words (${cmp.words.after.toLocaleString()} now)`}
+    </p>
+    {(cmp.characters.added.length > 0 || cmp.characters.removed.length > 0 || cmp.startChanged) && (
+      <ul className="small compare-notes">
+        {cmp.characters.added.length > 0 && <li>New characters: {cmp.characters.added.join(', ')}</li>}
+        {cmp.characters.removed.length > 0 && <li>Characters no longer in the story: {cmp.characters.removed.join(', ')}</li>}
+        {cmp.startChanged && (
+          <li>
+            The story now starts at “{cmp.startChanged.after}” (it started at “{cmp.startChanged.before}”).
+          </li>
+        )}
+      </ul>
+    )}
+    {cmp.passages.length > 0 && (
+      <div className="row wrap">
+        <button className="btn tiny ghost" onClick={() => setOpen(new Set(cmp.passages.map((p) => p.id + p.status)))}>
+          Open all
+        </button>
+        <button className="btn tiny ghost" onClick={() => setOpen(new Set())}>
+          Close all
+        </button>
+      </div>
+    )}
+    <ol className="compare-list">
+      {cmp.passages.map((p) => {
+        const key = p.id + p.status;
+        const isOpen = open.has(key) || cmp.passages.length <= 3;
+        return (
+          <li key={key} className={`compare-passage compare-${p.status}`}>
+            <button className="compare-head" aria-expanded={isOpen} onClick={() => toggle(key)}>
+              <span className="compare-status">{p.status === 'added' ? 'New' : p.status === 'removed' ? 'Removed' : 'Changed'}</span>
+              <span className="compare-title">
+                {p.title}
+                {p.oldTitle && <span className="muted small"> (was “{p.oldTitle}”)</span>}
+              </span>
+              <span className="muted small compare-count">
+                {p.added > 0 && `+${p.added}`} {p.removed > 0 && `−${p.removed}`}
+              </span>
+            </button>
+            {isOpen && (p.added || p.removed ? <Lines lines={p.lines} /> : <p className="muted small diff-only-title">Only its title changed.</p>)}
+          </li>
+        );
+      })}
+    </ol>
+    </>
   );
 }

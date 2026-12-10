@@ -40,6 +40,7 @@ import { IS_MAC, MOD, ShortcutSheet } from './Shortcuts';
 import { ThemeToggle } from './ThemeToggle';
 import { NewSceneSheet, type SceneRequest } from './NewScene';
 import { AskHost, askConfirm } from './ask';
+import { BLANK_SOURCE } from '../core/asImported';
 import { useProcessedStory } from './useProcessedStory';
 
 type Tab = 'import' | 'review' | 'graph' | 'ink' | 'play' | 'export';
@@ -314,7 +315,7 @@ export function App() {
   const startBlank = async (title?: string) => {
     setBusy(true);
     try {
-      const { project: p, diagnostics } = await buildStory([{ fileName: 'new-story.txt', text: '@passage opening Opening\n@end\n' }], { mode: 'structured', title: title ?? 'Untitled story' });
+      const { project: p, diagnostics } = await buildStory([{ fileName: BLANK_SOURCE, text: '@passage opening Opening\n@end\n' }], { mode: 'structured', title: title ?? 'Untitled story' });
       const first = p.passages[0];
       first.origin = 'user_authored';
       delete first.source;

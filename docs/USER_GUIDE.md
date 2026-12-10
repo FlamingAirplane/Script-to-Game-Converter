@@ -344,6 +344,8 @@ The panel beside the story shows:
     see notes, and in the Ink they're comments. Notes on a line the script no longer has go at the start of the story,
     with the line they were about. Bringing the same file in twice adds nothing. Delete a note once you've dealt with it.
 
+- **What changed since you brought it in:** above the script downloads, a line says what you've changed since the script
+  came in; **See what changed** lists each scene's lines and choices, old and new.
 - **Your script: Final Draft (.fdx), Word (.docx) or Fountain (.fountain):** the story as a screenplay again, with every change made in Pen to Ink (edited
   lines, new scenes, characters and choices; choices, items and conditions as the short notes on the Import page).
   The .fdx opens in Final Draft; the .docx in Word, Pages and Google Docs (in screenplay styles); the .fountain in
