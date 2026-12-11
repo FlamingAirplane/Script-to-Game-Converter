@@ -1,6 +1,6 @@
 # What's new in Narrative Bridge
 
-## Unreleased
+## 0.5.0 — 2026-12-10
 
 - **Your edits, marked in the contents.** In Review, a scene you added since bringing your script in is marked *new*,
   and one you changed is marked *edited*. An empty scene says it has no lines yet (not *no narrative content*).
@@ -205,9 +205,6 @@
   `StartAt("passage.line_…")` or `EnterAt(…)`, and the lines are listed in `StoryInfo.Lines`. The Unity Story Debugger
   can jump to a line, and the smoke test and Unreal automation tests start at every line.
 - **Fixed:** an exit's note came back twice (as a note too) when Narrative Bridge's own Ink was brought back in.
-
-### Added since 0.4.0 (to be tagged 0.5.0)
-
 - **Turn a line into a choice.** In Review, **⑂** beside a line of narration or dialogue makes it a choice: check the button's words and pick where it leads (a new scene with the lines that follow, a new empty scene, a passage that exists, or the end). Branching without learning a single marker.
 - **Markers as you type.** With Structured import chosen, buttons above the paste box insert each marker on its own line, and a live **Preview** shows the passages, choices and problems the text makes, so writers learn the markers by seeing what they do.
 - **Ren’Py export.** *Download for Ren’Py (.rpy)* on the Export page (and `--engine renpy` on the command line) writes the story as a Ren’Py visual novel: a character per speaker, menus for choices (a locked one appears only once its condition holds), items and variables as saved defaults, once-only choices, forced choices, cutscenes that play by themselves, and hooks for exits and cues. Checked against the story here; not yet opened in Ren’Py itself.
