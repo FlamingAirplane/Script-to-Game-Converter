@@ -28,6 +28,7 @@ import type { ProcessedStory } from '../../core/pipeline';
 import { collectClips } from '../audioStore';
 import { renderClips } from '../audioRender';
 import { download } from '../common';
+import { canUseFiles, saveFile, writeToHandle, type FileHandle } from '../platform';
 import type { StoryProject } from '../../core/isr';
 import type { Update } from '../projectOps';
 import { RecordingsImport } from '../RecordingsImport';
@@ -246,7 +247,41 @@ export function ShareSection({ processed, stale, project, update }: { processed:
  * Your script, with every change made here: a Fountain screenplay (Final Draft, Highland, Fade In, WriterSolo and Beat
  * open it), with Pen to Ink's notes for the choices. Bringing it back in gives the same story.
  */
+type ScriptKind = 'fdx' | 'docx' | 'fountain';
+
+/** The story as a script in one format: its file name, contents and type. */
+async function scriptFile(kind: ScriptKind, project: StoryProject): Promise<{ name: string; data: string | Uint8Array; type: string }> {
+  if (kind === 'fdx') return { name: fdxFileName(project), data: buildFdxScript(project), type: 'application/xml' };
+  if (kind === 'docx') return { name: docxFileName(project), data: await buildDocxScript(project), type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
+  return { name: scriptFileName(project), data: buildFountainScript(project), type: 'text/plain' };
+}
+
 function ScriptCard({ project }: { project: StoryProject }) {
+  // Where the browser lets a file be written to again (Chrome, Edge), the last script saved stays linked, so later
+  // changes go into that same file with one click instead of another Save window.
+  const [linked, setLinked] = useState<{ kind: ScriptKind; handle: FileHandle } | null>(null);
+  const [saved, setSaved] = useState('');
+  const save = async (kind: ScriptKind) => {
+    setSaved('');
+    const f = await scriptFile(kind, project);
+    const target = await saveFile(f.name, f.data, f.type);
+    if (target && target !== 'downloaded') {
+      setLinked({ kind, handle: target });
+      setSaved(`Saved to ${target.name}.`);
+    }
+  };
+  const update = async () => {
+    if (!linked) return;
+    setSaved('');
+    try {
+      const f = await scriptFile(linked.kind, project);
+      await writeToHandle(linked.handle, f.data);
+      setSaved(`Updated ${linked.handle.name} with your latest changes.`);
+    } catch (e) {
+      setLinked(null);
+      setSaved(`Couldn’t update ${linked.handle.name} (${e instanceof Error ? e.message : e}). Save it again to pick a file.`);
+    }
+  };
   const waiting = project.passages.reduce((n, p) => n + p.choices.filter((c) => c.review === 'pending').length + p.content.filter((b) => b.type === 'effect' && b.review === 'pending').length, 0);
   const changes = useSinceImport(project);
   const [showChanges, setShowChanges] = useState(false);
@@ -256,6 +291,7 @@ function ScriptCard({ project }: { project: StoryProject }) {
       <p className="muted small">
         Your story as a screenplay again, with every change you made here, and choices written as short notes. Bring it back in here any time and you get
         the same story.
+        {canUseFiles() && ' Choose your own script file in the Save window and an Update button keeps it current as you write.'}
       </p>
       {changes && (
         <p className="small since-import" role="status">
@@ -290,20 +326,28 @@ function ScriptCard({ project }: { project: StoryProject }) {
         </div>
       )}
       <div className="row wrap">
-        <button className="btn" onClick={() => download(fdxFileName(project), buildFdxScript(project), 'application/xml')} title="For Final Draft">
+        <button className="btn" onClick={() => void save('fdx')} title="For Final Draft">
           Final Draft (.fdx)
         </button>
-        <button
-          className="btn"
-          onClick={() => void buildDocxScript(project).then((bytes) => download(docxFileName(project), bytes, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'))}
-          title="For Word, Pages or Google Docs, in screenplay styles"
-        >
+        <button className="btn" onClick={() => void save('docx')} title="For Word, Pages or Google Docs, in screenplay styles">
           Word (.docx)
         </button>
-        <button className="btn" onClick={() => download(scriptFileName(project), buildFountainScript(project), 'text/plain')} title="For Highland, Fade In, WriterSolo, Beat (and Final Draft)">
+        <button className="btn" onClick={() => void save('fountain')} title="For Highland, Fade In, WriterSolo, Beat (and Final Draft)">
           Fountain (.fountain)
         </button>
       </div>
+      {linked && (
+        <div className="row wrap">
+          <button className="btn primary" onClick={() => void update()}>
+            Update “{linked.handle.name}”
+          </button>
+        </div>
+      )}
+      {saved && (
+        <p className="small" role="status">
+          {saved}
+        </p>
+      )}
       <p className="muted small">
         {waiting > 0 && `${waiting} suggestion${waiting === 1 ? ' is' : 's are'} still waiting for your OK in Review, so ${waiting === 1 ? 'it isn’t' : 'they aren’t'} in it yet. `}
         Pictures, voices and recordings stay in the project (Save project keeps them).
