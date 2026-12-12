@@ -87,6 +87,7 @@ In the **Export** tab, under *Share your story*:
 here: as a Final Draft file (`.fdx`), a Word file (`.docx`, in screenplay styles; Pages and Google Docs open it
 too), or a Fountain file (`.fountain`) for Highland, Fade In, WriterSolo or Beat.
 Your choices are written as short notes; bring the file back in any time and you get the same story.
+In Chrome or Edge, pick your own script file in the Save window and an **Update** button keeps it current as you write.
 
 ## Handing off to a developer
 

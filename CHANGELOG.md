@@ -1,5 +1,11 @@
 # What's new in Narrative Bridge
 
+## Unreleased
+
+- **Keep your script file up to date.** In Chrome and Edge, Export → *Your script*: choose your own script file in the Save
+  window (Fountain, Final Draft or Word) and an **Update “name”** button appears, writing your latest changes into that
+  same file with one click, no more Save windows. In other browsers the files still download.
+
 ## 0.5.0 — 2026-12-10
 
 - **Your edits, marked in the contents.** In Review, a scene you added since bringing your script in is marked *new*,

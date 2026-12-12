@@ -351,6 +351,7 @@ The panel beside the story shows:
   The .fdx opens in Final Draft; the .docx in Word, Pages and Google Docs (in screenplay styles); the .fountain in
   Highland, Fade In, WriterSolo and Beat. Importing either again gives
   the same story. (In Final Draft, Pen to Ink's notes are General paragraphs; you can type new ones the same way.)
+  In Chrome and Edge, choose your own script file in the Save window and an **Update** button writes later changes into it.
   Suggestions still waiting for your OK aren't included; pictures, voices and recordings stay in the project.
 - **Download recording script (.csv):** every line of dialogue in story order, by character, with its direction
   (V.O., O.S. and the parenthetical) and the file name each recording should be saved as (`hall_001.wav`, `hall_002.wav`…
