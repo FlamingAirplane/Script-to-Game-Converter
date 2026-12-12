@@ -57,20 +57,20 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.7",
-    "@types/react": "^19.3.1",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "axe-core": "^4.14.1",
-    "oxlint": "^1.95.0",
-    "playwright-core": "^1.65.1",
-    "prettier": "^3.10.1",
+    "oxlint": "^1.97.0",
+    "playwright-core": "^1.65.2",
+    "prettier": "^3.10.2",
     "tsx": "^4.23.15",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
+    "vite": "^8.4.2",
     "vite-plugin-singlefile": "^2.3.4",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "private": true,
   "bin": {
