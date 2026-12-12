@@ -538,6 +538,14 @@ for (const [name, type] of [['WebKit', webkit], ['Chromium', chromium]]) {
       await fs.waitForFunction(() => window.__picked.some((p) => p.startsWith('export-html:')), null, { timeout: 5000 });
       const picked = await fs.evaluate(() => window.__picked);
       if (picked.filter((p) => p.startsWith('project:')).length !== 2 || downloaded) throw new Error(`unexpected saves: ${picked.join(', ')}${downloaded ? ' + a download' : ''}`);
+      // Your script: the file picked in the Save window stays linked, and Update writes into it again.
+      await fs.getByRole('button', { name: /^Fountain/ }).click();
+      const script = 'the-locked-archive.fountain';
+      await fs.getByRole('button', { name: `Update “${script}”` }).waitFor({ timeout: 5000 });
+      await fs.evaluate((n) => (window.__files[n] = 'OLD'), script);
+      await fs.getByRole('button', { name: `Update “${script}”` }).click();
+      await fs.getByText(`Updated ${script}`).waitFor({ timeout: 5000 });
+      if ((await fs.evaluate((n) => window.__files[n], script)) === 'OLD') throw new Error('Update did not write the script file');
       // The autosave lives in IndexedDB: without the quick localStorage copy, a reload still restores the story.
       await fs.evaluate(() => localStorage.removeItem('narrative-bridge.project.v1'));
       await fs.reload();
