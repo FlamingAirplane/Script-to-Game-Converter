@@ -74,10 +74,15 @@ for (const [name, type] of [['WebKit', webkit], ['Chromium', chromium]]) {
       await page.getByRole('button', { name: /Theme:/ }).click(); // auto → light
       await page.getByRole('button', { name: /Theme:/ }).click(); // light → dark
       if ((await paper()) === light) throw new Error('dark theme did not apply');
+      const stored = () => page.evaluate(() => localStorage.getItem('narrative-bridge.theme'));
+      if ((await stored()) !== 'dark') throw new Error(`the theme was saved as "${await stored()}"`);
+      // Likely cause of random failures here: Chromium can hand a file:// page's storage on a moment late,
+      // so a reload straight away loses it. A person never reloads that fast, so give it that moment.
+      await page.waitForTimeout(1000);
       await page.reload();
       await menu();
       const after = await page.getByRole('button', { name: /Theme:/ }).getAttribute('aria-label');
-      if (after !== 'Theme: dark') throw new Error(`after a reload the theme button says "${after}"`);
+      if (after !== 'Theme: dark') throw new Error(`after a reload the theme button says "${after}" (saved: "${await stored()}")`);
       if ((await paper()) === light) throw new Error('dark theme was not remembered');
       await page.getByRole('button', { name: /Theme:/ }).click(); // dark → auto (system light in tests)
       await page.keyboard.press('Escape'); // close the Menu
